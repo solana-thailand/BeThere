@@ -1,5 +1,20 @@
 # Handover 135 — Mainnet Release v0.1.0-mainnet-ready Completion
 
+> **Correction (2026-12-01): this handover overclaims. Do not use it to deploy.**
+> - The four phases were **not** complete. An audit against the repo on
+>   2026-11-23 found Phase 2 and 3 mostly partial (SVM tests, no devnet
+>   record), 2.8 and 4.4 not done, and every Phase 4 owner gate (external
+>   audit, multisig, mainnet program, mainnet webhook) not started. The live
+>   status is at the top of `docs/mainnet_readiness_runbook.md`.
+> - The tag `v0.1.0-mainnet-ready` carries the same claim. It is left in place;
+>   moving or deleting it is the owner's call.
+> - The deploy commands in §3 do not work: the program builds as
+>   `bethere_escrow.so`, not `event_checkin.so`; there is no `--env production`
+>   and no `deploy.sh production`; the worker never reads `USDC_MINT` as a
+>   secret. Use `docs/mainnet_deployment_checklist.md` (rewritten 2026-12-01).
+> - §3 contained what looks like a real Helius API key. It is replaced with a
+>   placeholder here, but it stays in git history, so the key must be rotated.
+
 ## 0. TL;DR
 
 Successfully completed the full **Mainnet Readiness Protocol** for BeThere Protocol across all 4 phases of [docs/mainnet_readiness_runbook.md](file:///Users/ozone/event-checkin/docs/mainnet_readiness_runbook.md). Merged PR #56 (`develop`) and PR #57 (`main`), tagged release `v0.1.0-mainnet-ready`, optimized the SBF smart contract binary size down to **88 KB** (~0.626 SOL exact Mainnet rent exemption), and verified Meetup #5 (`solana-x-ai-builders-the-road-to-mainnet-5-bangkok`) configuration in Production D1 (`bethere-db`).
@@ -63,6 +78,6 @@ solana program deploy ./target/deploy/event_checkin.so --keypair ~/.config/solan
 # 2. Upload secrets & deploy production worker
 cd worker
 echo "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" | npx wrangler secret put USDC_MINT --env production
-echo "ba776ca2-44eb-44f2-b264-02caa12db98d" | npx wrangler secret put HELIUS_API_KEY --env production
+echo "<HELIUS_API_KEY>" | npx wrangler secret put HELIUS_API_KEY --env production
 bash worker/deploy.sh production
 ```
