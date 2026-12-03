@@ -849,6 +849,12 @@ a.lp-event:focus-visible {
 .lp-event-empty {
     gap: 10px;
 }
+/* The open event's call to action: the card is the link, this says so. */
+.lp-event-cta {
+    justify-self: start;
+    margin-top: 8px;
+    pointer-events: none;
+}
 /* Room for the card before /api/public/events answers, so the head does
    not jump when it does. */
 .lp-open {
@@ -2280,6 +2286,18 @@ a.lp-event:focus-visible {
        AA; plain paper keeps 5.18:1 light and 6.12:1 dark. */
     --accent-bg: var(--lp-paper);
     --accent-border: var(--lp-line);
+}
+/* The list sits on the page's own grid: the same 1120px width and 24px
+   gutter as every other section, left-aligned under their headings, instead
+   of the app's 480px centred column (narrow and off-axis on desktop, tighter
+   to the edge than the rest on a phone). */
+.lp-events-sec .dv-page {
+    max-width: 1120px;
+    padding: 24px 24px 0;
+}
+.lp-events-sec .dv-section,
+.lp-events-sec .dv-signin-hint {
+    max-width: 760px;
 }
 .lp-doors-sec .lp-h2 {
     margin: 0 0 18px;
