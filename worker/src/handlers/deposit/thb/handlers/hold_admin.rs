@@ -1,6 +1,6 @@
 //! Admin-side hold-as-credit handlers — sibling of the attendee `hold_credit.rs`.
 //!
-//! Three endpoints (all admin/staff-authed via `resolve_event_with_access`):
+//! Three endpoints (organizer-only via `resolve_event_for_money`; door staff are refused):
 //!
 //!   GET  /api/refund/held                  — list deposits held as rolling credit
 //!   POST /api/refund/hold/{attendee_id}    — admin marks a deposit as held
@@ -73,7 +73,7 @@ pub async fn held_list_handler(
     let d1 = state.d1.as_deref();
 
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, query.event_id.as_deref())
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, query.event_id.as_deref())
             .await?;
 
     let all_deposits = event_store::list_thb_deposits(kv, &event.id, d1)
@@ -141,9 +141,9 @@ pub async fn admin_hold_deposit_handler(
         .ok_or_else(|| AppError::Internal("EVENTS KV not configured".to_string()))?;
     let d1 = state.d1.as_deref();
 
-    // 1. Admin access + event resolution (staff auth via resolve_event_with_access).
+    // 1. Admin access + event resolution (organizer gate via resolve_event_for_money; door staff are refused).
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, Some(&body.event_id))
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, Some(&body.event_id))
             .await?;
 
     if !event.deposit_enabled {
@@ -336,6 +336,11 @@ pub async fn credit_liability_handler(
 ) -> Result<ApiOk<crate::db::contacts::CreditLiability>, WorkerError> {
     tracing::info!(admin_fingerprint = %state.log_fingerprint(&claims.email), "credit liability requested");
 
+    // The total spans every organization's credit ledger, so only a super
+    // admin may read it. Anyone else gets 403 and the deposits view hides the
+    // chip (it only renders a non-zero total).
+    crate::auth::require_super_admin(&claims.email, &state, "credit liability").await?;
+
     // Source of truth is the org-scoped credit ledger (the old path summed a D1
     // contacts column that hold never wrote, so it always read zero — masking a
     // ฿5,000 real liability). Fold the per-(org,currency) rows into the existing
@@ -400,9 +405,9 @@ pub async fn admin_apply_credit_handler(
         .as_deref()
         .ok_or_else(|| AppError::Internal("D1 not configured".to_string()))?;
 
-    // Admin access + event resolution (staff auth via resolve_event_with_access).
+    // Admin access + event resolution (organizer gate via resolve_event_for_money; door staff are refused).
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, Some(&body.event_id))
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, Some(&body.event_id))
             .await?;
     if !event.deposit_enabled {
         return Err(AppError::Validation("deposit not enabled for this event".to_string()).into());

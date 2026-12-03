@@ -28,7 +28,7 @@ pub(super) fn completed_event_gateway(
     // With a recording, registering is how people watch it (owner 2026-10-13).
     let to_watch = enrollment_open && data.has_recording;
     let poster_url = data.poster_url.clone();
-    let nft_image_url = data.nft_image_url.clone();
+    let nft_image_url = data.badge_image_url().to_string();
     let community_links = data.community_links.clone();
 
     view! {

@@ -495,7 +495,7 @@ fn render_loaded_event(
     on_cleanup(move || scroll.remove());
 
     // The badge card is the reward pitch; with badges off there is no reward.
-    let has_nft_image = !data.nft_image_url.is_empty() && data.nft_badge_enabled;
+    let has_nft_image = !data.badge_image_url().is_empty();
     let event_id_for_ticket = data.id.clone();
     let cta_caption = super::attendance::cta_caption_of(&data);
     let has_description = !data.description.is_empty();
@@ -513,7 +513,7 @@ fn render_loaded_event(
     let tagline = data.tagline.clone();
     let description = data.description.clone();
     let link = data.link.clone();
-    let nft_image_url = data.nft_image_url.clone();
+    let nft_image_url = data.badge_image_url().to_string();
     let poster_url = data.poster_url.clone();
     let community_links = data.community_links.clone();
 

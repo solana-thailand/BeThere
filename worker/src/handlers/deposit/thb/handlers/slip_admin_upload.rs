@@ -4,7 +4,7 @@
 //!
 //! Sibling of `slip_upload::upload_thb_slip_handler`, but:
 //! - Mounted on the **protected** router (staff auth via `require_auth`)
-//! - Uses `resolve_event_with_access` for per-event organizer gate
+//! - Uses `resolve_event_for_money` for per-event organizer gate
 //! - **Skips the VULN-012 email-match check** (admin is acting on attendee's
 //!   behalf — audited via `AuditAction::SlipRecordedByAdmin` instead)
 //! - Supports `auto_verify` flag (default `true`): when true, marks the deposit
@@ -25,7 +25,7 @@
 //! ## Safety
 //!
 //! - Staff auth required (`require_auth` middleware on the protected router)
-//! - Per-event organizer gate (`resolve_event_with_access`)
+//! - Per-event organizer gate (`resolve_event_for_money`)
 //! - Rejects duplicates (same as attendee endpoint — no admin override)
 //! - Bank info required (refund pipeline depends on it)
 //! - Deposit deadline/reclaim flow mirrored exactly from attendee endpoint
@@ -39,7 +39,7 @@ use event_checkin_domain::models::error::AppError;
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
-use crate::handlers::ext::resolve_event_with_access;
+use crate::handlers::ext::resolve_event_for_money;
 use crate::state::AppState;
 use event_checkin_domain::models::attendee::SheetRow;
 
@@ -89,7 +89,7 @@ fn default_auto_verify() -> bool {
 /// and cannot upload themselves (JWT expired, browser bug, etc.).
 ///
 /// Auth: staff (via `require_auth` on the protected router) + per-event
-/// organizer gate via `resolve_event_with_access`.
+/// organizer gate via `resolve_event_for_money`.
 ///
 /// Audit: emits `AuditAction::SlipRecordedByAdmin` with the admin's email as
 /// actor and a note indicating whether auto-verify was applied.
@@ -114,7 +114,7 @@ pub async fn admin_upload_thb_slip_handler(
     let d1 = state.d1.as_deref();
 
     // 1. Staff auth + per-event organizer gate.
-    let event = resolve_event_with_access(&state, &claims, Some(&body.event_id)).await?;
+    let event = resolve_event_for_money(&state, &claims, Some(&body.event_id)).await?;
 
     if !event.deposit_enabled {
         return Err(AppError::Validation("deposit not enabled for this event".to_string()).into());

@@ -288,6 +288,18 @@ pub struct PublicEventData {
     pub sponsors: Vec<event_checkin_domain::models::event::Sponsor>,
 }
 
+impl PublicEventData {
+    /// The badge image, or "" when the event does not issue a badge. With
+    /// badges off the image must not reach the hero or the share card either,
+    /// so every page reads it through here rather than `nft_image_url`.
+    pub fn badge_image_url(&self) -> &str {
+        match self.nft_badge_enabled {
+            true => &self.nft_image_url,
+            false => "",
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Registration form config (Issue #049 Phase 2 — dynamic form rendering)
 // ---------------------------------------------------------------------------
