@@ -183,8 +183,8 @@ fn the_event_page_hides_the_badge_card_when_badges_are_off() {
         .collect::<Vec<_>>()
         .join(" ");
     assert!(
-        page.contains("!data.nft_image_url.is_empty() && data.nft_badge_enabled"),
-        "the NFT Badge card must check nft_badge_enabled"
+        page.contains("let has_nft_image = !data.badge_image_url().is_empty();"),
+        "the NFT Badge card must read the image through badge_image_url()"
     );
     // Absent or null reads as on, so an event cached before the switch, or
     // an older Worker, keeps today's page.
@@ -195,5 +195,11 @@ fn the_event_page_hides_the_badge_card_when_badges_are_off() {
     assert!(
         types.contains(r#"deserialize_with = "event_checkin_domain::models::event::null_as_true" )] pub nft_badge_enabled: bool"#),
         "PublicEventData.nft_badge_enabled must default to on for absent and null"
+    );
+    assert!(
+        types.contains(
+            r#"match self.nft_badge_enabled { true => &self.nft_image_url, false => "", }"#
+        ),
+        "badge_image_url() must return nothing when badges are off"
     );
 }

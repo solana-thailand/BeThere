@@ -173,3 +173,25 @@ fn the_public_event_payload_carries_the_switch() {
         "the single-event payload must expose nft_badge_enabled to the event page"
     );
 }
+
+#[test]
+fn the_event_page_never_shows_the_badge_image_when_badges_are_off() {
+    let types = source("../frontend-leptos/src/pages/public_event/types.rs");
+    let start = position(&types, "fn badge_image_url(", "public_event/types.rs");
+    assert!(
+        types[start..].contains("false => \"\""),
+        "badge_image_url must return an empty string when the badge is off"
+    );
+    for page in ["page.rs", "ended.rs"] {
+        let code = source(&format!("../frontend-leptos/src/pages/public_event/{page}"));
+        assert!(
+            !code.contains("data.nft_image_url"),
+            "public_event/{page} must read the image through badge_image_url(), \
+             or a badge-off event shows the badge as its cover and share image"
+        );
+        assert!(
+            code.contains("data.badge_image_url()"),
+            "public_event/{page} no longer reads badge_image_url()"
+        );
+    }
+}

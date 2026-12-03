@@ -30,7 +30,7 @@ pub async fn pending_thb_slips_handler(
     let d1 = state.d1.as_deref();
 
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, query.event_id.as_deref())
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, query.event_id.as_deref())
             .await?;
 
     let all_deposits = event_store::list_thb_deposits(kv, &event.id, d1)
@@ -150,7 +150,7 @@ pub async fn credit_used_handler(
     let d1 = state.d1.as_deref();
 
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, query.event_id.as_deref())
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, query.event_id.as_deref())
             .await?;
 
     let all_deposits = event_store::list_thb_deposits(kv, &event.id, d1)
@@ -206,7 +206,7 @@ pub async fn refund_queue_handler(
     let d1 = state.d1.as_deref();
 
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, query.event_id.as_deref())
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, query.event_id.as_deref())
             .await?;
 
     let all_deposits = event_store::list_thb_deposits(kv, &event.id, d1)
@@ -281,7 +281,7 @@ pub async fn refunded_list_handler(
     let d1 = state.d1.as_deref();
 
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, query.event_id.as_deref())
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, query.event_id.as_deref())
             .await?;
 
     let all_deposits = event_store::list_thb_deposits(kv, &event.id, d1)

@@ -34,7 +34,7 @@ pub async fn usdc_refund_queue_handler(
     let d1 = state.d1.as_deref();
 
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, query.event_id.as_deref())
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, query.event_id.as_deref())
             .await?;
 
     let deposits = event_store::list_deposit_statuses(kv, &event.id, d1)
@@ -82,7 +82,7 @@ pub async fn cancel_status_handler(
     let d1 = state.d1.as_deref();
 
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, query.event_id.as_deref())
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, query.event_id.as_deref())
             .await?;
 
     let (deposits_res, thb_res) = futures_util::join!(
@@ -143,7 +143,7 @@ pub async fn confirm_escrow_init_handler(
 
     // 1. Resolve event with access check
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, Some(&body.event_id))
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, Some(&body.event_id))
             .await?;
 
     if !event.deposit_enabled {
