@@ -1,7 +1,6 @@
 # 050: "On now / Next" on the event page, live from Ontime
 
-Status: **built and checked locally, not pushed (2026-11-26).** Branch
-`feature/050-ontime-now-card`. Needs migration 0067 before the code deploys.
+Status: **deployed to prod 2026-12-03** (main 082a177b, version 599f33f7; staging 4717229d, version 2c433bc4). Migration 0067 applied on staging and prod before the code. Live test on staging against an ontime-rs room (`bethere-staging-050`, torn down after): the event page and the ticket page, EN/TH, 390 and 1440 px, showed Live now, the running item with its countdown and the next item; the socket connected; no page errors. No prod event has an Ontime room yet.
 
 ## Why
 
