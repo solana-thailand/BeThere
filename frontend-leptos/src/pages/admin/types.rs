@@ -21,6 +21,8 @@ pub(super) enum AdminSection {
     Adventure,
     Campaigns,
     Events,
+    /// Super-admin only: list, create and edit organizations.
+    Organizations,
 }
 
 /// Dashboard tab selection (within Attendance section).

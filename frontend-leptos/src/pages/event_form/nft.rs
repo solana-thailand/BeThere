@@ -19,6 +19,28 @@ pub(super) fn NftSection(ctx: FormCtx) -> impl IntoView {
     } = ctx;
     view! {
         <FormSection icon_class="form-section-icon-nft" title="NFT Attendance Badge" badge=SectionBadge::Recommended open=!is_create>
+            // ── Per-event badge switch (migration 0068) ──
+            <div class="quiz-setting-item event-form-span-full">
+                <label class="quiz-field-label">"Issue an NFT badge"</label>
+                <label class="quiz-toggle-label event-form-toggle-label">
+                    <input
+                        type="checkbox"
+                        class="quiz-toggle-checkbox"
+                        prop:checked=move || form.get().nft_badge_enabled
+                        on:change=move |ev| {
+                            let checked = event_target_checked(&ev);
+                            set_form.update(|f| f.nft_badge_enabled = checked);
+                        }
+                    />
+                    <span class="quiz-toggle-switch"></span>
+                    <span class="quiz-toggle-text">
+                        {move || if form.get().nft_badge_enabled { "Yes" } else { "No" }}
+                    </span>
+                </label>
+                <span class="quiz-setting-hint">
+                    "When off, checked-in attendees see no \"Claim your NFT badge\" card and no badge is minted. Deposits and refunds work as before."
+                </span>
+            </div>
             // ── Quick-fill default badge ──
             <div class="quiz-setting-item event-form-span-full">
                 <div class="hint-info event-form-nft-intro">

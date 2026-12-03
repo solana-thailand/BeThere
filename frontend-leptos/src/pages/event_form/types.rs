@@ -37,6 +37,14 @@ pub struct EventForm {
     pub nft_symbol: String,
     pub nft_description_template: String,
     pub merkle_tree: String,
+    /// Whether the event issues the NFT badge (migration 0068). Off hides the
+    /// ticket's claim card and the Worker refuses to mint.
+    pub nft_badge_enabled: bool,
+    /// Organization picked in the form (super admins only). Empty = none.
+    pub organization_id: String,
+    /// The organization the event had when the form was loaded, so a save
+    /// sends `organization_id` only when a super admin changed it.
+    pub original_organization_id: String,
     pub claim_base_url: String,
     pub organizer_emails: String,
     pub staff_emails: String,
@@ -188,6 +196,9 @@ pub fn default_form() -> EventForm {
         nft_symbol: String::new(),
         nft_description_template: String::new(),
         merkle_tree: String::new(),
+        nft_badge_enabled: true,
+        organization_id: String::new(),
+        original_organization_id: String::new(),
         claim_base_url: String::new(),
         organizer_emails: String::new(),
         staff_emails: String::new(),
@@ -265,6 +276,9 @@ pub fn form_from_detail(detail: &api::EventDetail) -> EventForm {
         nft_symbol: detail.nft_symbol.clone(),
         nft_description_template: detail.nft_description_template.clone(),
         merkle_tree: detail.merkle_tree.clone(),
+        nft_badge_enabled: detail.nft_badge_enabled,
+        organization_id: detail.organization_id.clone(),
+        original_organization_id: detail.organization_id.clone(),
         claim_base_url: detail.claim_base_url.clone(),
         organizer_emails: detail.organizer_emails.join(", "),
         staff_emails: detail.staff_emails.join(", "),
@@ -333,6 +347,14 @@ pub fn form_from_detail(detail: &api::EventDetail) -> EventForm {
         postponed_note: detail.postponed_note.clone(),
         calendar_subscribe_url: detail.calendar_subscribe_url.clone(),
     }
+}
+
+/// The `organization_id` to send on update: `Some` only when the selection
+/// differs from what the event had. The Worker answers 403 to an organization
+/// change from anyone but a super admin, so an unchanged value is never sent.
+pub fn organization_change(original: &str, selected: &str) -> Option<String> {
+    let selected = selected.trim();
+    (selected != original.trim()).then(|| selected.to_string())
 }
 
 /// Parse comma-separated emails into a Vec.

@@ -22,6 +22,20 @@ pub fn is_admin_role(role: &str) -> bool {
     )
 }
 
+/// Whether the signed-in user is a super admin, provided as context by the
+/// admin page so nested sections (the event form's Organization select) can
+/// hide controls the Worker would refuse. A typed wrapper because the plain
+/// `ReadSignal<String>` contexts for email and role share one type.
+#[derive(Clone, Copy)]
+pub struct SuperAdminFlag(pub Signal<bool>);
+
+/// The [`SuperAdminFlag`] in context, or `false` outside the admin page.
+pub fn is_super_admin_in_context() -> Signal<bool> {
+    use_context::<SuperAdminFlag>()
+        .map(|flag| flag.0)
+        .unwrap_or_else(|| Signal::stored(false))
+}
+
 /// Whether a user can create and edit events.
 ///
 /// Returns true for "super_admin" and "organizer" roles, false for "staff".
