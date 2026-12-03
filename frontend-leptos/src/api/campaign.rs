@@ -433,13 +433,20 @@ pub async fn claim_campaign_reward(
 // (`worker/src/handlers/orgs.rs` → `OrgListResponse`). Kept minimal: the
 // campaign-create dropdown only needs id + display name.
 
-/// Minimal org info needed to populate the campaign-create org dropdown.
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+/// Org info for the campaign-create and event-form org dropdowns, and the
+/// super-admin Organizations section (which also shows owners and sheet).
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 pub struct OrgOption {
     #[serde(default)]
     pub id: String,
     #[serde(default)]
     pub name: String,
+    /// Absent on the wire when empty (`skip_serializing_if` on the Worker).
+    #[serde(default)]
+    pub owner_emails: Vec<String>,
+    /// Absent on the wire when empty.
+    #[serde(default)]
+    pub contacts_sheet_id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

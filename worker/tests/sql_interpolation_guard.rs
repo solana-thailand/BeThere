@@ -151,6 +151,7 @@ const ALLOWED_INTERPOLATIONS: &[AllowedInterpolation] = &[
             "event_start_ms",
             "in_person_capacity",
             "max_refundable_deposits",
+            "nft_badge_enabled",
             "on_chain_event_id",
             "online_capacity",
             "online_registration_open",

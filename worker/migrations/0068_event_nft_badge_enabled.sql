@@ -1,0 +1,13 @@
+-- 0068_event_nft_badge_enabled.sql
+-- Per-event switch for the proof-of-attendance NFT badge. Events run by an
+-- outside organization (not Solana Thailand) may not want a badge minted into
+-- Solana Thailand's Crossmint collection. When 0, the ticket page hides the
+-- "Claim Your NFT Badge" call to action and POST /api/claim/{token} refuses to
+-- mint. Deposits and USDC refunds (POST /api/escrow/refund) are not affected.
+--
+-- 1 = badge on, which is the state every existing event starts in, so nothing
+-- changes for any event until an organizer turns it off.
+--
+-- NOTE: NOT idempotent — ALTER TABLE ADD COLUMN fails if the column already
+-- exists. Relies on the d1_migrations tracker to prevent re-execution.
+ALTER TABLE events ADD COLUMN nft_badge_enabled INTEGER NOT NULL DEFAULT 1;

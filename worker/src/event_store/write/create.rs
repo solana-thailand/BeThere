@@ -180,6 +180,7 @@ pub async fn create_event(
         location: req.location.trim().to_string(),
         location_map_url,
         ontime_feed_url,
+        nft_badge_enabled: req.nft_badge_enabled,
         comp_emails: Vec::new(),
         video_url: req.video_url.trim().to_string(),
         event_format: req.event_format.clone(),

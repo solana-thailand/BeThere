@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::config::CommunityLink;
-use super::defaults::default_true;
+use super::defaults::{default_true, null_as_true};
 use super::enums::{EscrowStatus, EventFormat, EventStatus, EventVisibility, OnlineOpenMode};
 use super::sponsor::Sponsor;
 
@@ -64,6 +64,9 @@ pub struct CreateEventRequest {
     /// Merkle tree address for cNFT minting.
     #[serde(default)]
     pub merkle_tree: String,
+    /// Whether the event issues the NFT badge. Absent or `null` = on.
+    #[serde(default = "default_true", deserialize_with = "null_as_true")]
+    pub nft_badge_enabled: bool,
     /// Organization this event belongs to. Empty = global (no org).
     #[serde(default)]
     pub organization_id: String,
@@ -255,6 +258,9 @@ pub struct UpdateEventRequest {
     /// New Merkle tree address.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub merkle_tree: Option<String>,
+    /// Turn the NFT badge on or off for this event.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nft_badge_enabled: Option<bool>,
     /// New organization ID.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub organization_id: Option<String>,

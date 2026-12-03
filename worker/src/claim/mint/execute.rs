@@ -11,7 +11,10 @@ use crate::handlers::ext::{resolve_event, resolve_kv};
 use crate::solana::MintRequest;
 use crate::state::AppState;
 
-use super::helpers::{crossmint_image_url, d1_claim_fallback, orb_nft_url, resolve_claim_context};
+use super::helpers::{
+    crossmint_image_url, d1_claim_fallback, ensure_badge_enabled, orb_nft_url,
+    resolve_claim_context,
+};
 use super::quest::verify_online_quest_completion;
 use super::types::{ClaimResult, D1Claim};
 use super::walkin::execute_walkin_claim;
@@ -173,6 +176,10 @@ pub async fn execute_claim(
             ));
         }
     }
+
+    // 3b. The event's badge switch. After the check-in block on purpose: an
+    //     online attendee's virtual check-in is not a mint and still happens.
+    ensure_badge_enabled(&event, token)?;
 
     // 4+5. Quiz and Adventure gates — run concurrently to parallelize reads
     let d1_ref = state.d1.as_deref();

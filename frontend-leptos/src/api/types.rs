@@ -408,6 +408,13 @@ pub struct AttendeeData {
     /// The Ontime room's attendee feed (plan 050). Empty = no live card.
     #[serde(default)]
     pub event_ontime_feed_url: String,
+    /// Whether the event issues the NFT badge (migration 0068). Off hides the
+    /// claim card. Absent or `null` = on, as every event was before the switch.
+    #[serde(
+        default = "default_true",
+        deserialize_with = "event_checkin_domain::models::event::null_as_true"
+    )]
+    pub nft_badge_enabled: bool,
     /// Event tagline / subtitle.
     #[serde(default)]
     pub event_tagline: String,

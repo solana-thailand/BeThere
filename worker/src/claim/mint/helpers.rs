@@ -157,6 +157,29 @@ pub(super) async fn d1_claim_fallback(
     }
 }
 
+/// Refuse to mint for an event whose NFT badge is switched off.
+///
+/// Both mint paths (pre-registered and walk-in) call this before they take the
+/// claim lock, so no lock, journal entry or Crossmint call is made. It runs
+/// after the online virtual check-in, which is not a mint and stays as it was.
+/// Deposits and USDC refunds go through `/api/escrow/*`, not this flow.
+pub(super) fn ensure_badge_enabled(
+    event: &event_checkin_domain::models::event::EventConfig,
+    token: &str,
+) -> Result<(), AppError> {
+    if event.nft_badge_enabled {
+        return Ok(());
+    }
+    tracing::warn!(
+        claim_token_fingerprint = %crate::crypto::claim_token_fingerprint(token),
+        event_id = %event.id,
+        "claim mint refused: this event does not issue an NFT badge"
+    );
+    Err(AppError::Validation(
+        "This event does not issue an NFT badge.".into(),
+    ))
+}
+
 /// Rewrite a badge image URL to a Crossmint-safe raster form.
 ///
 /// Crossmint (and other minters) reject SVG image URLs. Our badge SVGs are

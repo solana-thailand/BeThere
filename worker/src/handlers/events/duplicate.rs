@@ -190,6 +190,7 @@ pub async fn duplicate_event(
         location_map_url: source.location_map_url.clone(),
         // a series often runs every instance from the same Ontime room
         ontime_feed_url: source.ontime_feed_url.clone(),
+        nft_badge_enabled: source.nft_badge_enabled,
         // NOTE: `comp_emails` is deliberately absent. `CreateEventRequest` has
         // no such field, so a duplicate starts with nobody waived — which is
         // the behaviour we want. A waived-email list is a decision about who
