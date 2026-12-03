@@ -62,6 +62,8 @@ pub fn registration_form(
     form_config: Option<&RegistrationFormConfig>,
     dynamic_field_values: ReadSignal<HashMap<String, String>>,
     set_dynamic_field_values: WriteSignal<HashMap<String, String>>,
+    // Who sends the marketing emails; "" keeps the generic wording.
+    organizer_name: String,
 ) -> AnyView {
     // Pre-fill email from JWT — but NOT for wallet-only sessions, where
     // locked_email is a synthetic `wallet:<address>` and the user must type a
@@ -75,6 +77,7 @@ pub fn registration_form(
     }
 
     let i18n = use_i18n();
+    let organizer_name = StoredValue::new(organizer_name);
     // Super GOAT SG1b: the event's regular rule and where this person stands
     // (what the form says; the worker decides again at registration).
     let regular = RwSignal::new(None::<event_checkin_domain::models::record::RegularStanding>);
@@ -730,7 +733,7 @@ pub fn registration_form(
                                             checked=move || reg_consent_marketing.get()
                                             on:change=move |ev| set_reg_consent_marketing.set(event_target_checked(&ev))
                                         />
-                                        <span>{crate::locale::tr(|l| crate::i18n::td_string!(l, event.marketing_consent))}</span>
+                                        <span>{move || organizer_name.with_value(|name| super::attribution::marketing_consent_text(i18n.get_locale(), name))}</span>
                                     </label>
                                 </div>
                                 </div>

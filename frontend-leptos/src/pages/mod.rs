@@ -16,6 +16,7 @@ pub mod admin_escrow;
 pub mod admin_event_selector;
 pub mod admin_feedback;
 pub mod admin_linked_emails;
+pub mod admin_orgs;
 pub mod admin_refund_queue_filter;
 pub mod adventure;
 pub mod adventure_config;

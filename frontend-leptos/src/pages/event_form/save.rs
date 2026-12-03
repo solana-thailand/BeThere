@@ -7,7 +7,7 @@ use event_checkin_domain::money::{check_usdc_deposit, parse_usdc_atomic};
 use leptos::prelude::*;
 
 use super::ctx::FormCtx;
-use super::types::{OnDone, parse_date_to_ms, parse_emails};
+use super::types::{OnDone, organization_change, parse_date_to_ms, parse_emails};
 use crate::{api, components};
 
 /// Validates the form and creates or updates the event.
@@ -266,6 +266,9 @@ pub(super) fn save_event(ctx: FormCtx, on_done: OnDone) {
             },
             location_map_url: current_form.location_map_url.trim().to_string(),
             ontime_feed_url: current_form.ontime_feed_url.trim().to_string(),
+            nft_badge_enabled: current_form.nft_badge_enabled,
+            // Only a super admin sees the select; empty is not sent.
+            organization_id: current_form.organization_id.trim().to_string(),
             // A brand-new event starts with nobody waived; the list is
             // managed from the edit form once the event exists.
             comp_emails: Vec::new(),
@@ -523,6 +526,13 @@ pub(super) fn save_event(ctx: FormCtx, on_done: OnDone) {
             location_map_url: Some(current_form.location_map_url.trim().to_string()),
             // Always sent so clearing the field unlinks the room.
             ontime_feed_url: Some(current_form.ontime_feed_url.trim().to_string()),
+            nft_badge_enabled: Some(current_form.nft_badge_enabled),
+            // Sent only when changed: the Worker refuses an organization
+            // change from anyone but a super admin (403).
+            organization_id: organization_change(
+                &current_form.original_organization_id,
+                &current_form.organization_id,
+            ),
             // Always sent, so emptying the box really does clear the list.
             // Split on newlines AND commas because people paste both.
             comp_emails: Some(

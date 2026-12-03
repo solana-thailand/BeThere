@@ -24,6 +24,7 @@ mod window;
 mod tests;
 
 pub use config::{CommunityLink, EventConfig, EventIndex, EventMeta};
+pub use defaults::null_as_true;
 pub use enums::{EscrowStatus, EventFormat, EventStatus, EventVisibility, OnlineOpenMode};
 pub use form::{FormFieldConfig, FormFieldType, RegistrationFormConfig};
 pub use map_url::{MAX_MAP_URL_CHARS, normalize_map_url, safe_map_url};

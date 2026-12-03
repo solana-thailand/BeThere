@@ -147,6 +147,16 @@ pub struct EventDetail {
     /// The Ontime room's attendee feed (plan 050). Empty = none.
     #[serde(default)]
     pub ontime_feed_url: String,
+    /// Whether the event issues the NFT badge (migration 0068). Absent or
+    /// `null` = on, as every event was before the switch.
+    #[serde(
+        default = "default_true_fn",
+        deserialize_with = "event_checkin_domain::models::event::null_as_true"
+    )]
+    pub nft_badge_enabled: bool,
+    /// Organization the event belongs to. Empty = none (Solana Thailand).
+    #[serde(default)]
+    pub organization_id: String,
     /// Emails admitted without paying a deposit (`EventConfig::comp_emails`).
     #[serde(default)]
     pub comp_emails: Vec<String>,
@@ -308,6 +318,11 @@ pub struct CreateEventBody {
     pub location_map_url: String,
     #[serde(default)]
     pub ontime_feed_url: String,
+    #[serde(default = "default_true_fn")]
+    pub nft_badge_enabled: bool,
+    /// Sent only when set; only a super admin's choice should reach it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub organization_id: String,
     /// Emails admitted without paying a deposit. See `EventConfig::comp_emails`.
     #[serde(default)]
     pub comp_emails: Vec<String>,
@@ -435,6 +450,12 @@ pub struct UpdateEventBody {
     pub location_map_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ontime_feed_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nft_badge_enabled: Option<bool>,
+    /// Sent only when a super admin changed it: the Worker refuses an
+    /// organization change from anyone else (403).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organization_id: Option<String>,
     /// `None` leaves the waived-email list untouched; `Some(vec![])` clears it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comp_emails: Option<Vec<String>>,

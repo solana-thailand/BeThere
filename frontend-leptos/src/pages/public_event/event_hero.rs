@@ -21,10 +21,13 @@ pub fn event_hero(poster_url: &str, nft_image_url: &str, slug: &str) -> AnyView 
     };
     if url.is_empty() {
         // Decorative: it identifies the event visually, it does not depict it.
+        // Drawn as a short band, not the 400x500 portrait: as a portrait it
+        // filled the first phone screen and pushed the date and the register
+        // button below it, while saying nothing about the event.
         let src = crate::utils::poster::poster_data_url(slug);
         view! {
-            <div class="pe-hero">
-                <img class="pe-hero-img" src=src alt="" width="400" height="500" />
+            <div class="pe-hero pe-hero--band">
+                <img class="pe-hero-band" src=src alt="" width="400" height="500" />
             </div>
         }
         .into_any()

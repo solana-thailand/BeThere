@@ -336,6 +336,9 @@ pub fn apply_update(config: &mut EventConfig, req: &UpdateEventRequest) -> Resul
     if let Some(ref v) = req.ontime_feed_url {
         config.ontime_feed_url = normalize_ontime_feed_url(v)?;
     }
+    if let Some(v) = req.nft_badge_enabled {
+        config.nft_badge_enabled = v;
+    }
     if let Some(ref v) = req.video_url {
         config.video_url = v.trim().to_string();
     }

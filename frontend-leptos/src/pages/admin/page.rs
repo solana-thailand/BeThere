@@ -51,6 +51,11 @@ pub fn Admin() -> impl IntoView {
         signal(String::new()).0
     });
 
+    // Super admins get the Organizations section and the event form's
+    // Organization select; the Worker refuses both to anyone else.
+    let is_super_admin = Signal::derive(move || user_role.get() == "super_admin");
+    provide_context(crate::components::SuperAdminFlag(is_super_admin));
+
     // Redirect non-admin users to /staff
     let navigate = use_navigate();
     Effect::new(move |_| {
@@ -529,6 +534,7 @@ pub fn Admin() -> impl IntoView {
                     current_event_format,
                     current_sheet_id,
                     attendees,
+                    is_super_admin,
                 })}
                 // Content area
                 <main class="admin-content">
@@ -924,6 +930,11 @@ pub fn Admin() -> impl IntoView {
                         active_event_id=active_event_id
                         set_pending_promote_event=set_pending_promote_event
                     />
+                </Show>
+
+                // Organizations section (super admins only)
+                <Show when=move || is_super_admin.get() && active_section.get() == AdminSection::Organizations fallback=|| view! { <div></div> }>
+                    <crate::pages::admin_orgs::AdminOrgs set_toast=set_toast />
                 </Show>
 
                 // Feedback section (Issue #113)

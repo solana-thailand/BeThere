@@ -216,6 +216,13 @@ pub struct PublicEventData {
     pub deposit_amount_thb: u64,
     pub event_format: EventFormat,
     pub nft_image_url: String,
+    /// Whether the event issues the NFT badge (migration 0068). Off hides the
+    /// "NFT Badge" card. Absent or `null` = on, as before the switch.
+    #[serde(
+        default = "badge_on_by_default",
+        deserialize_with = "event_checkin_domain::models::event::null_as_true"
+    )]
+    pub nft_badge_enabled: bool,
     #[serde(default)]
     pub poster_url: String,
     pub nft_name_template: String,
@@ -582,4 +589,10 @@ pub fn one_click_eligible(i: &OneClickInputs) -> bool {
         true => !i.contact_channel.trim().is_empty() && !i.contact_handle.trim().is_empty(),
         false => true,
     }
+}
+
+/// `nft_badge_enabled` when the payload omits it: on, as every event was
+/// before the switch (migration 0068).
+const fn badge_on_by_default() -> bool {
+    true
 }

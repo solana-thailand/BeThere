@@ -23,6 +23,6 @@ mod types;
 
 pub use component::EventFormComponent;
 pub use types::{
-    EventForm, OnDone, default_form, form_from_detail, format_date_display, status_badge_class,
-    status_label,
+    EventForm, OnDone, default_form, form_from_detail, format_date_display, organization_change,
+    status_badge_class, status_label,
 };

@@ -22,6 +22,8 @@ pub(super) struct SidebarState {
     pub(super) current_event_format: Memo<EventFormat>,
     pub(super) current_sheet_id: Memo<String>,
     pub(super) attendees: ReadSignal<Vec<AttendeeListItem>>,
+    /// Shows the Organizations item (super admins only).
+    pub(super) is_super_admin: Signal<bool>,
 }
 
 /// Keyboard shortcuts for sidebar navigation (Alt+1…Alt+0). Call from the
@@ -98,6 +100,7 @@ pub(super) fn admin_sidebar(state: SidebarState) -> impl IntoView {
         current_event_format,
         current_sheet_id,
         attendees,
+        is_super_admin,
     } = state;
 
     view! {
@@ -199,6 +202,16 @@ pub(super) fn admin_sidebar(state: SidebarState) -> impl IntoView {
                     "Campaigns"
                     <span class="admin-sidebar-kbd">"Alt+2"</span>
                 </button>
+                <Show when=move || is_super_admin.get() fallback=|| ()>
+                    <button
+                        class="admin-sidebar-item"
+                        class:active=move || active_section.get() == AdminSection::Organizations
+                        on:click=move |_| set_active_section.set(AdminSection::Organizations)
+                    >
+                        <span class="admin-sidebar-icon"><Icon icon=IconName::Globe class="icon-sm"/></span>
+                        "Organizations"
+                    </button>
+                </Show>
             </div>
 
             // ── Group 2: Check-in (day-of-event) ──

@@ -355,7 +355,11 @@ pub fn PublicEvent() -> impl IntoView {
         }}
         // The site's header, theme and footer (.plans/046 Phase 1); the doors
         // at the foot lead on to the rest of the site.
-        <SiteFrame here=SitePage::Events auth_state=auth_state>
+        // No "Where next" doors here: on an event page the visitor came to
+        // register. The doors sold BeThere, sponsors and the devnet sandbox,
+        // and took ~1,000 px on a phone below the form (outside companies'
+        // events too). The ticket and claim pages already hide them.
+        <SiteFrame here=SitePage::Events auth_state=auth_state own_doors=true>
         <main class="lp-att">
             <div class="lp-wrap lp-ev-wrap layout-col-center pe-container-nogap">
 
@@ -490,7 +494,8 @@ fn render_loaded_event(
     // Dropping a `WindowListenerHandle` does not remove the listener.
     on_cleanup(move || scroll.remove());
 
-    let has_nft_image = !data.nft_image_url.is_empty();
+    // The badge card is the reward pitch; with badges off there is no reward.
+    let has_nft_image = !data.nft_image_url.is_empty() && data.nft_badge_enabled;
     let event_id_for_ticket = data.id.clone();
     let cta_caption = super::attendance::cta_caption_of(&data);
     let has_description = !data.description.is_empty();
@@ -523,6 +528,7 @@ fn render_loaded_event(
     let require_contact = data.require_contact_info;
     let require_photo_consent = data.require_photo_consent;
     let dev_profile_enabled = data.dev_profile_enabled;
+    let organizer_name = data.organizer_name.clone();
 
     // Dynamic form config (Issue #049 Phase 2)
     let form_config = data.form_config.clone();
@@ -782,6 +788,7 @@ fn render_loaded_event(
                                         dev_profile_enabled,
                                         form_config.as_ref(),
                                         dynamic_field_values, set_dynamic_field_values,
+                                        organizer_name.clone(),
                                     )
                                 }
                                 RegistrationLookup::NotRegistered => {
@@ -822,6 +829,7 @@ fn render_loaded_event(
                                         dev_profile_enabled,
                                         form_config.as_ref(),
                                         dynamic_field_values, set_dynamic_field_values,
+                                        organizer_name.clone(),
                                     );
                                     view! {
                                         {if show_credit {

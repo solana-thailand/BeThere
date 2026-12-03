@@ -165,6 +165,7 @@ pub async fn seed_from_config(
         calendar_subscribe_url: String::new(),
         location_map_url: String::new(),
         ontime_feed_url: String::new(),
+        nft_badge_enabled: true,
         comp_emails: Vec::new(),
         poster_url: String::new(),
         recap_published: false,
