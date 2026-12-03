@@ -27,7 +27,10 @@ pub fn EventsPage() -> impl IntoView {
     let (auth_state, set_auth_state) = signal(AuthState::Checking);
     view! {
         <Title text=tr(|l| td_string!(l, landing.site.title_events)) />
-        <SiteFrame here=SitePage::Events auth_state=auth_state>
+        // No "Where next" doors: the header and footer already link every
+        // page, and the doors pushed the events themselves further up the
+        // scroll than the pitch below them.
+        <SiteFrame here=SitePage::Events auth_state=auth_state own_doors=true>
             <PageHead
                 kicker=|l| td_string!(l, landing.hero.kicker)
                 title=|l| td_string!(l, landing.site.head_events_1)
