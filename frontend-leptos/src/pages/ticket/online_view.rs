@@ -153,7 +153,7 @@ pub fn OnlineView(
         let ended = event_ended.get();
         let quest_link = quest_link.clone();
         view! {
-            <Timeline steps=vec![
+            <Timeline steps={vec![
                 TimelineStep {
                     done: true,
                     number: 1,
@@ -168,10 +168,14 @@ pub fn OnlineView(
                         true => crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.timeline.event_ended)).into_any(),
                         false => crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.timeline.wait_for_event)).into_any(),
                     }),
-                    desc: ViewFn::from(move || match ended {
-                        true => crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.timeline.event_ended_desc)).into_any(),
-                        false => (move || countdown().unwrap_or_else(|| {
-                            crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.timeline.claims_open_after)).into_any()
+                    // With badges off there is nothing to claim, so these
+                    // lines must not mention a claim.
+                    desc: ViewFn::from(move || match (ended, nft_badge_enabled) {
+                        (true, true) => crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.timeline.event_ended_desc)).into_any(),
+                        (true, false) => crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.timeline.event_ended_no_badge)).into_any(),
+                        (false, _) => (move || countdown().unwrap_or_else(|| match nft_badge_enabled {
+                            true => crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.timeline.claims_open_after)).into_any(),
+                            false => crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.timeline.wait_for_event)).into_any(),
                         })).into_any(),
                     }),
                     link: None,
@@ -212,7 +216,11 @@ pub fn OnlineView(
                     }),
                     link: None,
                 },
-            ] />
+            ].into_iter()
+                // Badges off: steps 3 (virtual check-in, which leads to the
+                // claim) and 4 (claim the badge) do not apply.
+                .filter(|step| nft_badge_enabled || step.number <= 2)
+                .collect::<Vec<_>>()} />
         }
         .into_any()
     };
