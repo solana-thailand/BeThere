@@ -355,7 +355,11 @@ pub fn PublicEvent() -> impl IntoView {
         }}
         // The site's header, theme and footer (.plans/046 Phase 1); the doors
         // at the foot lead on to the rest of the site.
-        <SiteFrame here=SitePage::Events auth_state=auth_state>
+        // No "Where next" doors here: on an event page the visitor came to
+        // register. The doors sold BeThere, sponsors and the devnet sandbox,
+        // and took ~1,000 px on a phone below the form (outside companies'
+        // events too). The ticket and claim pages already hide them.
+        <SiteFrame here=SitePage::Events auth_state=auth_state own_doors=true>
         <main class="lp-att">
             <div class="lp-wrap lp-ev-wrap layout-col-center pe-container-nogap">
 

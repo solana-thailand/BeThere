@@ -66,6 +66,27 @@
     }
 }
 
+/* No poster: the generated art is a short band, not a portrait, so the
+   name, date and register button stay on the first screen. Decorative and
+   not clickable. */
+.pe-hero--band {
+    margin-bottom: 1.25rem;
+}
+.pe-hero-band {
+    display: block;
+    width: 100%;
+    max-width: 460px;
+    height: 160px;
+    margin: 0 auto;
+    object-fit: cover;
+    border-radius: var(--radius);
+}
+@media (max-width: 480px) {
+    .pe-hero-band {
+        height: 112px;
+    }
+}
+
 /* Event name + tagline */
 .pe-name-block {
     width: 100%;
