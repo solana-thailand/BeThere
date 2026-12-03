@@ -2287,6 +2287,18 @@ a.lp-event:focus-visible {
     --accent-bg: var(--lp-paper);
     --accent-border: var(--lp-line);
 }
+/* The list sits on the page's own grid: the same 1120px width and 24px
+   gutter as every other section, left-aligned under their headings, instead
+   of the app's 480px centred column (narrow and off-axis on desktop, tighter
+   to the edge than the rest on a phone). */
+.lp-events-sec .dv-page {
+    max-width: 1120px;
+    padding: 24px 24px 0;
+}
+.lp-events-sec .dv-section,
+.lp-events-sec .dv-signin-hint {
+    max-width: 760px;
+}
 .lp-doors-sec .lp-h2 {
     margin: 0 0 18px;
 }
