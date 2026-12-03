@@ -1,6 +1,6 @@
 # 196 — The worker's mainnet USDC mint was not the USDC mint
 
-**Status:** in progress. Fix and guard on `fix/usdc-mainnet-mint` (2026-11-23); no prod effect, mainnet escrow is not enabled.
+**Status:** deployed. The fix and guard (pull 306) are in prod since 2026-12-03 (main 082a177b). No prod effect either way: mainnet escrow is not enabled. Still open outside this issue: the Helius key that sat in public docs must be rotated by the owner.
 
 ## What
 
