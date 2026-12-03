@@ -60,6 +60,17 @@ pub async fn update_event(
         .into());
     }
 
+    if crate::event_store::changes_organization(
+        &existing_event.organization_id,
+        body.organization_id.as_deref(),
+    ) && role != crate::auth::UserRole::SuperAdmin
+    {
+        return Err(AppError::Forbidden(
+            "only super admins can move an event to another organization".into(),
+        )
+        .into());
+    }
+
     // SEC-ESCROW-RESET: Verify on-chain escrow is actually closed before allowing
     // reset to None. Prevents confusing UI state when KV says "none" but on-chain
     // escrow still holds funds.

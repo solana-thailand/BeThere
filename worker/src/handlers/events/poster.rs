@@ -6,6 +6,13 @@
 //! extension-agnostic — `serve_r2_object` tries `.png/.jpg/.webp/.svg`, so the
 //! stored `poster_url` never changes even if the format does on re-upload.
 //!
+//! Only PNG, JPEG and WebP are accepted, checked on the bytes, not the label.
+//! SVG used to be accepted: an SVG is a document that can run script, and
+//! the CSP allows scripts from unpkg/jsdelivr, so an organizer could plant one
+//! that runs on this origin for anyone who opened the poster link. Organizers
+//! now include outside companies, so the poster is untrusted input. Legacy
+//! `.svg` objects are served as attachments (`storage.rs`).
+//!
 //! Body convention: raw image bytes with a `Content-Type: image/*` header
 //! (e.g. `image/png`). This avoids fragile multipart parsing in WASM and lets
 //! the frontend upload with a single `fetch(url, { method: 'POST', body: blob })`.
@@ -28,6 +35,7 @@ use crate::error::ApiOk;
 use crate::state::AppState;
 use crate::storage;
 
+use event_checkin_domain::image_kind::ImageKind;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 use event_checkin_domain::models::event::UpdateEventRequest;
@@ -114,11 +122,8 @@ pub async fn upload_poster(
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
-    let ext = ext_from_content_type(content_type).ok_or_else(|| {
-        AppError::Validation(format!(
-            "unsupported poster content-type '{content_type}' (expected image/png, image/jpeg, image/webp, or image/svg+xml)"
-        ))
-    })?;
+    let kind = storage::poster_kind(content_type, &bytes).map_err(AppError::Validation)?;
+    let ext = poster_ext(kind);
 
     let Some(bucket) = state.r2.as_ref() else {
         return Err(AppError::Internal("R2 storage not configured".into()).into());
@@ -139,7 +144,7 @@ pub async fn upload_poster(
 
     // ── 5. Put new object + persist served path ─────────────────────────────
     let key = storage::poster_key(&event_id, ext);
-    let image_ct = content_type_to_store(content_type);
+    let image_ct = kind.mime();
     storage::put_bytes(bucket, &key, bytes.into(), image_ct)
         .await
         .map_err(|e| AppError::Internal(format!("R2 poster put failed: {e:?}")))?;
@@ -261,7 +266,7 @@ async fn store_og_card(
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
-    if ext_from_content_type(content_type) != Some("png") {
+    if ImageKind::from_mime(storage::base_mime(content_type)) != Some(ImageKind::Png) {
         return Err(AppError::Validation(format!(
             "share card content-type must be image/png (got '{content_type}')"
         ))
@@ -316,27 +321,11 @@ async fn collect_body_bytes(req: Request) -> Result<Bytes, AppError> {
         .map_err(|e| AppError::Validation(format!("failed to read upload body: {e}")))
 }
 
-/// Map a `Content-Type` header value to a file extension for R2 key + serving.
-fn ext_from_content_type(ct: &str) -> Option<&'static str> {
-    // Strip parameters like "; charset=utf-8" — image types don't use these,
-    // but be defensive in case a proxy adds them.
-    let base = ct.split(';').next().unwrap_or("").trim().to_lowercase();
-    match base.as_str() {
-        "image/png" => Some("png"),
-        "image/jpeg" | "image/jpg" => Some("jpg"),
-        "image/webp" => Some("webp"),
-        "image/svg+xml" => Some("svg"),
-        _ => None,
-    }
-}
-
-/// Canonical content-type to store in R2 metadata (matches `ext_from_content_type`).
-fn content_type_to_store(ct: &str) -> &'static str {
-    match ext_from_content_type(ct) {
-        Some("png") => "image/png",
-        Some("jpg") => "image/jpeg",
-        Some("webp") => "image/webp",
-        Some("svg") => "image/svg+xml",
-        _ => "application/octet-stream",
+/// R2 key extension for a poster kind.
+fn poster_ext(kind: ImageKind) -> &'static str {
+    match kind {
+        ImageKind::Png => "png",
+        ImageKind::Jpeg => "jpg",
+        ImageKind::Webp => "webp",
     }
 }

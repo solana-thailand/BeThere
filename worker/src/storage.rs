@@ -341,6 +341,27 @@ pub fn sniff_base64_image(payload: &str) -> Option<ImageKind> {
     ImageKind::sniff(&head)
 }
 
+/// The declared type, with parameters like "; charset=utf-8" stripped.
+pub fn base_mime(ct: &str) -> &str {
+    ct.split(';').next().unwrap_or("").trim()
+}
+
+/// Accept a poster only when the label and the bytes agree on PNG, JPEG or
+/// WebP. Anything else (SVG included) is refused.
+pub fn poster_kind(content_type: &str, bytes: &[u8]) -> std::result::Result<ImageKind, String> {
+    let declared = ImageKind::from_mime(base_mime(content_type)).ok_or_else(|| {
+        format!("unsupported poster content-type '{content_type}' (expected image/png, image/jpeg or image/webp)")
+    })?;
+    match ImageKind::sniff(bytes) {
+        Some(found) if found == declared => Ok(found),
+        Some(found) => Err(format!(
+            "poster bytes are {} but the upload says '{content_type}'",
+            found.mime()
+        )),
+        None => Err("poster bytes are not a PNG, JPEG or WebP image".into()),
+    }
+}
+
 /// Extract file extension from a filename for content-type mapping.
 ///
 /// Used when serving R2 objects to set the correct `Content-Type` header.
@@ -585,6 +606,16 @@ async fn serve_r2_object(
                     .into_response();
                 if let Some(value) = etag.and_then(|e| header::HeaderValue::from_str(e).ok()) {
                     response.headers_mut().insert(header::ETAG, value);
+                }
+                // A legacy SVG poster is a document that can run script.
+                // `<img>` ignores this header and still draws it; opening the
+                // URL directly now downloads it instead of rendering it on
+                // this origin (see `poster_kind`).
+                if candidate.ends_with(".svg") {
+                    response.headers_mut().insert(
+                        header::CONTENT_DISPOSITION,
+                        header::HeaderValue::from_static("attachment"),
+                    );
                 }
                 return response;
             }
