@@ -439,6 +439,17 @@ fn fallback<'a>(current: &'a str, default: &'a str) -> &'a str {
     }
 }
 
+/// True when an update would move the event to a different organization.
+///
+/// The organization decides whose credit ledger, payout queue and contacts
+/// sheet the event's money and attendees land in, so only a super admin may
+/// change it. Organizers of an outside company's event could otherwise move
+/// it into Solana Thailand's bucket, or another company's. Sending the
+/// current value back (or nothing) is not a change.
+pub fn changes_organization(current: &str, requested: Option<&str>) -> bool {
+    requested.is_some_and(|wanted| wanted.trim() != current.trim())
+}
+
 #[cfg(test)]
 mod comp_email_tests {
     use super::*;

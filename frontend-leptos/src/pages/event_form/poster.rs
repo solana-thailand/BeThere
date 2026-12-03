@@ -67,7 +67,7 @@ pub(super) fn PosterSection(ctx: FormCtx) -> impl IntoView {
                         <div class="event-form-nft-actions">
                             <input
                                 type="file"
-                                accept="image/*"
+                                accept="image/jpeg,image/png,image/webp"
                                 prop:disabled=move || poster_busy.get()
                                 on:change=move |ev| {
                                     let target = match ev.target() {
