@@ -4,8 +4,8 @@ use worker::KvStore;
 
 use event_checkin_domain::models::event::{
     DEFAULT_ATTENDEE_SHEET_NAME, DEFAULT_STAFF_SHEET_NAME, EscrowStatus, EventConfig,
-    UpdateEventRequest, normalize_map_url, normalize_postponed_note, normalize_sheet_name,
-    normalize_sponsors, normalize_ticket_note, slug_taken_by_other,
+    UpdateEventRequest, normalize_map_url, normalize_ontime_feed_url, normalize_postponed_note,
+    normalize_sheet_name, normalize_sponsors, normalize_ticket_note, slug_taken_by_other,
 };
 
 use crate::event_store::read::get_event_index;
@@ -333,6 +333,9 @@ pub fn apply_update(config: &mut EventConfig, req: &UpdateEventRequest) -> Resul
     if let Some(ref v) = req.location_map_url {
         config.location_map_url = normalize_map_url(v)?;
     }
+    if let Some(ref v) = req.ontime_feed_url {
+        config.ontime_feed_url = normalize_ontime_feed_url(v)?;
+    }
     if let Some(ref v) = req.video_url {
         config.video_url = v.trim().to_string();
     }
@@ -434,6 +437,17 @@ fn fallback<'a>(current: &'a str, default: &'a str) -> &'a str {
         true => default,
         false => current,
     }
+}
+
+/// True when an update would move the event to a different organization.
+///
+/// The organization decides whose credit ledger, payout queue and contacts
+/// sheet the event's money and attendees land in, so only a super admin may
+/// change it. Organizers of an outside company's event could otherwise move
+/// it into Solana Thailand's bucket, or another company's. Sending the
+/// current value back (or nothing) is not a change.
+pub fn changes_organization(current: &str, requested: Option<&str>) -> bool {
+    requested.is_some_and(|wanted| wanted.trim() != current.trim())
 }
 
 #[cfg(test)]

@@ -1,7 +1,13 @@
 # 085 — `on_chain_event_id` is a u64 in a signed-64-bit column, and half of them are silently corrupted
 
-**Status:** open — **production data affected**, worse than first written (see
-"Escalation"), recovery demonstrated, fix not applied
+**Status:** deployed (code), row repair unrecorded. The write and read fix
+(854c71f4, pull 87, migration 0034) is in every prod deploy tag from
+`deploy/production/20260924T124456Z` on. Migration 0034 copies the old values,
+corruption included. No record shows `onchain_event_id_audit.py --repair` was
+run on `bethere-db` or `bethere-db-staging`, so rows corrupted before
+2026-09-13 may still be wrong. Next step (owner, remote D1): run the audit
+read-only, then `--repair` if it exits non-zero. Status corrected 2026-12-01;
+the old line said "open, fix not applied".
 **Found:** 2026-09-13, diagnosing why the flow-harness deposit flow failed
 **Severity:** high — every escrow operation for an affected event is broken, and
 the failure is silent at write time
