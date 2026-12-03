@@ -56,7 +56,7 @@ pub async fn comp_thb_deposit_handler(
     let d1 = state.d1.as_deref();
 
     let event =
-        crate::handlers::ext::resolve_event_with_access(&state, &claims, Some(&body.event_id))
+        crate::handlers::ext::resolve_event_for_money(&state, &claims, Some(&body.event_id))
             .await?;
 
     let mut deposit = event_store::get_thb_deposit(kv, &event.id, &body.attendee_id, d1)
