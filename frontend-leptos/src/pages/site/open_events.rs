@@ -272,9 +272,17 @@ fn event_card(
         Some(DepositRule::Free) => t_string!(i18n, landing.upcoming.rule_free).to_string(),
         None => String::new(),
     };
-    let online_chip = matches!(evt.event_format.as_str(), "online" | "hybrid").then(|| view! {
-        <span class="lp-chip">{crate::locale::tr(|l| crate::i18n::td_string!(l, landing.upcoming.chip_online))}</span>
-    });
+    // Hybrid says "also online": beside an in-person deposit, a bare
+    // "online, free" reads as if the whole event were free.
+    let online_chip = match evt.event_format.as_str() {
+        "online" => Some(view! {
+            <span class="lp-chip">{crate::locale::tr(|l| crate::i18n::td_string!(l, landing.upcoming.chip_online))}</span>
+        }.into_any()),
+        "hybrid" => Some(view! {
+            <span class="lp-chip">{crate::locale::tr(|l| crate::i18n::td_string!(l, landing.upcoming.chip_hybrid))}</span>
+        }.into_any()),
+        _ => None,
+    };
     // Poster first, badge second — the order `event_hero` and `past_events` use.
     let has_poster = !evt.poster_url.is_empty();
     let image_url = match has_poster {
@@ -285,9 +293,15 @@ fn event_card(
         true => t_string!(i18n, landing.upcoming.poster_alt),
         false => t_string!(i18n, landing.upcoming.badge_alt),
     };
-    let cover = (!image_url.is_empty()).then(|| view! {
+    // No poster and no badge: the generated poster `event_hero` draws from
+    // the slug, so the card matches the event page it opens.
+    let image_url = match image_url.is_empty() {
+        true => crate::utils::poster::poster_data_url(&evt.slug),
+        false => image_url,
+    };
+    let cover = view! {
         <img class="lp-cover" src=image_url alt=image_alt loading="lazy" width="1600" height="900" />
-    });
+    };
     let location = (!evt.location.is_empty())
         .then(|| view! { <span class="lp-meta">{evt.location.clone()}</span> });
     view! {
@@ -299,6 +313,10 @@ fn event_card(
             {location}
             {online_chip.map(|chip| view! { <div class="lp-row">{chip}</div> })}
             {(rule.is_some()).then(|| view! { <p class="lp-rule">{rule_text}</p> })}
+            // A span, not a link: the whole card is already the link.
+            <span class="lp-btn lp-btn-primary lp-event-cta">
+                {crate::locale::tr(|l| crate::i18n::td_string!(l, landing.upcoming.cta))}
+            </span>
         </a>
     }
 }

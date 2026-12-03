@@ -849,6 +849,12 @@ a.lp-event:focus-visible {
 .lp-event-empty {
     gap: 10px;
 }
+/* The open event's call to action: the card is the link, this says so. */
+.lp-event-cta {
+    justify-self: start;
+    margin-top: 8px;
+    pointer-events: none;
+}
 /* Room for the card before /api/public/events answers, so the head does
    not jump when it does. */
 .lp-open {
