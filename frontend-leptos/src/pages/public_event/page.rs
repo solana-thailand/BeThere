@@ -490,7 +490,8 @@ fn render_loaded_event(
     // Dropping a `WindowListenerHandle` does not remove the listener.
     on_cleanup(move || scroll.remove());
 
-    let has_nft_image = !data.nft_image_url.is_empty();
+    // The badge card is the reward pitch; with badges off there is no reward.
+    let has_nft_image = !data.nft_image_url.is_empty() && data.nft_badge_enabled;
     let event_id_for_ticket = data.id.clone();
     let cta_caption = super::attendance::cta_caption_of(&data);
     let has_description = !data.description.is_empty();

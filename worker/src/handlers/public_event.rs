@@ -255,6 +255,9 @@ pub async fn get_public_event(
             serde_json::Value::Null
         },
     });
+    // Outside the json! literal: one more key there hits the macro
+    // recursion limit. The event page hides the NFT Badge card when off.
+    response["nft_badge_enabled"] = json!(config.nft_badge_enabled);
     let response_fields = response.as_object_mut().ok_or_else(|| {
         AppError::Internal("public event response serialization produced a non-object".to_string())
     })?;

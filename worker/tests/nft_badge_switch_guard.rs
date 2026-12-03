@@ -164,3 +164,12 @@ fn the_usdc_refund_does_not_depend_on_the_badge() {
         "{file}: the USDC refund must keep working when the event issues no badge"
     );
 }
+
+#[test]
+fn the_public_event_payload_carries_the_switch() {
+    let handler = source("src/handlers/public_event.rs");
+    assert!(
+        handler.contains("response[\"nft_badge_enabled\"] = json!(config.nft_badge_enabled)"),
+        "the single-event payload must expose nft_badge_enabled to the event page"
+    );
+}

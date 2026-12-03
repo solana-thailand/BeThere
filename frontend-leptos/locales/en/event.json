@@ -133,7 +133,7 @@
   "consent_agree": "I agree to the ",
   "privacy_policy": "Privacy Policy",
   "consent_deposit": " and authorize the {{ amount }} commitment deposit (returned after the event).",
-  "consent_no_deposit": " for registration, check-in, and NFT issuance.",
+  "consent_no_deposit": " for registration and check-in.",
   "photo_consent_required": "I agree to be photographed or recorded at this event (required by this event).",
   "photo_consent_optional": "I agree to be photographed or recorded at this event (optional).",
   "marketing_consent": "Email me about future events (optional).",

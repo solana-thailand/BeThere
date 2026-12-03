@@ -173,3 +173,27 @@ fn the_registration_form_uses_the_organizer_wording() {
         "registration_form.rs: the marketing checkbox no longer names the organizer"
     );
 }
+
+#[test]
+fn the_event_page_hides_the_badge_card_when_badges_are_off() {
+    // The public payload carries the switch, and the "NFT Badge" reward card
+    // on /e/{slug} is gated on it, not only on there being a badge image.
+    let page: String = src("src/pages/public_event/page.rs")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        page.contains("!data.nft_image_url.is_empty() && data.nft_badge_enabled"),
+        "the NFT Badge card must check nft_badge_enabled"
+    );
+    // Absent or null reads as on, so an event cached before the switch, or
+    // an older Worker, keeps today's page.
+    let types: String = src("src/pages/public_event/types.rs")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        types.contains(r#"deserialize_with = "event_checkin_domain::models::event::null_as_true" )] pub nft_badge_enabled: bool"#),
+        "PublicEventData.nft_badge_enabled must default to on for absent and null"
+    );
+}
