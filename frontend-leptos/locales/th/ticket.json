@@ -119,6 +119,7 @@
     "wait_for_event": "รอวันงาน",
     "event_ended": "งานจบแล้ว",
     "event_ended_desc": "งานจบแล้ว — ไปขั้นตอนรับ NFT ได้เลย",
+    "event_ended_no_badge": "งานจบแล้ว ขอบคุณที่มาร่วมงาน",
     "claims_open_after": "เปิดให้รับ NFT หลังงานจบ",
     "remaining_days": "เหลืออีก {{ days }} วัน {{ hours }} ชม.",
     "remaining_hours": "เหลืออีก {{ hours }} ชม. {{ mins }} นาที",
