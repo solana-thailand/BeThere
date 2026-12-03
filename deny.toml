@@ -42,6 +42,13 @@ ignore = [
   # domain and worker and by the `worker` crate itself, so it cannot be dropped
   # here; reopen when workers-rs leaves chrono (checked 2026-11-23).
   { id = "RUSTSEC-2026-0543", reason = "chrono: unmaintained, no patched version; direct dep and workers-rs transitive" },
+  # curve25519-dalek 4.1.3: the AVX-512 backend miscomputes scalar mults. On
+  # 4.0-4.1.3 that backend is only reachable when built with NIGHTLY on an
+  # x86_64 CPU with avx512ifma+avx512vl. Every build here is stable (1.98.1
+  # pin, no nightly in CI) and ships as wasm32 (worker) or SBF (escrow). The
+  # fix is 5.1.0, a major bump that ed25519-dalek 2 and the Solana crates
+  # pin against. Reopen when they move to 5.x (checked 2026-12-03).
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek: AVX-512 backend bug; needs nightly + x86_64, we build stable for wasm32/SBF" },
   { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5.5: timing side channels; escrow test SVM only (dev-dependency), no secrets" },
 ]
 
