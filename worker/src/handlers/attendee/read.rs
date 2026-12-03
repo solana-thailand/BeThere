@@ -364,6 +364,8 @@ pub async fn get_public_ticket(
         "event_ontime_feed_url": ontime_feed_url,
         "event_tagline": event.tagline,
         "nft_image_url": event.nft_image_url,
+        // Per-event badge switch (migration 0068): off hides the claim CTA.
+        "nft_badge_enabled": event.nft_badge_enabled,
         "claimed": attendee.claimed_at.is_some(),
         "claimed_asset_id": claimed_asset_id,
         "cluster": cluster,

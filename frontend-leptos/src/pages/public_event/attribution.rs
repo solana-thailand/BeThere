@@ -22,6 +22,20 @@ pub fn organizer_line(name: &str) -> AnyView {
     .into_any()
 }
 
+/// The marketing checkbox text. It names the event's organizer, who is the
+/// one that will send the emails; with no organizer name it keeps the old
+/// wording. Consent storage is unchanged (still one global flag).
+pub fn marketing_consent_text(locale: crate::i18n::Locale, organizer_name: &str) -> String {
+    let name = organizer_name.trim();
+    if name.is_empty() {
+        return crate::i18n::td_string!(locale, event.marketing_consent).to_string();
+    }
+    crate::locale::fill(
+        crate::i18n::td_string!(locale, event.marketing_consent_org),
+        &[("organizer", name)],
+    )
+}
+
 /// Sponsor logos, greyscale until hovered. A sponsor without a logo shows its
 /// name; one without a link is not a link.
 pub fn sponsor_row(sponsors: &[Sponsor]) -> AnyView {

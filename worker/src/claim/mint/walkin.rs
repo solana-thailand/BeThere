@@ -9,7 +9,7 @@ use crate::handlers::ext::resolve_kv;
 use crate::solana::MintRequest;
 use crate::state::AppState;
 
-use super::helpers::crossmint_image_url;
+use super::helpers::{crossmint_image_url, ensure_badge_enabled};
 use super::types::ClaimResult;
 use crate::claim::lock::{
     FinalizeClaimLockParams, acquire_claim_lock, finalize_claim_lock, release_claim_lock,
@@ -25,6 +25,9 @@ pub(super) async fn execute_walkin_claim(
     requested_wallet: Option<&str>,
     walkin: WalkinAttendee,
 ) -> Result<ClaimResult, AppError> {
+    // The event's badge switch, before any wallet check or lock.
+    ensure_badge_enabled(event, token)?;
+
     let display_name = walkin.name.clone();
     let kv = resolve_kv(state);
 

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::defaults::default_true;
+use super::defaults::{default_true, null_as_true};
 use super::enums::{EscrowStatus, EventFormat, EventStatus, EventVisibility, OnlineOpenMode};
 use super::sponsor::Sponsor;
 
@@ -205,6 +205,13 @@ pub struct EventConfig {
     /// When empty, Helius uses its own default tree.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub merkle_tree: String,
+    /// Whether this event issues the proof-of-attendance NFT badge. Off for an
+    /// outside organization that does not want a badge minted into the shared
+    /// collection: the ticket page hides the claim call to action and the
+    /// claim endpoint refuses to mint. Deposits and refunds are unaffected.
+    /// Absent or `null` = on, the behaviour every event had before the switch.
+    #[serde(default = "default_true", deserialize_with = "null_as_true")]
+    pub nft_badge_enabled: bool,
 
     // ── Access control ────────────────────────────────────────────────
     /// Organization this event belongs to. Empty string = global (no org).
@@ -644,6 +651,7 @@ impl EventConfig {
             location: String::new(),
             location_map_url: String::new(),
             ontime_feed_url: String::new(),
+            nft_badge_enabled: true,
             comp_emails: Vec::new(),
             video_url: String::new(),
             event_format: EventFormat::InPerson,

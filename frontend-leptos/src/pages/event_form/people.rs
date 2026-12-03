@@ -5,6 +5,7 @@ use leptos::prelude::*;
 
 use super::ctx::FormCtx;
 use super::section::{FormSection, SectionBadge};
+use crate::api;
 
 /// Staff and admin emails.
 #[component]
@@ -38,9 +39,62 @@ pub(super) fn PeopleSection(ctx: FormCtx) -> impl IntoView {
                     ></textarea>
                     <span class="quiz-setting-hint">"Comma-separated"</span>
                 </div>
+                <OrganizationSelect ctx=ctx />
             </div>
         </FormSection>
 
+    }
+}
+
+/// The event's organization. Super admins only: the Worker refuses an
+/// organization change from anyone else, so no one else sees the control.
+/// The list loads only when the select is shown.
+#[component]
+fn OrganizationSelect(ctx: FormCtx) -> impl IntoView {
+    let FormCtx { form, set_form, .. } = ctx;
+    let is_super_admin = crate::components::is_super_admin_in_context();
+    let orgs = RwSignal::new(Vec::<api::OrgOption>::new());
+    Effect::new(move |loaded: Option<bool>| {
+        if loaded == Some(true) || !is_super_admin.get() {
+            return loaded.unwrap_or(false);
+        }
+        leptos::task::spawn_local(async move {
+            match api::list_orgs().await {
+                Ok(list) => orgs.set(list),
+                Err(e) => log::warn!("[event-form] could not load organizations: {e}"),
+            }
+        });
+        true
+    });
+    view! {
+        <Show when=move || is_super_admin.get() fallback=|| ()>
+            <div class="quiz-setting-item">
+                <label class="quiz-field-label" for="event-org">"Organization"</label>
+                <select
+                    id="event-org"
+                    class="quiz-number-input"
+                    prop:value=move || form.get().organization_id
+                    on:change=move |ev| set_form.update(|f| f.organization_id = event_target_value(&ev))
+                >
+                    <option value="">"None (Solana Thailand)"</option>
+                    {move || {
+                        let selected = form.get().organization_id;
+                        let mut list = orgs.get();
+                        // Keep an id the list does not (yet) carry selectable.
+                        if !selected.is_empty() && !list.iter().any(|o| o.id == selected) {
+                            list.push(api::OrgOption { id: selected.clone(), name: selected.clone(), ..Default::default() });
+                        }
+                        list.into_iter().map(|org| {
+                            let is_selected = org.id == selected;
+                            view! { <option value=org.id.clone() selected=is_selected>{org.name.clone()}</option> }
+                        }).collect_view()
+                    }}
+                </select>
+                <span class="quiz-setting-hint">
+                    "Names the organizer on the event page and in the marketing consent. Super admin only."
+                </span>
+            </div>
+        </Show>
     }
 }
 

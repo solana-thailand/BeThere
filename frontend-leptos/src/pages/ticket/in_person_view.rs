@@ -68,6 +68,7 @@ pub fn InPersonView(
         checked_in_by,
         claim_href,
         has_claim,
+        nft_badge_enabled,
         deposit_enabled,
         deposit_deadline_hours,
         deposit_amount_thb,
@@ -187,7 +188,7 @@ pub fn InPersonView(
     let nft_hero = if is_checked_in && claimed {
         let asset_id = claimed_asset_id.clone().unwrap_or_default();
         Some(("claimed", asset_id, orb_link.unwrap_or_default()))
-    } else if is_checked_in && !claimed && has_claim {
+    } else if is_checked_in && !claimed && has_claim && nft_badge_enabled {
         Some(("cta", String::new(), String::new()))
     } else {
         None

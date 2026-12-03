@@ -33,8 +33,10 @@ pub async fn lookup_claim(
         tracing::info!(claim_token_fingerprint = %crate::crypto::claim_token_fingerprint(token), "claim lookup: found walk-in attendee");
 
         // Match the actual mint executor. Helius is used for reads, while NFT
-        // minting requires Crossmint credentials, collection, and known host.
-        let nft_available = state.config.solana.crossmint_minting_configured();
+        // minting requires Crossmint credentials, collection, and known host,
+        // and an event whose badge switch is on.
+        let nft_available =
+            state.config.solana.crossmint_minting_configured() && event.nft_badge_enabled;
 
         return Ok(ClaimLookup {
             name: walkin.name.clone(),
@@ -112,8 +114,10 @@ pub async fn lookup_claim(
     let claimed_at = attendee.claimed_at.clone();
 
     // Match the actual mint executor. Helius is used for reads, while NFT
-    // minting requires Crossmint credentials, collection, and known host.
-    let nft_available = state.config.solana.crossmint_minting_configured();
+    // minting requires Crossmint credentials, collection, and known host,
+    // and an event whose badge switch is on.
+    let nft_available =
+        state.config.solana.crossmint_minting_configured() && event.nft_badge_enabled;
 
     let api_event = ApiEventConfig {
         event_name: event.name.clone(),

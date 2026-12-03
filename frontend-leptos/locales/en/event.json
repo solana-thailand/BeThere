@@ -137,6 +137,7 @@
   "photo_consent_required": "I agree to be photographed or recorded at this event (required by this event).",
   "photo_consent_optional": "I agree to be photographed or recorded at this event (optional).",
   "marketing_consent": "Email me about future events (optional).",
+  "marketing_consent_org": "Email me about future events from {organizer} (optional).",
   "submit": "Reserve My Spot",
   "err_name_required": "Name is required",
   "err_email_invalid": "Please enter a valid email",

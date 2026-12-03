@@ -44,6 +44,7 @@ pub fn OnlineView(
         event_end_ms,
         is_checked_in,
         has_claim,
+        nft_badge_enabled,
         claim_href,
         claimed,
         claimed_asset_id,
@@ -313,6 +314,9 @@ pub fn OnlineView(
                     on_copy=Box::new(copy_to_clipboard_js)
                 />
             }.into_any()
+        } else if !nft_badge_enabled {
+            // The event issues no badge (migration 0068): no claim card.
+            ().into_any()
         } else {
             let ended = event_ended.get();
             let available = has_claim && ended;

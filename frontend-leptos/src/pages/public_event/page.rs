@@ -523,6 +523,7 @@ fn render_loaded_event(
     let require_contact = data.require_contact_info;
     let require_photo_consent = data.require_photo_consent;
     let dev_profile_enabled = data.dev_profile_enabled;
+    let organizer_name = data.organizer_name.clone();
 
     // Dynamic form config (Issue #049 Phase 2)
     let form_config = data.form_config.clone();
@@ -782,6 +783,7 @@ fn render_loaded_event(
                                         dev_profile_enabled,
                                         form_config.as_ref(),
                                         dynamic_field_values, set_dynamic_field_values,
+                                        organizer_name.clone(),
                                     )
                                 }
                                 RegistrationLookup::NotRegistered => {
@@ -822,6 +824,7 @@ fn render_loaded_event(
                                         dev_profile_enabled,
                                         form_config.as_ref(),
                                         dynamic_field_values, set_dynamic_field_values,
+                                        organizer_name.clone(),
                                     );
                                     view! {
                                         {if show_credit {
