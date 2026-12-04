@@ -11,6 +11,7 @@ pub mod in_person_view;
 pub mod legal_name_card;
 pub mod materials;
 pub mod nft_badge;
+pub mod offline_copy;
 pub mod online_view;
 pub mod page;
 pub mod qr_section;
