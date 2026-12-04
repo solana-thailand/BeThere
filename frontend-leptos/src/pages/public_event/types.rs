@@ -69,6 +69,9 @@ pub struct RegisterBody {
     pub consent_given: Option<bool>,
     pub photo_consent_given: Option<bool>,
     pub consent_marketing: Option<bool>,
+    /// Real full name for venue entry (in-person, when the event asks).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub legal_name: Option<String>,
     /// Developer profile fields (optional — Issue #049 Phase 1, backward compat).
     pub experience_level: Option<String>,
     pub tech_stack: Option<String>,
@@ -134,6 +137,7 @@ pub struct FieldErrors {
     pub deposit_agreed: Option<FieldMsg>,
     pub consent_given: Option<FieldMsg>,
     pub photo_consent_given: Option<FieldMsg>,
+    pub legal_name: Option<FieldMsg>,
 }
 
 // ---------------------------------------------------------------------------
@@ -232,6 +236,9 @@ pub struct PublicEventData {
     pub refund_deadline_hours: u32,
     pub require_contact_info: bool,
     pub require_photo_consent: bool,
+    /// In-person registration asks for a real full name (migration 0069).
+    #[serde(default)]
+    pub require_legal_name: bool,
     pub description: String,
     pub location: String,
     /// Venue map link — the Worker only sends a safe https URL, else null.
@@ -445,8 +452,28 @@ pub fn scroll_to_element(id: &str) {
         Some(d) => d,
         None => return,
     };
-    if let Some(el) = document.get_element_by_id(id) {
-        el.scroll_into_view();
+    let Some(el) = document.get_element_by_id(id) else {
+        return;
+    };
+    // Put the cursor in the field with the error: the browser brings it into
+    // view, and on a phone the keyboard opens there. Fields without an input
+    // (a checkbox row, a radio group) are scrolled to the middle of the screen
+    // so the sticky header cannot cover them.
+    use wasm_bindgen::JsCast;
+    let input = el
+        .query_selector("input:not([type=checkbox]):not([type=radio]), select, textarea")
+        .ok()
+        .flatten()
+        .and_then(|i| i.dyn_into::<web_sys::HtmlElement>().ok());
+    match input {
+        Some(input) => {
+            let _ = input.focus();
+        }
+        None => {
+            let opts = web_sys::ScrollIntoViewOptions::new();
+            opts.set_block(web_sys::ScrollLogicalPosition::Center);
+            el.scroll_into_view_with_scroll_into_view_options(&opts);
+        }
     }
 }
 

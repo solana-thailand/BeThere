@@ -26,6 +26,9 @@
   "credit_have": "You have ฿{{ amount }} deposit credit from a previous event.",
   "credit_applied": "It's applied automatically when you register if it covers this event's deposit — you may not need to pay again.",
   "credit_wallet_hint": "Have deposit credit from a previous event? Credit is tied to your email — sign in with Google, or connect this wallet from your Profile, to apply it.",
+  "wallet_promptpay_hint": "This event's deposit is paid by PromptPay, which needs your email confirmed. Sign in with Google, or link this wallet to your email in your Profile, before you register.",
+  "wallet_promptpay_hint_hybrid": "The in-person deposit is paid by PromptPay, which needs your email confirmed. Sign in with Google, or link this wallet to your email in your Profile. Watching online is free and works with your wallet.",
+  "wallet_promptpay_signin": "Sign in with Google →",
   "about_title": "About this Event",
   "external_link_title": "External Link",
   "view_event_page": "View Event Page →",
@@ -58,6 +61,7 @@
 
   "share_event": "Share Event",
   "add_to_calendar": "Add to Calendar ↗",
+  "add_to_calendar_ics": "Apple / Outlook (.ics)",
   "link_copied": "Link copied!",
 
   "capacity_title": "Capacity",
@@ -71,7 +75,7 @@
   "cta_caption_registered": "registered",
 
   "deposit_title": "Deposit Commitment",
-  "promptpay_subtext": "Off-Chain deposit via PromptPay QR Code using any Thai banking app.",
+  "promptpay_subtext": "Pay the deposit by PromptPay QR with any Thai banking app.",
   "usdc_subtext": "On-chain deposit held by a Solana escrow program, claimed back from your wallet.",
   "solana_closed": "Solana (Closed)",
   "escrow_closed": "Escrow pool for this event is closed.",
@@ -117,6 +121,11 @@
   "registering": "Registering...",
   "field_name": "Name",
   "field_name_placeholder": "Your name",
+  "field_legal_name": "Full name (as on your ID card)",
+  "field_legal_name_placeholder": "First name and surname",
+  "field_legal_name_hint": "The venue needs this list to let you into the building. We send only your name to the venue, nothing else.",
+  "err_legal_name_required": "Please enter your first name and surname as on your ID card",
+  "err_legal_name_invalid": "A name cannot contain numbers, an email address or a link",
   "field_email": "Email Address",
   "field_email_hint": "We'll link this email to your wallet so the organizer can reach you.",
   "track_label": "Select Track",

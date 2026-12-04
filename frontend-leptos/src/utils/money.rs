@@ -27,13 +27,15 @@ pub fn format_usdc(atomic_usdc: u64) -> String {
 /// authorize. Every non-zero amount names its currency (`.issues/166`: a
 /// THB-only event used to read "authorize the 500 commitment deposit").
 ///
-/// Once escrow is closed only one currency is shown, THB first.
+/// Once escrow is closed only one currency is shown, THB first. THB is
+/// written `฿500` in both languages: "500 Baht" was English inside the Thai
+/// consent line.
 pub fn deposit_consent_label(thb: u64, atomic_usdc: u64, escrow_closed: bool) -> String {
     let usdc = || format!("{} USDC", format_usdc(atomic_usdc));
     match (escrow_closed, thb > 0, atomic_usdc > 0) {
-        (true, true, _) | (false, true, false) => format!("{thb} Baht"),
+        (true, true, _) | (false, true, false) => format!("฿{thb}"),
         (true, false, _) | (false, false, _) => usdc(),
-        (false, true, true) => format!("{} (~{thb} Baht)", usdc()),
+        (false, true, true) => format!("{} (~฿{thb})", usdc()),
     }
 }
 

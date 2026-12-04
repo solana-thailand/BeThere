@@ -5,6 +5,7 @@ mod columns;
 mod core;
 mod display_code;
 mod duplicates;
+mod legal_name;
 mod recent;
 mod roster_page;
 mod row;
@@ -26,6 +27,9 @@ pub use display_code::{
     DisplayCodeError,
 };
 pub use duplicates::{DuplicateMatch, DuplicateReason, possible_duplicates};
+pub use legal_name::{
+    LEGAL_NAME_MAX_CHARS, LEGAL_NAME_MIN_CHARS, LegalNameError, normalize_legal_name,
+};
 pub use recent::{RECENT_CHECK_INS_PER_TYPE, recent_check_ins};
 pub use roster_page::{ROSTER_PAGE_MAX, RosterPage, roster_page};
 pub use row::AttendeeRow;

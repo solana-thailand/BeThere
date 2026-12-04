@@ -51,6 +51,7 @@ pub fn InPersonView(
 ) -> impl IntoView {
     // Clone for QR section before consuming view_data
     let qr_view_data = view_data.clone();
+    let calendar_add = super::calendar_links::CalendarAdd::from_view(&view_data);
 
     let TicketViewData {
         qr_image: _,
@@ -69,6 +70,8 @@ pub fn InPersonView(
         claim_href,
         has_claim,
         nft_badge_enabled,
+        legal_name_needed,
+        event_slug,
         deposit_enabled,
         deposit_deadline_hours,
         deposit_amount_thb,
@@ -264,7 +267,7 @@ pub fn InPersonView(
             />
 
             // ── Calendar links ──
-            <CalendarLinks subscribe_url=calendar_subscribe_url.clone() />
+            <CalendarLinks subscribe_url=calendar_subscribe_url.clone() add=calendar_add.clone() />
 
             // Tear line between the event and the admission part (F2).
             <div class="ticket-perforation" aria-hidden="true"></div>
@@ -278,6 +281,11 @@ pub fn InPersonView(
                     set_show_qr=set_show_qr
                     set_fullscreen_qr=set_fullscreen_qr
                 />
+            })}
+
+            // ── Real name for the venue (migration 0069) ──
+            {legal_name_needed.then(|| view! {
+                <super::legal_name_card::LegalNameCard slug=event_slug.clone() />
             })}
 
             // ── Access & Logistics (in-person only) ──
@@ -469,6 +477,10 @@ pub fn InPersonView(
                             <RefundCard
                                 refund_proof_url=dep.refund_proof_url.clone().unwrap_or_default()
                                 refunded_at=dep.refunded_at.clone().unwrap_or_default()
+                                amount_thb=match dep.currency.eq_ignore_ascii_case("THB") {
+                                    true => deposit_amount_thb,
+                                    false => 0,
+                                }
                             />
                         }.into_any()
                     } else {

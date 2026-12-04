@@ -22,6 +22,15 @@ fn email_looks_valid(email: &str) -> bool {
     }
 }
 
+/// The form message for a refused real name.
+fn legal_name_msg(e: event_checkin_domain::models::attendee::LegalNameError) -> FieldMsg {
+    use event_checkin_domain::models::attendee::LegalNameError;
+    match e {
+        LegalNameError::InvalidCharacters => |l| td_string!(l, event.err_legal_name_invalid),
+        _ => |l| td_string!(l, event.err_legal_name_required),
+    }
+}
+
 #[allow(clippy::too_many_arguments)] // plain builder fn wiring many Leptos signals; splitting the signature is out of scope
 pub fn registration_form(
     slug_for_reg: String,
@@ -32,6 +41,8 @@ pub fn registration_form(
     is_hybrid: bool,
     require_contact: bool,
     require_photo_consent: bool,
+    // In-person seats must give a real full name for the venue (migration 0069).
+    require_legal_name: bool,
     has_deposit: bool,
     deposit_label: String,
     in_person_available: bool,
@@ -65,6 +76,8 @@ pub fn registration_form(
     // Who sends the marketing emails; "" keeps the generic wording.
     organizer_name: String,
 ) -> AnyView {
+    // Typed real name for the venue; empty until the attendee types it.
+    let (reg_legal_name, set_reg_legal_name) = signal(String::new());
     // Pre-fill email from JWT — but NOT for wallet-only sessions, where
     // locked_email is a synthetic `wallet:<address>` and the user must type a
     // real one.
@@ -187,7 +200,8 @@ pub fn registration_form(
                 wallet_only,
                 require_photo_consent,
                 require_contact,
-                has_required_custom_field,
+                // The real-name field is required and no profile answers it.
+                has_required_custom_field: has_required_custom_field || require_legal_name,
                 name: &reg_name.get_untracked(),
                 contact_channel: &reg_contact_channel.get_untracked(),
                 contact_handle: &reg_contact_handle.get_untracked(),
@@ -336,8 +350,19 @@ pub fn registration_form(
                                 if has_deposit && !is_online_track && !deposit_val && !regular_ok() {
                                     errors.deposit_agreed = Some(|l| td_string!(l, event.err_deposit_required));
                                 }
+                                let legal_name_val = match require_legal_name && !is_online_track {
+                                    true => match event_checkin_domain::models::attendee::normalize_legal_name(&reg_legal_name.get()) {
+                                        Ok(n) => Some(n),
+                                        Err(e) => {
+                                            errors.legal_name = Some(legal_name_msg(e));
+                                            None
+                                        }
+                                    },
+                                    false => None,
+                                };
 
                                 let has_errors = errors.name.is_some()
+                                    || errors.legal_name.is_some()
                                     || errors.email.is_some()
                                     || errors.contact_channel.is_some()
                                     || errors.contact_handle.is_some()
@@ -348,6 +373,7 @@ pub fn registration_form(
                                 // Determine scroll target before moving errors
                                 let scroll_target = errors.name.as_ref()
                                     .map(|_| "pe-field-name")
+                                    .or(errors.legal_name.as_ref().map(|_| "pe-field-legal-name"))
                                     .or(errors.email.as_ref().map(|_| "pe-field-email"))
                                     .or(errors.contact_channel.as_ref().map(|_| "pe-field-channel"))
                                     .or(errors.contact_handle.as_ref().map(|_| "pe-field-handle"))
@@ -392,6 +418,7 @@ pub fn registration_form(
                                     consent_given: if consent_val { Some(true) } else { None },
                                     photo_consent_given: if photo_consent_val { Some(true) } else { None },
                                     consent_marketing: Some(reg_consent_marketing.get()),
+                                    legal_name: legal_name_val,
                                     experience_level,
                                     tech_stack,
                                     interests,
@@ -497,6 +524,29 @@ pub fn registration_form(
                                     />
                                     {field_error(|e| e.name, "pe-field-error")}
                                 </div>
+                                // Real full name for the venue: in-person seats only.
+                                {move || {
+                                    let is_online_track = is_hybrid && reg_participation.get().to_lowercase().contains("online");
+                                    (require_legal_name && !is_online_track).then(|| view! {
+                                        <div class="pe-field" id="pe-field-legal-name">
+                                            <label class="pe-field-label">{crate::locale::tr(|l| crate::i18n::td_string!(l, event.field_legal_name))}<span class="pe-required">" *"</span></label>
+                                            <input
+                                                type="text"
+                                                autocomplete="name"
+                                                placeholder=crate::locale::tr(|l| crate::i18n::td_string!(l, event.field_legal_name_placeholder))
+                                                class="pe-input"
+                                                prop:class=move || if field_errors.get().legal_name.is_some() { "pe-input--error" } else { "" }
+                                                prop:value=move || reg_legal_name.get()
+                                                on:input=move |ev| {
+                                                    set_reg_legal_name.set(event_target_value(&ev));
+                                                    set_field_errors.update(|e| e.legal_name = None);
+                                                }
+                                            />
+                                            <span class="pe-field-hint">{crate::locale::tr(|l| crate::i18n::td_string!(l, event.field_legal_name_hint))}</span>
+                                            {field_error(|e| e.legal_name, "pe-field-error")}
+                                        </div>
+                                    })
+                                }}
                                 // Email — locked for Google sessions; editable + required for wallet-only
                                 <div class="pe-field" id="pe-field-email">
                                     <label class="pe-field-label">

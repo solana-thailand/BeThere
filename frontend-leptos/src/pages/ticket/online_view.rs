@@ -27,13 +27,12 @@ pub fn OnlineView(
     /// Pre-computed view data
     view_data: TicketViewData,
 ) -> impl IntoView {
+    let calendar_add = super::calendar_links::CalendarAdd::from_view(&view_data);
     let TicketViewData {
         name,
         masked_email,
         nft_image_url,
         event_tagline,
-        event_location,
-        event_location_map_url,
         event_link,
         deposit_enabled,
         deposit_info,
@@ -255,18 +254,44 @@ pub fn OnlineView(
                 nft_image_url=nft_image_url.clone()
                 name=event_name.clone()
                 tagline=event_tagline.clone()
-                location=event_location.clone()
-                location_map_url=event_location_map_url.clone()
+                // An online seat has nowhere to go: no venue address.
+                location=String::new()
+                location_map_url=String::new()
                 event_link=event_link.clone()
             />
 
             // ── Calendar links ── (nothing to add to a calendar after the event)
             {(!retrospective).then(|| view! {
-                <CalendarLinks subscribe_url=calendar_subscribe_url.clone() />
+                <CalendarLinks subscribe_url=calendar_subscribe_url.clone() add=calendar_add.clone() />
             })}
 
             // Attendee info
             <div class="ticket-info">
+                // When it is on, and where the watch link will be (the online
+                // ticket used to show only a countdown).
+                {(!retrospective && event_start_ms > 0).then(|| view! {
+                    <div class="ticket-info-row">
+                        <span class="ticket-info-label">{crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.online.when_label))}</span>
+                        <span class="ticket-info-value">
+                            {move || {
+                                let when = utils::format_event_datetime(event_start_ms);
+                                match utils::local_tz_label(event_start_ms) {
+                                    tz if tz.is_empty() => when,
+                                    tz => format!("{when} ({tz})"),
+                                }
+                            }}
+                        </span>
+                    </div>
+                    <div class="ticket-info-row">
+                        <span class="ticket-info-label">{crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.online.watch_label))}</span>
+                        <span class="ticket-info-value">
+                            {match has_video {
+                                true => crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.online.watch_here)),
+                                false => crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.online.watch_soon)),
+                            }}
+                        </span>
+                    </div>
+                })}
                 <div class="ticket-info-row">
                     <span class="ticket-info-label">{crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.info.name))}</span>
                     <span class="ticket-info-value">

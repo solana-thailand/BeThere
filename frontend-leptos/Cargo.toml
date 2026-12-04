@@ -90,6 +90,8 @@ web-sys = { version = "0.3", features = [
   "RequestInit",
   "RequestMode",
   "Response",
+  "ScrollIntoViewOptions",
+  "ScrollLogicalPosition",
   "Storage",
   "TouchEvent",
   "TouchList",

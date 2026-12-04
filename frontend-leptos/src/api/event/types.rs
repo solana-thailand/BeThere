@@ -141,6 +141,8 @@ pub struct EventDetail {
     #[serde(default)]
     pub require_photo_consent: bool,
     #[serde(default)]
+    pub require_legal_name: bool,
+    #[serde(default)]
     pub location: String,
     #[serde(default)]
     pub location_map_url: String,
@@ -312,6 +314,8 @@ pub struct CreateEventBody {
     pub require_contact_info: bool,
     #[serde(default)]
     pub require_photo_consent: bool,
+    #[serde(default)]
+    pub require_legal_name: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub location: Option<String>,
     #[serde(default)]
@@ -444,6 +448,8 @@ pub struct UpdateEventBody {
     pub require_contact_info: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub require_photo_consent: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub require_legal_name: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub location: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

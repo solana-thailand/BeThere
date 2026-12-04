@@ -47,7 +47,7 @@ pub async fn upsert_event(
          deposit_deadline_hours, updated_by, dev_profile_enabled, community_links, \
          calendar_subscribe_url, poster_url, recap_published, location_map_url, \
          ticket_note_in_person, ticket_note_online, postponed_note, sponsors_json, ontime_feed_url, \
-         nft_badge_enabled) \
+         nft_badge_enabled, require_legal_name) \
          VALUES (?, ?, ?, ?, ?, \
          {event_start_ms}, {event_end_ms}, \
          {deposit_enabled}, {deposit_amount_usdc}, {deposit_amount_thb}, \
@@ -68,7 +68,7 @@ pub async fn upsert_event(
          {deposit_deadline_hours}, ?, {dev_profile_enabled}, ?, \
          ?, ?, {recap_published}, ?, \
          ?, ?, ?, ?, ?, \
-         {nft_badge_enabled}) \
+         {nft_badge_enabled}, {require_legal_name}) \
          ON CONFLICT (id) DO UPDATE SET \
          name = excluded.name, slug = excluded.slug, status = excluded.status, \
          event_format = excluded.event_format, \
@@ -123,7 +123,8 @@ pub async fn upsert_event(
          postponed_note = excluded.postponed_note, \
          sponsors_json = excluded.sponsors_json, \
          ontime_feed_url = excluded.ontime_feed_url, \
-         nft_badge_enabled = excluded.nft_badge_enabled",
+         nft_badge_enabled = excluded.nft_badge_enabled, \
+         require_legal_name = excluded.require_legal_name",
         event_start_ms = config.event_start_ms,
         event_end_ms = config.event_end_ms,
         deposit_enabled = config.deposit_enabled as i32,
@@ -148,6 +149,7 @@ pub async fn upsert_event(
         dev_profile_enabled = config.dev_profile_enabled as i32,
         recap_published = config.recap_published as i32,
         nft_badge_enabled = config.nft_badge_enabled as i32,
+        require_legal_name = config.require_legal_name as i32,
     );
 
     // Order MUST match the `?` placeholders in the VALUES clause above.

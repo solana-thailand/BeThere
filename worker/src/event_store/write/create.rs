@@ -186,6 +186,7 @@ pub async fn create_event(
         event_format: req.event_format.clone(),
         require_contact_info: req.require_contact_info,
         require_photo_consent: req.require_photo_consent,
+        require_legal_name: req.require_legal_name,
         in_person_capacity: req.in_person_capacity,
         online_capacity: req.online_capacity,
         online_open_mode: req.online_open_mode.clone(),

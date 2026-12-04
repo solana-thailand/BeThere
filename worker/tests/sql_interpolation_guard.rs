@@ -159,6 +159,7 @@ const ALLOWED_INTERPOLATIONS: &[AllowedInterpolation] = &[
             "recap_published",
             "refund_deadline_hours",
             "require_contact_info",
+            "require_legal_name",
             "require_photo_consent",
             "time_tba",
             "total_attendees",

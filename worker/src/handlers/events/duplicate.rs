@@ -201,6 +201,7 @@ pub async fn duplicate_event(
         event_format: source.event_format.clone(),
         require_contact_info: source.require_contact_info,
         require_photo_consent: source.require_photo_consent,
+        require_legal_name: source.require_legal_name,
         in_person_capacity: source.in_person_capacity,
         online_capacity: source.online_capacity,
         online_open_mode: source.online_open_mode.clone(),

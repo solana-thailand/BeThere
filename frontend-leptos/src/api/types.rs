@@ -415,6 +415,10 @@ pub struct AttendeeData {
         deserialize_with = "event_checkin_domain::models::event::null_as_true"
     )]
     pub nft_badge_enabled: bool,
+    /// The venue needs this person's real full name and none is on file yet
+    /// (migration 0069). The name itself is never sent.
+    #[serde(default)]
+    pub legal_name_needed: bool,
     /// Event tagline / subtitle.
     #[serde(default)]
     pub event_tagline: String,

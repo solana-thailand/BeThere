@@ -21,6 +21,8 @@
   "footer_ready": "Present this ticket at the registration desk for check-in.",
   "announcement_title": "From the organizer",
   "calendar": "Our Event Calendar",
+  "calendar_add_google": "Add to Google Calendar",
+  "calendar_add_ics": "Apple / Outlook (.ics)",
   "hero": {
     "checked_in": "Checked In",
     "checked_in_by": " by {{ name }}",
@@ -137,6 +139,10 @@
     "mint_badge": "Mint your compressed NFT attendance proof."
   },
   "online": {
+    "when_label": "When",
+    "watch_label": "Watch",
+    "watch_here": "On this ticket, below. Open it here when the event starts.",
+    "watch_soon": "The watch link will appear on this ticket before the event starts. Keep this page.",
     "claim_soon": "Claim Available Soon",
     "claim_soon_desc": "Claim link will be available after the event ends.",
     "claim_pending": "Badge Claim Pending",
@@ -157,12 +163,13 @@
     "deposit_verified": "Deposit verified",
     "pending": "Pending",
     "pending_thb_title": "Payment Slip: Pending Verification",
-    "pending_thb_desc": "Your payment slip has been submitted. We'll verify it shortly — check back in a few minutes.",
+    "pending_thb_desc": "Your slip is in. The organizer checks each slip against their bank by hand, usually within a day. Your QR appears on this ticket once it is approved.",
     "pending_usdc_title": "Deposit: Pending Confirmation",
     "pending_usdc_desc": "Your deposit is being confirmed on-chain.",
     "pending_credit_title": "Credit Deposit: Pending",
     "pending_credit_desc": "Your credit deposit is being processed.",
-    "refund_returned": "RSVP Deposit Returned",
+    "refund_returned": "Deposit returned",
+    "refund_returned_amount": "Your ฿{amount} deposit was returned",
     "refund_receipt": "View Refund Receipt →",
     "refund_on": "Returned on {date}",
     "claim_title": "You're checked in!",
@@ -202,7 +209,7 @@
     "err_simulation": "Simulation failed",
     "err_failed": "Transaction failed. Please try again.",
     "hold_title": "Hold Deposit for Next Event",
-    "hold_desc": "Keep your deposit as credit and we'll auto-apply it to your next event. No need to pay again — just RSVP.",
+    "hold_desc": "Keep your deposit as credit and we'll auto-apply it to your next event. No need to pay again, just register.",
     "hold_cta": "Hold Deposit",
     "hold_confirm_title": "Confirm: Hold {{ amount }} THB",
     "hold_confirm_desc": "We'll keep your {{ amount }} THB deposit on file. It will be applied automatically when you register for your next event. You can request its return at any time.",
@@ -242,5 +249,15 @@
     "scanner_placeholder": "Ticket code (e.g. 7KQ2XM) or attendee ID",
     "scanner_not_found": "No ticket with that code in this event",
     "scanner_pick_event": "Choose an event before entering a ticket code"
+  },
+  "legal_name": {
+    "title": "Your real name for the venue",
+    "body": "The venue only lets in people on its name list. Enter your first name and surname as on your ID card. We send only your name to the venue.",
+    "placeholder": "First name and surname",
+    "save": "Save my name",
+    "saving": "Saving…",
+    "saved": "Saved. Your name is on the venue list.",
+    "err_signin": "Sign in with the Google account you registered with, then try again.",
+    "err_generic": "Could not save. Please try again."
   }
 }

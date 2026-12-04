@@ -55,6 +55,7 @@ fn make_event() -> EventConfig {
         event_format: EventFormat::InPerson,
         require_contact_info: true,
         require_photo_consent: false,
+        require_legal_name: false,
         in_person_capacity: None,
         online_capacity: None,
         online_open_mode: OnlineOpenMode::Always,

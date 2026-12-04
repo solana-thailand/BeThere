@@ -84,6 +84,10 @@ pub enum AuditAction {
     WalkinDeleted,
     WalkinSynced,
     WalkinExported,
+    /// An organizer downloaded the real full names of in-person attendees to
+    /// send to the venue (migration 0069). Personal data leaving the system,
+    /// so who did it and when must be answerable.
+    VenueNamesExported,
 
     // Auth
     UserLogin,
