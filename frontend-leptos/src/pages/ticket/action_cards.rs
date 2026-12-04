@@ -175,9 +175,15 @@ pub fn RefundCard(
     /// RFC 3339 time the refund was recorded (empty = no date line)
     #[prop(into)]
     refunded_at: String,
+    /// The THB amount returned; 0 = say "returned" without an amount.
+    #[prop(optional)]
+    amount_thb: u64,
 ) -> impl IntoView {
     let i18n = crate::i18n::use_i18n();
-    let returned_on = refund_date_line(&refunded_at);
+    // Shown in the reader's language (`3 ธ.ค. 2569`), like every other date on
+    // the ticket, not the raw `2026-12-03`.
+    let returned_on =
+        refund_date_line(&refunded_at).map(|_| crate::utils::format_iso_day(&refunded_at));
     // Staff-typed and clicked by the attendee: render only a safe link (.issues/145).
     let url = event_checkin_domain::validation::safe_document_link(&refund_proof_url)
         .unwrap_or_default()
@@ -188,7 +194,15 @@ pub fn RefundCard(
                 <Icon icon=IconName::Recycle class="icon-sm" />
             </div>
             <div>
-                <div class="ticket-action-title">{crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.action.refund_returned))}</div>
+                <div class="ticket-action-title">
+                    {move || match amount_thb {
+                        0 => crate::i18n::td_string!(i18n.get_locale(), ticket.action.refund_returned).to_string(),
+                        amount => crate::locale::fill(
+                            crate::i18n::td_string!(i18n.get_locale(), ticket.action.refund_returned_amount),
+                            &[("amount", &amount.to_string())],
+                        ),
+                    }}
+                </div>
                 {returned_on.map(|date| {
                     view! {
                         <div class="ticket-action-desc">

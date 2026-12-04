@@ -412,6 +412,13 @@
     min-height: 44px;
 }
 
+/* While the notice shows, leave room under the page so the last control
+   (the registration form's submit button) can scroll clear of it instead
+   of hiding behind it until the notice is dismissed. */
+body:has(.privacy-notice) {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+
 /* Marketing emails on the profile (.plans/038 P2-e). */
 .marketing-pref {
     display: flex;

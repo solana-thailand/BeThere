@@ -842,7 +842,7 @@ a.ticket-series-card:hover {
 .ticket-timeline-heading {
     font-size: 0.95rem;
     font-weight: 600;
-    color: #fff;
+    color: var(--text-primary);
     margin-bottom: 1rem;
 }
 .ticket-timeline-steps {
@@ -868,7 +868,7 @@ a.ticket-series-card:hover {
 .ticket-video-heading {
     font-size: 0.9rem;
     font-weight: 600;
-    color: #fff;
+    color: var(--text-primary);
     margin-bottom: 0.5rem;
     display: flex;
     align-items: center;

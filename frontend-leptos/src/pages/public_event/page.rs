@@ -524,6 +524,15 @@ fn render_loaded_event(
         escrow_closed,
     );
 
+    // A wallet-only session cannot pay a PromptPay-only deposit (the server
+    // refuses it, pull 321). Say so before the form, not after it.
+    let promptpay_only =
+        has_deposit && data.deposit_amount_thb > 0 && data.deposit_amount_usdc == 0;
+    let login_href = format!(
+        "/login?next={}",
+        urlencoding::encode(&format!("/e/{}", data.slug))
+    );
+
     let show_reg_form = !event_completed.get();
     let require_contact = data.require_contact_info;
     let require_photo_consent = data.require_photo_consent;
@@ -647,7 +656,7 @@ fn render_loaded_event(
         // Share / Add-to-Calendar — secondary actions, placed AFTER the details
         // (so they don't crowd the primary hero CTA, and "Add to Calendar" sits
         // right next to the date/time it saves).
-        {share_button(&current_slug, &data.name, share_copied, set_share_copied)}
+        {share_button(&current_slug, &data, share_copied, set_share_copied)}
 
         // NFT Badge — the reward, shown above the deposit/reserve ask to motivate
         // ("here's what you'll earn") rather than buried after the form.
@@ -805,6 +814,8 @@ fn render_loaded_event(
                                     // showing nothing on a deposit event.
                                     let show_wallet_credit_hint =
                                         has_deposit && wallet_only.get() && credit_amt == 0;
+                                    let show_wallet_promptpay_hint = promptpay_only && wallet_only.get();
+                                    let login_href = login_href.clone();
                                     let form = registration_form(
                                         slug_for_reg.clone(),
                                         email_val,
@@ -844,6 +855,20 @@ fn render_loaded_event(
                                                     <p class="pe-detail-secondary" style="margin:4px 0 0;">
                                                         {crate::locale::tr(|l| crate::i18n::td_string!(l, event.credit_applied))}
                                                     </p>
+                                                </div>
+                                            }.into_any()
+                                        } else if show_wallet_promptpay_hint {
+                                            view! {
+                                                <div class="pe-card pe-wallet-promptpay-hint" role="note">
+                                                    <p class="pe-detail-secondary">
+                                                        {match is_hybrid {
+                                                            true => crate::locale::tr(|l| crate::i18n::td_string!(l, event.wallet_promptpay_hint_hybrid)),
+                                                            false => crate::locale::tr(|l| crate::i18n::td_string!(l, event.wallet_promptpay_hint)),
+                                                        }}
+                                                    </p>
+                                                    <a class="btn btn-primary btn-sm" href=login_href>
+                                                        {crate::locale::tr(|l| crate::i18n::td_string!(l, event.wallet_promptpay_signin))}
+                                                    </a>
                                                 </div>
                                             }.into_any()
                                         } else if show_wallet_credit_hint {
