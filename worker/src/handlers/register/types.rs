@@ -31,6 +31,10 @@ pub struct RegisterRequest {
     /// Whether the attendee consented to photo/media capture (PDPA).
     /// Required when event has `require_photo_consent` enabled.
     pub photo_consent_given: Option<bool>,
+    /// Real full name for venue entry. Required for in-person seats when the
+    /// event has `require_legal_name` on; ignored otherwise.
+    #[serde(default)]
+    pub legal_name: Option<String>,
     /// Whether the attendee wants to receive marketing communications
     /// about future events (optional, PDPA marketing consent).
     pub consent_marketing: Option<bool>,

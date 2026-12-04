@@ -41,6 +41,10 @@ pub struct TicketViewData {
     pub has_claim: bool,
     /// The event issues the NFT badge (migration 0068); off hides the claim card.
     pub nft_badge_enabled: bool,
+    /// Ask for the real full name the venue needs (migration 0069).
+    pub legal_name_needed: bool,
+    /// Event slug, for the real-name save call.
+    pub event_slug: String,
 
     // Deposit
     pub deposit_enabled: bool,
@@ -145,6 +149,8 @@ impl TicketViewData {
             claim_href,
             has_claim,
             nft_badge_enabled: data.nft_badge_enabled,
+            legal_name_needed: data.legal_name_needed,
+            event_slug: data.event_slug.clone(),
             deposit_enabled: data.deposit_enabled,
             deposit_deadline_hours: data.deposit_deadline_hours,
             deposit_amount_thb: data.deposit_amount_thb,

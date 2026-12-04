@@ -971,3 +971,12 @@ a.ticket-series-card:hover {
     }
 }
 
+/* Real name for the venue (migration 0069): an action the attendee still
+   owes before the event, so warning-edged like the other "to do" cards. */
+.ticket-action-card--legal-name {
+    border-left-color: var(--warning);
+}
+.ticket-action-card--legal-name .dep-input {
+    width: 100%;
+    box-sizing: border-box;
+}

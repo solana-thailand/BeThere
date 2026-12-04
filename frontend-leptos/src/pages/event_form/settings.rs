@@ -95,6 +95,27 @@ pub(super) fn SettingsSection(ctx: FormCtx) -> impl IntoView {
                         "When enabled, attendees must consent to photo/video capture during the event. Required for Thai events with photography (PDPA compliance)."
                     </span>
                 </div>
+                <div class="quiz-setting-item">
+                    <label class="quiz-field-label">"Require Real Full Name (venue entry)"</label>
+                    <label class="quiz-toggle-label event-form-toggle-label">
+                        <input
+                            type="checkbox"
+                            class="quiz-toggle-checkbox"
+                            prop:checked=move || form.get().require_legal_name
+                            on:change=move |ev| {
+                                let checked = event_target_checked(&ev);
+                                set_form.update(|f| f.require_legal_name = checked);
+                            }
+                        />
+                        <span class="quiz-toggle-switch"></span>
+                        <span class="quiz-toggle-text">
+                            {move || if form.get().require_legal_name { "Yes" } else { "No" }}
+                        </span>
+                    </label>
+                    <span class="quiz-setting-hint">
+                        "Turn on when the venue needs a name list for building entry. In-person attendees must type their first name and surname as on their ID card; online attendees are not asked. Download the list from the attendee page (Venue names)."
+                    </span>
+                </div>
                 // Status selector (edit only)
                 <Show when=move || !is_create fallback=|| view! { <div></div> }>
                     <div class="quiz-setting-item">

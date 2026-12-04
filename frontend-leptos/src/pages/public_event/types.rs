@@ -69,6 +69,9 @@ pub struct RegisterBody {
     pub consent_given: Option<bool>,
     pub photo_consent_given: Option<bool>,
     pub consent_marketing: Option<bool>,
+    /// Real full name for venue entry (in-person, when the event asks).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub legal_name: Option<String>,
     /// Developer profile fields (optional — Issue #049 Phase 1, backward compat).
     pub experience_level: Option<String>,
     pub tech_stack: Option<String>,
@@ -134,6 +137,7 @@ pub struct FieldErrors {
     pub deposit_agreed: Option<FieldMsg>,
     pub consent_given: Option<FieldMsg>,
     pub photo_consent_given: Option<FieldMsg>,
+    pub legal_name: Option<FieldMsg>,
 }
 
 // ---------------------------------------------------------------------------
@@ -232,6 +236,9 @@ pub struct PublicEventData {
     pub refund_deadline_hours: u32,
     pub require_contact_info: bool,
     pub require_photo_consent: bool,
+    /// In-person registration asks for a real full name (migration 0069).
+    #[serde(default)]
+    pub require_legal_name: bool,
     pub description: String,
     pub location: String,
     /// Venue map link — the Worker only sends a safe https URL, else null.

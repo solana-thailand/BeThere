@@ -181,6 +181,42 @@ pub(super) fn spawn_walkin_export(event_id: String, set_busy: WriteSignal<bool>,
     });
 }
 
+/// Download the real-name list for the venue (migration 0069). Warns when
+/// confirmed seats still have no name, so the organizer chases them first.
+pub(super) fn spawn_venue_names_export(
+    event_id: String,
+    set_busy: WriteSignal<bool>,
+    notify: Notify,
+) {
+    set_busy.set(true);
+    leptos::task::spawn_local(async move {
+        match api::export_venue_names(&event_id).await {
+            Ok(data) => {
+                download_csv(&data.filename, &data.csv);
+                match data.missing.is_empty() {
+                    true => notify.toast(
+                        &format!("Exported {} names for the venue", data.count),
+                        ToastType::Success,
+                    ),
+                    false => notify.toast(
+                        &format!(
+                            "Exported {} names. Still missing a real name ({}): {}",
+                            data.count,
+                            data.missing.len(),
+                            data.missing.join(", ")
+                        ),
+                        ToastType::Warning,
+                    ),
+                }
+            }
+            Err(e) => {
+                notify.toast(&format!("Venue names export failed: {e}"), ToastType::Error);
+            }
+        }
+        set_busy.set(false);
+    });
+}
+
 /// Download the cross-event audience CSV (ALL events).
 ///
 /// This is the unique cross-event view: deduped by email across every event,

@@ -354,6 +354,9 @@ pub fn apply_update(config: &mut EventConfig, req: &UpdateEventRequest) -> Resul
     if let Some(v) = req.require_photo_consent {
         config.require_photo_consent = v;
     }
+    if let Some(v) = req.require_legal_name {
+        config.require_legal_name = v;
+    }
     if let Some(v) = req.in_person_capacity {
         config.in_person_capacity = v;
     }

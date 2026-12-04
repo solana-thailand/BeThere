@@ -38,6 +38,7 @@ pub mod showed;
 pub mod social_link;
 pub mod subscribe;
 pub mod user_log;
+pub mod venue_names;
 pub mod waitlist;
 pub mod walkin;
 pub mod wallet;
@@ -291,6 +292,11 @@ pub fn routes(state: AppState) -> Router<()> {
         .route("/my-registration/{slug}", get(register::my_registration))
         // All registrations for the signed-in user across all events
         .route("/my-registrations", get(register::my_registrations))
+        // Add or correct one's own real name for venue entry (migration 0069)
+        .route(
+            "/my-registration/{slug}/legal-name",
+            post(venue_names::set_my_legal_name),
+        )
         // USDC deposit initiation (VULN-002 fix — requires identity to prevent spam)
         .route("/deposit/usdc", post(deposit::deposit_usdc_handler))
         // USDC deposit confirmation (VULN-004 fix — requires identity)
@@ -516,6 +522,11 @@ pub fn routes(state: AppState) -> Router<()> {
         .route(
             "/events/{id}/meals",
             get(events::get_meals).put(events::put_meals),
+        )
+        // Real full names for the venue (migration 0069): organizers only.
+        .route(
+            "/events/{id}/venue-names",
+            get(venue_names::venue_names_export),
         )
         // Regular rule (Super GOAT SG1b): opt-in, organizer-gated.
         .route(

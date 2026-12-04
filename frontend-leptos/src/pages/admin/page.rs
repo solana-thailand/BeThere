@@ -17,7 +17,7 @@ use leptos_router::hooks::use_navigate;
 
 use super::actions::{
     spawn_audience_export, spawn_bulk_check_in, spawn_flush_cache, spawn_manual_refund,
-    spawn_qr_generation, spawn_walkin_export, spawn_walkin_sync,
+    spawn_qr_generation, spawn_venue_names_export, spawn_walkin_export, spawn_walkin_sync,
 };
 use super::attendee_row::{RowCtx, attendee_row};
 use super::csv::{download_csv, generate_csv};
@@ -83,6 +83,7 @@ pub fn Admin() -> impl IntoView {
 
     // Walk-in management state
     let (walkin_exporting, set_walkin_exporting) = signal(false);
+    let (venue_exporting, set_venue_exporting) = signal(false);
     let (walkin_syncing, set_walkin_syncing) = signal(false);
     let (walkin_sync_result, set_walkin_sync_result) = signal(None::<api::WalkinSyncResponse>);
 
@@ -466,6 +467,18 @@ pub fn Admin() -> impl IntoView {
         spawn_walkin_export(eid, set_walkin_exporting, notify);
     };
 
+    // Real-name list for the venue (migration 0069).
+    let handle_venue_export = move |_: web_sys::MouseEvent| {
+        if venue_exporting.get() {
+            return;
+        }
+        let Some(eid) = get_event_id() else {
+            notify.toast("Select an event first", ToastType::Warning);
+            return;
+        };
+        spawn_venue_names_export(eid, set_venue_exporting, notify);
+    };
+
     // Handle cross-event audience CSV export (ALL events, no event needed).
     let handle_audience_export = move |_: web_sys::MouseEvent| {
         if audience_exporting.get() {
@@ -624,6 +637,20 @@ pub fn Admin() -> impl IntoView {
                                         "Exporting...".to_string()
                                     } else {
                                         "Export Walk-in CSV".to_string()
+                                    }
+                                }}
+                            </button>
+                            <button
+                                class="btn btn-outline btn-sm"
+                                title="Real full names of confirmed in-person seats, to send to the venue"
+                                on:click=handle_venue_export
+                                disabled=move || venue_exporting.get()
+                            >
+                                {move || {
+                                    if venue_exporting.get() {
+                                        "Exporting...".to_string()
+                                    } else {
+                                        "Venue names".to_string()
                                     }
                                 }}
                             </button>
