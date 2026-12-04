@@ -140,6 +140,10 @@ pub async fn get_public_ticket(
 
     // Mask email for privacy: "john@example.com" → "j***@example.com"
     response.email = mask_email(&response.email);
+    // Who scanned the ticket is the organizer's business, not the attendee's:
+    // it is a staff email (or wallet), and outside organizers' staff did not
+    // agree to show it. Keep only the "virtual" marker the page branches on.
+    response.checked_in_by = public_checked_in_by(response.checked_in_by.take());
 
     // Fetch USDC deposit status and THB deposit concurrently (Plan 014 Phase
     // 4.3.2). Both reads depend only on (event.id, attendee.api_id) and are
@@ -418,6 +422,12 @@ async fn ticket_display_code(
             String::new()
         }
     }
+}
+
+/// The public ticket's `checked_in_by`: the "virtual" marker survives (the
+/// online view branches on it), any staff identity is dropped.
+fn public_checked_in_by(by: Option<String>) -> Option<String> {
+    by.filter(|value| value == "virtual")
 }
 
 /// Mask an email address for privacy: "john@example.com" → "j***@example.com".

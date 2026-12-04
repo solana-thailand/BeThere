@@ -397,6 +397,30 @@ pub async fn register_attendee(
         .into());
     }
 
+    // A wallet session that only typed its email cannot finish a PromptPay
+    // seat: the slip upload and the "my registration" lookup both match the
+    // session email, and a typed email is not one (the IDOR guards above say
+    // why). Without this it reserved, reached the deposit page, and then the
+    // upload refused it — a dead end with a held seat. A USDC option still
+    // works from the wallet, so only a THB-only deposit is refused.
+    if is_wallet_session
+        && !credit_identity_ok
+        && config.deposit_enabled
+        && config.deposit_amount_thb > 0
+        && config.deposit_amount_usdc == 0
+        && !is_online_participation(&participation_type)
+        && !deposit_waived
+    {
+        tracing::info!(
+            attendee_fingerprint = %attendee_fingerprint, %slug, wallet_fingerprint = ?session_wallet_fingerprint,
+            "refused wallet-session PromptPay reservation: email not proven"
+        );
+        return Err(AppError::Validation(
+            "To pay the PromptPay deposit, sign in with Google using this email, or link this wallet to your email in your profile first.".to_string(),
+        )
+        .into());
+    }
+
     // 5b. Enforce capacity limits (only for new registrations)
     enforce_capacity(&state, &config, &participation_type, kv).await?;
 

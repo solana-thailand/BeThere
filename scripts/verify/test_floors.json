@@ -186,6 +186,7 @@
     "onchain_event_id_exactness tests/onchain_event_id_exactness.rs": 6,
     "ontime_feed tests/ontime_feed.rs": 20,
     "organizer_typed_account tests/organizer_typed_account.rs": 6,
+    "outside_organizer_rehearsal tests/outside_organizer_rehearsal.rs": 3,
     "participation_type_parse tests/participation_type_parse.rs": 3,
     "participation_walk_in tests/participation_walk_in.rs": 5,
     "pii_columns tests/pii_columns.rs": 4,

@@ -119,6 +119,7 @@
     "wait_for_event": "Wait for Event",
     "event_ended": "Event Ended",
     "event_ended_desc": "The event has ended — you can proceed to claim.",
+    "event_ended_no_badge": "The event has ended. Thanks for joining!",
     "claims_open_after": "Claims open after the event ends.",
     "remaining_days": "{{ days }}d {{ hours }}h remaining",
     "remaining_hours": "{{ hours }}h {{ mins }}m remaining",
