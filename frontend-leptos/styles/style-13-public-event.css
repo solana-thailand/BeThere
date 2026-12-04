@@ -284,6 +284,14 @@
     font-size: 0.8rem;
 }
 
+/* Help text under a field (email for wallet sessions, real name for the
+   venue). Smaller and muted so it does not read as a heading. */
+.pe-field-hint {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
 /* Super GOAT SG1b: the person's standing against the event's regular rule */
 .pe-regular-line {
     margin: 0 0 12px;
