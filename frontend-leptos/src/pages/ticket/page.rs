@@ -23,6 +23,7 @@ use crate::pages::site::doors::SitePage;
 use crate::utils;
 
 use super::in_person_view::InPersonView;
+use super::offline_copy;
 use super::online_view::OnlineView;
 use super::qr_section::FullscreenQrOverlay;
 use super::view_data::TicketViewData;
@@ -113,6 +114,9 @@ pub fn Ticket() -> impl IntoView {
     // Set when a poll sees the check-in happen (plan 046 Phase 2).
     let stamp_live = StoredValue::new(false);
     let (polling_expired, set_polling_expired) = signal(false);
+    // Set while the page shows the copy saved on this phone (no signal):
+    // when it was saved. Cleared by the first live answer.
+    let (offline_saved_ms, set_offline_saved_ms) = signal(None::<f64>);
 
     // Helper: determine which polling tier applies (or None to stop polling)
     let polling_tier = |data: &api::AttendeeData| -> Option<PollingTier> {
@@ -173,6 +177,8 @@ pub fn Ticket() -> impl IntoView {
                         data.attendee.name,
                         data.event_name
                     );
+                    offline_copy::save(&attendee_id, event_id.as_deref(), &data);
+                    set_offline_saved_ms.set(None);
                     let should_poll = polling_tier(&data).is_some();
                     set_state.set(TicketState::Found(Box::new(data)));
                     set_polling_active.set(should_poll);
@@ -180,10 +186,27 @@ pub fn Ticket() -> impl IntoView {
                 Err(e) => {
                     log::error!("[ticket] failed to load: {e}");
                     let msg = e.message.to_lowercase();
-                    if msg.contains("not found") {
-                        set_state.set(TicketState::NotFound);
-                    } else {
-                        set_state.set(TicketState::Error(TicketError::Load(e.to_string())));
+                    let saved = match offline_copy::may_use_saved(e.status) {
+                        true => offline_copy::load(&attendee_id, event_id.as_deref()),
+                        false => None,
+                    };
+                    match (msg.contains("not found"), saved) {
+                        (true, _) => {
+                            offline_copy::forget(&attendee_id, event_id.as_deref());
+                            set_state.set(TicketState::NotFound);
+                        }
+                        (false, Some(saved)) => {
+                            log::warn!("[ticket] no signal: showing the saved copy");
+                            // Keep polling so the live ticket replaces the
+                            // copy once the signal is back.
+                            let should_poll = polling_tier(&saved.data).is_some();
+                            set_offline_saved_ms.set(Some(saved.saved_ms));
+                            set_state.set(TicketState::Found(Box::new(saved.data)));
+                            set_polling_active.set(should_poll);
+                        }
+                        (false, None) => {
+                            set_state.set(TicketState::Error(TicketError::Load(e.to_string())));
+                        }
                     }
                 }
             }
@@ -278,6 +301,15 @@ pub fn Ticket() -> impl IntoView {
                                     _ => false,
                                 })
                                 .unwrap_or(true);
+                            // The signal is back: the live ticket replaces
+                            // the saved copy, and becomes the new copy.
+                            let was_offline = offline_saved_ms.get_untracked().is_some();
+                            if was_offline {
+                                set_offline_saved_ms.set(None);
+                            }
+                            if !unchanged || was_offline {
+                                offline_copy::save(&aid, eid.as_deref(), &data);
+                            }
                             if !unchanged {
                                 // Checked in while the ticket was open: the stamp lands live.
                                 let flipped = state
@@ -373,6 +405,8 @@ pub fn Ticket() -> impl IntoView {
 
             match api::get_public_ticket(&attendee_id, event_id.as_deref()).await {
                 Ok(data) => {
+                    offline_copy::save(&attendee_id, event_id.as_deref(), &data);
+                    set_offline_saved_ms.set(None);
                     let still_needs = polling_tier(&data).is_some();
                     set_state.set(TicketState::Found(Box::new(data)));
                     if still_needs {
@@ -382,7 +416,19 @@ pub fn Ticket() -> impl IntoView {
                     }
                 }
                 Err(e) => {
-                    set_state.set(TicketState::Error(TicketError::Refresh(e.to_string())));
+                    let saved = match offline_copy::may_use_saved(e.status) {
+                        true => offline_copy::load(&attendee_id, event_id.as_deref()),
+                        false => None,
+                    };
+                    match saved {
+                        Some(saved) => {
+                            set_offline_saved_ms.set(Some(saved.saved_ms));
+                            set_state.set(TicketState::Found(Box::new(saved.data)));
+                        }
+                        None => {
+                            set_state.set(TicketState::Error(TicketError::Refresh(e.to_string())));
+                        }
+                    }
                 }
             }
         });
@@ -424,14 +470,25 @@ pub fn Ticket() -> impl IntoView {
                         // Above both views: a new date concerns in-person and
                         // online attendees alike, so it is not a per-view card.
                         let postponed = crate::components::postponed_banner(&data.postponed_note);
+                        let offline = offline_saved_ms.get().map(|ms| {
+                            let time = offline_copy::saved_label(ms);
+                            view! {
+                                <div class="ticket-offline-note" role="status">
+                                    <Icon icon=IconName::AlertTriangle class="icon-sm" />
+                                    <span>{t!(i18n, ticket.offline_saved, time)}</span>
+                                </div>
+                            }
+                        });
 
                         if vd.is_online {
                             view! {
+                                {offline}
                                 {postponed}
                                 <OnlineView view_data=vd />
                             }.into_any()
                         } else {
                             view! {
+                                {offline}
                                 {postponed}
                                 <InPersonView
                                     view_data=vd

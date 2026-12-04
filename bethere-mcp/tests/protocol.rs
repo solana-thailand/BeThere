@@ -84,6 +84,9 @@ fn tool_catalogue_is_complete_and_well_formed() {
         .filter_map(Value::as_str)
         .collect();
     assert!(required.contains(&"consent_given"));
+    // Venue real name: offered, but only some events need it.
+    assert!(register["inputSchema"]["properties"]["legal_name"].is_object());
+    assert!(!required.contains(&"legal_name"));
 }
 
 #[test]
