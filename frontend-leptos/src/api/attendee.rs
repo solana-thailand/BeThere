@@ -57,6 +57,55 @@ pub struct WalkinExportResponse {
     pub count: usize,
 }
 
+/// Response for GET /api/events/{id}/venue-names (migration 0069).
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct VenueNamesResponse {
+    pub csv: String,
+    pub filename: String,
+    pub count: usize,
+    /// Registered names of confirmed in-person seats with no real name yet.
+    #[serde(default)]
+    pub missing: Vec<String>,
+    /// In-person registrations with a name but no confirmed seat yet.
+    #[serde(default)]
+    pub unconfirmed: usize,
+}
+
+/// Response for POST /api/my-registration/{slug}/legal-name.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct SaveLegalNameResponse {
+    #[serde(default)]
+    pub saved: bool,
+}
+
+/// GET /api/events/{id}/venue-names — the organizer's list for the venue.
+pub async fn export_venue_names(event_id: &str) -> Result<VenueNamesResponse, ApiError> {
+    let path = format!("/events/{}/venue-names", urlencoding::encode(event_id));
+    let response = api_get(&path).await?;
+    let result: ApiResponse<VenueNamesResponse> =
+        response_json(&response).await.map_err(|e| ApiError {
+            message: format!("Failed to parse response: {e}"),
+            status: 0,
+        })?;
+    match (result.success, result.data) {
+        (true, Some(data)) => Ok(data),
+        _ => Err(ApiError {
+            message: result.error.unwrap_or("Unknown error".to_string()),
+            status: 0,
+        }),
+    }
+}
+
+/// POST /api/my-registration/{slug}/legal-name — save one's own real name.
+pub async fn save_my_legal_name(
+    slug: &str,
+    legal_name: &str,
+) -> Result<SaveLegalNameResponse, ApiError> {
+    let path = format!("/my-registration/{}/legal-name", urlencoding::encode(slug));
+    let body = serde_json::json!({ "legal_name": legal_name });
+    super::api_post_json(&path, &body).await
+}
+
 /// Request body for POST /api/walkin/sync
 #[derive(Debug, Clone, Serialize)]
 pub struct WalkinSyncRequest {

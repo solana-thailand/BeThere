@@ -132,6 +132,9 @@ pub struct CreateEventRequest {
     /// Whether photo/media consent is collected during registration (PDPA).
     #[serde(default)]
     pub require_photo_consent: bool,
+    /// Whether in-person attendees must give their real full name for venue entry.
+    #[serde(default)]
+    pub require_legal_name: bool,
 
     // ── Capacity settings ─────────────────────────────────────────────
     /// Maximum number of in-person attendees. None = unlimited.
@@ -333,6 +336,9 @@ pub struct UpdateEventRequest {
     /// Whether photo/media consent is collected during registration.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub require_photo_consent: Option<bool>,
+    /// Whether in-person attendees must give their real full name for venue entry.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub require_legal_name: Option<bool>,
 
     // ── Capacity settings ─────────────────────────────────────────────
     /// Maximum number of in-person attendees. None = unlimited.

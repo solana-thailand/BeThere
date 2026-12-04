@@ -374,6 +374,11 @@ pub struct EventConfig {
     /// Defaults to false. Organizers enable it for events with photography.
     #[serde(default)]
     pub require_photo_consent: bool,
+    /// Whether in-person attendees must give their real full name (as on
+    /// their ID card) so the organizer can send it to the venue for building
+    /// entry. Defaults to false. Online attendees are never asked.
+    #[serde(default)]
+    pub require_legal_name: bool,
 
     // ── Capacity settings ─────────────────────────────────────────────
     /// Maximum number of in-person attendees. None = unlimited.
@@ -657,6 +662,7 @@ impl EventConfig {
             event_format: EventFormat::InPerson,
             require_contact_info: true,
             require_photo_consent: false,
+            require_legal_name: false,
             in_person_capacity: None,
             online_capacity: None,
             online_open_mode: OnlineOpenMode::default(),

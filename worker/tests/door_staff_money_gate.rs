@@ -89,9 +89,19 @@ fn the_money_handlers_use_the_money_gate() {
 #[test]
 fn the_money_gate_refuses_door_staff() {
     let ext = source("src/handlers/ext.rs");
-    let start = ext
+    let money = ext
         .find("pub async fn resolve_event_for_money(")
         .expect("ext.rs no longer defines resolve_event_for_money");
+    let money_body = &ext[money..];
+    let money_body = &money_body[..money_body.find("\n}\n").expect("function end")];
+    assert!(
+        money_body.contains("resolve_event_for_organizer("),
+        "the money gate must go through the organizer gate"
+    );
+    // The organizer gate is what refuses door staff (also used by the venue list).
+    let start = ext
+        .find("pub async fn resolve_event_for_organizer(")
+        .expect("ext.rs no longer defines resolve_event_for_organizer");
     let body = &ext[start..];
     let end = body.find("\n}\n").expect("function end");
     let body = &body[..end];

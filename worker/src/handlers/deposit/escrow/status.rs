@@ -268,6 +268,7 @@ pub async fn confirm_escrow_init_handler(
             event_format: None,
             require_contact_info: None,
             require_photo_consent: None,
+            require_legal_name: None,
             in_person_capacity: None,
             online_capacity: None,
             online_open_mode: None,

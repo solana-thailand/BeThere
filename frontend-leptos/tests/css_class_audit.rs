@@ -160,7 +160,6 @@ const KNOWN_UNSTYLED: &[&str] = &[
     "nfc-page-container",
     "nfc-pulse-ring",
     "panel-title",
-    "pe-field-hint",
     "powered-badge",
     "radio-group",
     "radio-label",

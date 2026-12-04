@@ -69,6 +69,8 @@ pub fn InPersonView(
         claim_href,
         has_claim,
         nft_badge_enabled,
+        legal_name_needed,
+        event_slug,
         deposit_enabled,
         deposit_deadline_hours,
         deposit_amount_thb,
@@ -278,6 +280,11 @@ pub fn InPersonView(
                     set_show_qr=set_show_qr
                     set_fullscreen_qr=set_fullscreen_qr
                 />
+            })}
+
+            // ── Real name for the venue (migration 0069) ──
+            {legal_name_needed.then(|| view! {
+                <super::legal_name_card::LegalNameCard slug=event_slug.clone() />
             })}
 
             // ── Access & Logistics (in-person only) ──

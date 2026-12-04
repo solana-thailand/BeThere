@@ -182,6 +182,13 @@ pub async fn register_attendee(
         .into());
     }
 
+    // 3d3. Real full name for the venue, when the event asks (in-person only).
+    let legal_name = crate::handlers::venue_names::legal_name_for_signup(
+        &config,
+        &participation_type,
+        body.legal_name.as_deref(),
+    )?;
+
     // Staff / organizer / super-admin registering for their own event: waive the
     // deposit entirely (they run the event, won't no-show). This replaces the old
     // workaround of uploading a fake slip to get past the deposit step, and marks
@@ -370,6 +377,17 @@ pub async fn register_attendee(
                 is_claimed,
             )
         };
+        // Registering again is how someone who signed up before the event
+        // asked for a real name can still give one.
+        if let Some(ref legal_name) = legal_name {
+            crate::handlers::venue_names::store_after_signup(
+                &state,
+                &event_id,
+                &existing.api_id,
+                legal_name,
+            )
+            .await;
+        }
         return Ok(ApiOk::new(RegisterResponse {
             attendee_id: existing.api_id.clone(),
             name: existing.name.clone(),
@@ -841,6 +859,11 @@ pub async fn register_attendee(
     // A typed address is contact data, not proof of mailbox ownership. The
     // wallet can be linked later from a Google-verified profile session.
     let wallet_linked = is_wallet_session.then_some(false);
+
+    if let Some(ref legal_name) = legal_name {
+        crate::handlers::venue_names::store_after_signup(&state, &event_id, &api_id, legal_name)
+            .await;
+    }
 
     Ok(ApiOk::new(RegisterResponse {
         attendee_id: api_id,

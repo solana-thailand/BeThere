@@ -72,16 +72,29 @@ pub async fn resolve_event_for_money(
     claims: &Claims,
     event_id: Option<&str>,
 ) -> Result<EventConfig, AppError> {
+    resolve_event_for_organizer(state, claims, event_id, "handle deposits").await
+}
+
+/// Resolve an event for an organizer-only action. Door staff assigned to the
+/// event get 403 naming `action` (e.g. "handle deposits"); the event's
+/// organizers, platform organizers and super admins pass.
+pub async fn resolve_event_for_organizer(
+    state: &AppState,
+    claims: &Claims,
+    event_id: Option<&str>,
+    action: &str,
+) -> Result<EventConfig, AppError> {
     let event = resolve_event_with_access(state, claims, event_id).await?;
     match crate::auth::resolve_user_role(&claims.email, state, Some(&event)).await {
         crate::auth::UserRole::Staff => {
             tracing::warn!(
                 staff_fingerprint = %state.log_fingerprint(&claims.email),
                 event_id = %event.id,
-                "access denied: door staff attempted a money action",
+                %action,
+                "access denied: door staff attempted an organizer-only action",
             );
             Err(AppError::Forbidden(format!(
-                "door staff can check people in but cannot handle deposits for '{}'. Ask the event organizer.",
+                "door staff can check people in but cannot {action} for '{}'. Ask the event organizer.",
                 event.name
             )))
         }

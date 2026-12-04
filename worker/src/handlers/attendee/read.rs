@@ -339,6 +339,7 @@ pub async fn get_public_ticket(
     let ontime_feed_url = safe_ontime_feed(&event.ontime_feed_url)
         .map(|feed| feed.feed_url())
         .unwrap_or_default();
+    let legal_name_needed = legal_name_needed(&state, &event, &attendee).await;
     let data = json!({
         "attendee": response,
         "qr_image": qr_image,
@@ -370,6 +371,10 @@ pub async fn get_public_ticket(
         "nft_image_url": event.nft_image_url,
         // Per-event badge switch (migration 0068): off hides the claim CTA.
         "nft_badge_enabled": event.nft_badge_enabled,
+        // The venue needs this person's real full name and we have none yet
+        // (migration 0069). Only a flag: the name itself never goes on the
+        // public ticket payload.
+        "legal_name_needed": legal_name_needed,
         "claimed": attendee.claimed_at.is_some(),
         "claimed_asset_id": claimed_asset_id,
         "cluster": cluster,
@@ -574,4 +579,31 @@ async fn find_rollover_target(
     }
 
     None
+}
+
+/// Whether the ticket should ask for a real full name: the event requires
+/// one, this is an in-person seat, the event is not over and no name is on
+/// file. Costs a D1 read only on events that turned the switch on. A failed
+/// read counts as "not needed" so the ticket never breaks over it.
+async fn legal_name_needed(
+    state: &AppState,
+    event: &event_checkin_domain::models::event::EventConfig,
+    attendee: &event_checkin_domain::models::attendee::Attendee,
+) -> bool {
+    if !event.require_legal_name
+        || !attendee.is_in_person()
+        || event.is_over(chrono::Utc::now().timestamp_millis())
+    {
+        return false;
+    }
+    let Some(db) = state.d1.as_deref() else {
+        return false;
+    };
+    match crate::db::attendee_legal_names::has_name(db, &event.id, &attendee.api_id).await {
+        Ok(present) => !present,
+        Err(e) => {
+            tracing::warn!(event_id = %event.id, error = %e, "legal name lookup failed");
+            false
+        }
+    }
 }

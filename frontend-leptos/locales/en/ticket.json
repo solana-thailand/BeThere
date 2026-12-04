@@ -242,5 +242,15 @@
     "scanner_placeholder": "Ticket code (e.g. 7KQ2XM) or attendee ID",
     "scanner_not_found": "No ticket with that code in this event",
     "scanner_pick_event": "Choose an event before entering a ticket code"
+  },
+  "legal_name": {
+    "title": "Your real name for the venue",
+    "body": "The venue only lets in people on its name list. Enter your first name and surname as on your ID card. We send only your name to the venue.",
+    "placeholder": "First name and surname",
+    "save": "Save my name",
+    "saving": "Saving…",
+    "saved": "Saved. Your name is on the venue list.",
+    "err_signin": "Sign in with the Google account you registered with, then try again.",
+    "err_generic": "Could not save. Please try again."
   }
 }

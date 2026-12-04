@@ -258,6 +258,7 @@ pub(super) fn save_event(ctx: FormCtx, on_done: OnDone) {
             event_format: current_form.event_format.clone(),
             require_contact_info: current_form.require_contact_info,
             require_photo_consent: current_form.require_photo_consent,
+            require_legal_name: current_form.require_legal_name,
             time_tba,
             location: if current_form.location.trim().is_empty() {
                 None
@@ -516,6 +517,7 @@ pub(super) fn save_event(ctx: FormCtx, on_done: OnDone) {
             event_format: Some(current_form.event_format.clone()),
             require_contact_info: Some(current_form.require_contact_info),
             require_photo_consent: Some(current_form.require_photo_consent),
+            require_legal_name: Some(current_form.require_legal_name),
             time_tba: Some(time_tba),
             location: if current_form.location.trim().is_empty() {
                 None

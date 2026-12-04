@@ -1,6 +1,7 @@
 pub mod adventure;
 pub mod advisory_locks;
 pub mod attendance_answers;
+pub mod attendee_legal_names;
 pub mod attendees;
 pub mod audit;
 pub mod campaigns;

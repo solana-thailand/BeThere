@@ -72,6 +72,7 @@ pub struct D1EventRow {
     pub visibility: Option<String>,
     pub require_contact_info: Option<i64>,
     pub require_photo_consent: Option<i64>,
+    pub require_legal_name: Option<i64>,
     pub in_person_capacity: Option<i64>,
     pub online_capacity: Option<i64>,
     pub online_open_mode: Option<String>,
@@ -299,6 +300,7 @@ impl D1EventRow {
             event_format,
             require_contact_info: self.require_contact_info.unwrap_or(1) == 1,
             require_photo_consent: self.require_photo_consent.unwrap_or(0) == 1,
+            require_legal_name: self.require_legal_name.unwrap_or(0) == 1,
             in_person_capacity: self
                 .in_person_capacity
                 .and_then(|v| if v >= 0 { Some(v as u32) } else { None }),
