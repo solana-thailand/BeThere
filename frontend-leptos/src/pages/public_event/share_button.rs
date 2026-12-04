@@ -4,19 +4,37 @@ use leptos::prelude::*;
 
 pub fn share_button(
     current_slug: &str,
-    event_name: &str,
+    data: &PublicEventData,
     share_copied: ReadSignal<bool>,
     set_share_copied: WriteSignal<bool>,
 ) -> AnyView {
     let share_slug = current_slug.to_string();
-    let share_name = event_name.to_string();
+    let share_name = data.name.clone();
     let set_copied = set_share_copied;
 
-    let cal_name = event_name.to_string();
-    let google_cal_url = format!(
-        "https://calendar.google.com/calendar/render?action=TEMPLATE&text={}",
-        urlencoding::encode(&cal_name)
+    // Date, time, place and a link back, not just the name (the entry used
+    // to land with no date at all).
+    let page_url = format!(
+        "{}/e/{current_slug}",
+        web_sys::window()
+            .and_then(|w| w.location().origin().ok())
+            .unwrap_or_default()
     );
+    let cal_event = event_checkin_domain::calendar::CalendarEvent {
+        name: &data.name,
+        start_ms: data.event_start_ms,
+        end_ms: data.event_end_ms,
+        time_tba: data.time_tba,
+        location: &data.location,
+        url: &page_url,
+    };
+    let google_cal_url = event_checkin_domain::calendar::google_calendar_url(&cal_event);
+    let ics_href = event_checkin_domain::calendar::ics_file(&cal_event, current_slug).map(|body| {
+        format!(
+            "data:text/calendar;charset=utf-8,{}",
+            urlencoding::encode(&body)
+        )
+    });
 
     view! {
         <div class="pe-share-row" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -48,6 +66,11 @@ pub fn share_button(
             >
                 <Icon icon=IconName::Calendar class="icon-sm" />" "{crate::locale::tr(|l| crate::i18n::td_string!(l, event.add_to_calendar))}
             </a>
+            {ics_href.map(|href| view! {
+                <a href=href download="event.ics" class="btn btn-outline btn-sm">
+                    <Icon icon=IconName::Calendar class="icon-sm" />" "{crate::locale::tr(|l| crate::i18n::td_string!(l, event.add_to_calendar_ics))}
+                </a>
+            })}
             {move || {
                 if share_copied.get() {
                     view! {

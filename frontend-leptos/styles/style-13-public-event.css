@@ -865,3 +865,18 @@ a.pe-sponsor:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .pe-live-bar > span { transition: none; }
 }
+
+/* Wallet-only visitor on a PromptPay-only event: they cannot pay the
+   deposit until their email is proven (pull 321), so say it before the form. */
+.pe-wallet-promptpay-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+    border-left: 4px solid var(--warning);
+}
+.pe-wallet-promptpay-hint .pe-detail-secondary {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}

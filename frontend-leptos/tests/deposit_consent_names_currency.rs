@@ -13,7 +13,7 @@ fn every_non_zero_arm_names_a_currency() {
         for (thb, usdc) in [(THB, 0), (0, USDC), (THB, USDC)] {
             let label = deposit_consent_label(thb, usdc, escrow_closed);
             assert!(
-                label.contains("Baht") || label.contains("USDC"),
+                label.contains("฿") || label.contains("USDC"),
                 "no currency in {label:?} (thb={thb}, usdc={usdc}, closed={escrow_closed})"
             );
         }
@@ -22,19 +22,19 @@ fn every_non_zero_arm_names_a_currency() {
 
 #[test]
 fn thb_only_open_escrow_reads_baht() {
-    assert_eq!(deposit_consent_label(THB, 0, false), "500 Baht");
+    assert_eq!(deposit_consent_label(THB, 0, false), "฿500");
 }
 
 #[test]
 fn both_currencies_open_escrow_shows_both() {
     assert_eq!(
         deposit_consent_label(THB, USDC, false),
-        "15.00 USDC (~500 Baht)"
+        "15.00 USDC (~฿500)"
     );
 }
 
 #[test]
 fn closed_escrow_leads_with_thb() {
-    assert_eq!(deposit_consent_label(THB, USDC, true), "500 Baht");
+    assert_eq!(deposit_consent_label(THB, USDC, true), "฿500");
     assert_eq!(deposit_consent_label(0, USDC, true), "15.00 USDC");
 }
