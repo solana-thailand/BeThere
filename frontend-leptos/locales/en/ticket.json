@@ -7,6 +7,7 @@
   "invalid_link": "Invalid ticket link — missing attendee ID.",
   "load_failed": "Failed to load ticket: {{ error }}",
   "refresh_failed": "Failed to refresh: {{ error }}",
+  "offline_saved": "No signal. Showing the ticket saved on this phone at {{ time }}. The QR works at the door as usual.",
   "go_home": "Go Home",
   "poll_deposit": "Checking for deposit verification...",
   "poll_checkin": "Waiting for check-in at venue...",

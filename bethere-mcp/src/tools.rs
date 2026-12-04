@@ -66,7 +66,7 @@ impl ToolName {
             Self::FindEvents => "List upcoming public BeThere events (id, slug, name, dates, location, whether a deposit is required). Use event_details for the amount.",
             Self::EventDetails => "Full public details of one event by slug: time, location, capacity, deposit amount (USDC smallest units, 6 decimals) and whether the on-chain escrow is accepting deposits.",
             Self::AgentWallet => "The agent's own Solana devnet wallet: its address and SOL balance. BeThere never sees this key; signing happens inside this MCP server on the agent's machine.",
-            Self::Register => "Register a person for an event. Signs in with the agent wallet (Sign-In With Solana). The person must have agreed to the privacy notice (consent_given) and, for deposit events, to the deposit commitment. Returns attendee_id and the next step.",
+            Self::Register => "Register a person for an event. Signs in with the agent wallet (Sign-In With Solana). The person must have agreed to the privacy notice (consent_given) and, for deposit events, to the deposit commitment. When event_details shows require_legal_name: true, an In-Person seat also needs legal_name (the person's real first and last name, checked at the venue door). Returns attendee_id and the next step.",
             Self::TicketStatus => "Ticket and deposit state for an attendee of an event: registration, check-in, and whether the USDC deposit is verified on chain.",
             Self::DepositTx => "Build the unsigned devnet escrow deposit transaction for this attendee, as the wallet would see it. Read-only preview: nothing is signed or sent.",
             Self::PayDeposit => "Pay the event's USDC deposit into the Solana escrow from the agent wallet: builds the transaction, signs it locally, sends it to devnet, and waits until BeThere verifies it on chain. Idempotent: a verified or in-flight deposit is never paid twice. Refuses amounts above the operator's cap.",
@@ -104,7 +104,8 @@ impl ToolName {
                     "deposit_agreed": { "type": "boolean", "description": "The person agreed to the deposit commitment (deposit events)." },
                     "participation_type": { "type": "string", "enum": ["In-Person", "Online"] },
                     "contact_channel": { "type": "string", "description": "Telegram, Line, Facebook or X (Twitter). Required when event_details shows require_contact_info: true." },
-                    "contact_handle": { "type": "string", "description": "The person's own handle on contact_channel. Ask for it; never invent one." }
+                    "contact_handle": { "type": "string", "description": "The person's own handle on contact_channel. Ask for it; never invent one." },
+                    "legal_name": { "type": "string", "minLength": 3, "maxLength": 120, "description": "Real first and last name as on an ID card, for venue entry. Required for an In-Person seat when event_details shows require_legal_name: true. Ask the person; never guess or reuse the display name." }
                 },
                 "required": ["slug", "name", "email", "consent_given"],
                 "additionalProperties": false
@@ -202,6 +203,7 @@ impl Tools {
             "participation_type",
             "contact_channel",
             "contact_handle",
+            "legal_name",
         ] {
             if let Some(v) = args.get(key) {
                 body[key] = v.clone();
