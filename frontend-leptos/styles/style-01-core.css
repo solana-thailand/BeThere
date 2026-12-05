@@ -721,14 +721,14 @@ nav a.active {
 
 /* --- Boot splash (index.html #boot-summary) ---
    While the wasm loads, people see the logo and a moving bar in the site's
-   paper or night colours, not the boot-summary text (which stays in the HTML
-   for fetchers without JavaScript). `.js` and `.boot-dark` come from the boot
+   paper or night colours, not the #boot-summary text (which stays in the HTML
+   for fetchers without JavaScript, and on `/` is the Worker's static home). `.js` and `.boot-dark` come from the boot
    script in index.html. The background is there at once; the logo and bar
    fade in after 250 ms, so a fast (cached) load never flashes them. */
 .boot-splash {
     display: none;
 }
-.js .boot-text {
+.js #boot-summary {
     position: absolute;
     width: 1px;
     height: 1px;

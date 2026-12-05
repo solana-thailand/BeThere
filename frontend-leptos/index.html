@@ -286,24 +286,24 @@
         <link data-trunk rel="copy-file" href="vendor/mwa-wallet-standard-mobile-0.5.3.LICENSE.txt" />
     </head>
     <body>
-        <!-- What a fetch without JavaScript gets (crawlers, agents): the
-             .boot-text below. A browser shows the .boot-splash instead (the
-             boot script adds `js` to <html>). The app removes the whole block
-             before it mounts (`remove_boot_summary`). Same wording rules as
-             the landing. -->
-        <div id="boot-summary">
-            <!-- What people see while the wasm loads (with JavaScript on).
-                 Styled in styles/style-01-core.css ("Boot splash"). -->
-            <div class="boot-splash" aria-hidden="true">
-                <span class="boot-logo">BeThere</span>
-                <span class="boot-bar"></span>
-            </div>
-            <div class="boot-text" style="max-width:640px;margin:0 auto;padding:48px 24px;font-family:system-ui,sans-serif;color:#121212">
+        <!-- What people see while the wasm loads (with JavaScript on): the
+             logo and a moving bar, styled in styles/style-01-core.css ("Boot
+             splash"). The app removes it with #boot-summary. Kept OUTSIDE
+             #boot-summary: the Worker's static home (worker/src/home.rs)
+             replaces that block up to its first </div>. -->
+        <div id="boot-splash" class="boot-splash" aria-hidden="true">
+            <span class="boot-logo">BeThere</span>
+            <span class="boot-bar"></span>
+        </div>
+        <!-- What a fetch without JavaScript gets (crawlers, agents). A
+             browser hides it (the boot script adds `js` to <html>) and shows
+             the splash above. The app removes it before it mounts
+             (`remove_boot_summary`). Same wording rules as the landing. -->
+        <div id="boot-summary" style="max-width:640px;margin:0 auto;padding:48px 24px;font-family:system-ui,sans-serif;color:#121212">
             <h1>BeThere</h1>
             <p>Free events. Hold your seat with a deposit, show up, get it all back.</p>
             <p>Today the deposit is paid in Thai baht by PromptPay, and the organizer refunds it after the event. The USDC escrow on Solana runs on devnet only.</p>
             <p><a href="/events">See open events</a> · <a href="/llms.txt">llms.txt</a></p>
-            </div>
         </div>
         <!-- Leptos mounts here -->
     <link data-trunk rel="rust" data-cargo-profile-dev="fast-dev" data-wasm-opt="0" /></body>
