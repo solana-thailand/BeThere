@@ -718,3 +718,85 @@ nav a.active {
     border-bottom-color: var(--accent);
 }
 
+
+/* --- Boot splash (index.html #boot-summary) ---
+   While the wasm loads, people see the logo and a moving bar in the site's
+   paper or night colours, not the boot-summary text (which stays in the HTML
+   for fetchers without JavaScript). `.js` and `.boot-dark` come from the boot
+   script in index.html. The background is there at once; the logo and bar
+   fade in after 250 ms, so a fast (cached) load never flashes them. */
+.boot-splash {
+    display: none;
+}
+.js .boot-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.js .boot-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background: #f4f0e6;
+    color: #121212;
+}
+.js.boot-dark .boot-splash {
+    background: #12152a;
+    color: #e9e4d3;
+}
+.boot-logo,
+.boot-bar {
+    opacity: 0;
+    animation: boot-in 0.2s ease-out 0.25s forwards;
+}
+.boot-logo {
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+.boot-bar {
+    position: relative;
+    width: 120px;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgba(107, 99, 240, 0.18);
+}
+.boot-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    border-radius: inherit;
+    background: #6b63f0;
+    animation: boot-slide 1.1s ease-in-out infinite;
+}
+@keyframes boot-in {
+    to {
+        opacity: 1;
+    }
+}
+@keyframes boot-slide {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(250%);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .boot-bar::after {
+        width: 100%;
+        opacity: 0.5;
+        animation: none;
+    }
+}

@@ -7,6 +7,7 @@
 
 mod admin;
 mod attendee;
+pub mod boot_prefetch;
 mod campaign;
 mod claim;
 mod contacts;
