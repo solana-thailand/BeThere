@@ -235,14 +235,19 @@ fn rust_sources() -> String {
 
 /// Lazily loaded JS that sets classes itself (see the module comment).
 fn lazy_js_sources() -> String {
-    [["globe", "globe.js"], ["room", "room.js"]]
-        .iter()
-        .map(|[dir, file]| {
-            let path = crate_root().join(dir).join(file);
-            fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+    // index.html: the boot splash and its boot script (`js`, `boot-dark`).
+    [
+        ["", "index.html"],
+        ["globe", "globe.js"],
+        ["room", "room.js"],
+    ]
+    .iter()
+    .map(|[dir, file]| {
+        let path = crate_root().join(dir).join(file);
+        fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+    })
+    .collect::<Vec<_>>()
+    .join("\n")
 }
 
 fn is_class_start(c: char) -> bool {

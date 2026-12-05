@@ -76,6 +76,63 @@
         <meta name="theme-color" content="#0f0f0f" />
         <meta name="color-scheme" content="dark" />
 
+        <!-- Boot (runs first, before the stylesheets). Externalized like the
+             script below. 1) `js` on <html>: the boot splash replaces the
+             boot-summary text for people, while fetchers without JavaScript
+             (crawlers, agents) still read the text. 2) `boot-dark` when the
+             attendee picked dark (or the system is dark), so the splash
+             matches (pages/landing/theme.rs, key bethere.theme). 3) On
+             /e/{slug} and /ticket/{id}, start the page's API request now, in
+             parallel with the wasm; the app takes it on its first GET of the
+             same URL (src/api/boot_prefetch.rs). -->
+        <script>
+            (function () {
+                var root = document.documentElement;
+                root.classList.add("js");
+                var store = null;
+                try {
+                    store = window.localStorage;
+                } catch (e) {}
+                var get = function (k) {
+                    try {
+                        return store ? store.getItem(k) : null;
+                    } catch (e) {
+                        return null;
+                    }
+                };
+                var theme = get("bethere.theme");
+                var systemDark =
+                    window.matchMedia &&
+                    window.matchMedia("(prefers-color-scheme: dark)").matches;
+                if (theme === "dark" || (theme !== "light" && systemDark)) {
+                    root.classList.add("boot-dark");
+                }
+                if (!window.fetch) return;
+                var path = location.pathname;
+                var url = null;
+                var auth = "";
+                var ev = path.match(/^\/e\/([^\/]+)\/?$/);
+                var tk = path.match(/^\/ticket\/([^\/]+)\/?$/);
+                if (ev) {
+                    url = location.origin + "/api/public/event/" + ev[1];
+                } else if (tk) {
+                    var eid = new URLSearchParams(location.search).get("event_id");
+                    url =
+                        location.origin +
+                        "/api/public/ticket/" +
+                        tk[1] +
+                        (eid ? "?event_id=" + eid : "");
+                    var token = get("event_checkin_token");
+                    if (token) auth = "Bearer " + token;
+                }
+                if (!url) return;
+                var headers = auth ? { Authorization: auth } : {};
+                var res = fetch(url, { headers: headers, cache: "no-store" });
+                res.catch(function () {});
+                window.__bethereBoot = { url: url, auth: auth, at: Date.now(), res: res };
+            })();
+        </script>
+
         <!-- PWA — Web App Manifest (Phase B of plan #011) -->
         <!-- Trunk copy-file directive puts manifest.json in dist/ -->
         <link data-trunk rel="copy-file" href="manifest.json" />
@@ -229,8 +286,18 @@
         <link data-trunk rel="copy-file" href="vendor/mwa-wallet-standard-mobile-0.5.3.LICENSE.txt" />
     </head>
     <body>
-        <!-- What a fetch without JavaScript gets (crawlers, agents, a slow
-             phone before the wasm boots). The app removes it before it mounts
+        <!-- What people see while the wasm loads (with JavaScript on): the
+             logo and a moving bar, styled in styles/style-01-core.css ("Boot
+             splash"). The app removes it with #boot-summary. Kept OUTSIDE
+             #boot-summary: the Worker's static home (worker/src/home.rs)
+             replaces that block up to its first </div>. -->
+        <div id="boot-splash" class="boot-splash" aria-hidden="true">
+            <span class="boot-logo">BeThere</span>
+            <span class="boot-bar"></span>
+        </div>
+        <!-- What a fetch without JavaScript gets (crawlers, agents). A
+             browser hides it (the boot script adds `js` to <html>) and shows
+             the splash above. The app removes it before it mounts
              (`remove_boot_summary`). Same wording rules as the landing. -->
         <div id="boot-summary" style="max-width:640px;margin:0 auto;padding:48px 24px;font-family:system-ui,sans-serif;color:#121212">
             <h1>BeThere</h1>

@@ -77,14 +77,17 @@ use crate::staff_routes::{
 /// pages behind `ProtectedRoute` in the staff build, a hand-off to the staff
 /// shell in the attendee build (.issues/169). Every other route except
 /// `/login` is the mirror: a hand-off to the attendee shell in the staff build.
-/// Drop the static summary `index.html` carries for fetches without
-/// JavaScript (`#boot-summary`), so it does not sit above the app.
+/// Drop what `index.html` shows before the app: the static summary for
+/// fetches without JavaScript (`#boot-summary`) and the loading splash
+/// (`#boot-splash`), so neither sits above the app.
 pub fn remove_boot_summary() {
-    if let Some(el) = web_sys::window()
-        .and_then(|w| w.document())
-        .and_then(|d| d.get_element_by_id("boot-summary"))
-    {
-        el.remove();
+    let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
+        return;
+    };
+    for id in ["boot-summary", "boot-splash"] {
+        if let Some(el) = doc.get_element_by_id(id) {
+            el.remove();
+        }
     }
 }
 
