@@ -44,6 +44,14 @@ async fn fetch_inner(
     body: Option<String>,
     no_cache: bool,
 ) -> Result<Response, ApiError> {
+    // The page's first load may already be in flight from the boot script.
+    if method == "GET"
+        && body.is_none()
+        && let Some(response) = super::boot_prefetch::take(url, headers).await
+    {
+        return Ok(response);
+    }
+
     let opts = RequestInit::new();
     opts.set_method(method);
     opts.set_mode(RequestMode::Cors);
