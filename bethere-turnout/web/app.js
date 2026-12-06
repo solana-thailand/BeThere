@@ -3,6 +3,7 @@
 // and sends bet / resolve / claim through a Wallet Standard wallet.
 import {
   Connection, PublicKey, Transaction, TransactionInstruction, SystemProgram, SYSVAR_RENT_PUBKEY,
+  SYSVAR_INSTRUCTIONS_PUBKEY,
 } from "https://esm.sh/@solana/web3.js@1.99.0";
 import { getWallets } from "https://esm.sh/@wallet-standard/app@1.1.1";
 import bs58 from "https://esm.sh/bs58@6.0.0";
@@ -66,6 +67,21 @@ function decodeMarket(d) {
   };
 }
 
+// bethere-escrow EventEscrow (192 bytes): disc 1, version, organizer @2,
+// event_id @34, deposit_mint @42, vault @74, deposit_amount @106,
+// event_end @114, refund_deadline @122, totals @130.., is_active @154.
+function decodeEscrow(d) {
+  const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  return {
+    eventId: v.getBigUint64(34, true),
+    mint: new PublicKey(d.slice(42, 74)),
+    vault: new PublicKey(d.slice(74, 106)),
+    depositAmount: Number(v.getBigUint64(106, true)),
+    eventEnd: Number(v.getBigInt64(114, true)),
+    active: d[154] === 1,
+  };
+}
+
 function decodeDeposit(pubkey, d) {
   // bethere-escrow AttendeeDeposit: disc 2, version, attendee @2, event @34,
   // amount @66, deposited_at @74, checked_in @82, refunded @83, bump @84.
@@ -90,6 +106,7 @@ function byteCompare(a, b) {
 let marketKey = null;
 let market = null;
 let deposits = [];
+let escrow = null; // the event's EventEscrow, decoded
 let chainNow = null;
 let chainFetchedAt = 0; // local seconds when chainNow was read
 let wallet = null;
@@ -129,6 +146,8 @@ async function load() {
   });
   deposits = list.map((a) => decodeDeposit(a.pubkey, a.account.data))
     .sort((a, b) => byteCompare(a.attendee, b.attendee));
+  const ei = await connection.getAccountInfo(market.escrow);
+  escrow = ei ? decodeEscrow(ei.data) : null;
   chainNow = await connection.getBlockTime(slot);
   chainFetchedAt = Date.now() / 1000;
   render();
@@ -296,6 +315,104 @@ function applyButtons(ph) {
   $("claim-note").textContent = note;
   const waiting = { event: "Nothing to do until the event ends.", betting: "" }[ph];
   $("wait-note").textContent = waiting ?? "";
+  renderRsvp(ph);
+}
+
+// ---------------------------------------------------------------- RSVP
+
+// A real event: people RSVP by depositing into the BeThere escrow and get it
+// back after the event. The refund is offered only once the market has
+// settled: the escrow closes the deposit account on refund, and resolve needs
+// every deposit account to count.
+function myDeposit() {
+  if (!account) return null;
+  const mine = me().toBytes();
+  return deposits.find((d) => byteCompare(d.attendee, mine) === 0) || null;
+}
+
+function renderRsvp(ph) {
+  const box = $("rsvp-box");
+  if (!account || !escrow) { box.hidden = true; return; }
+  box.hidden = false;
+  const d = myDeposit();
+  const amt = `${fmt(escrow.depositAmount)} ${sym()}`;
+  const settled = ph === "settled" || ph === "void";
+  const ended = nowChain() > escrow.eventEnd;
+  let text = "";
+  show("rsvp", false);
+  show("refund", false);
+  if (d) {
+    text = `You RSVP'd with a ${amt} deposit. Checked in: ${d.checkedIn ? "yes" : "not yet"}.`;
+    if (d.refunded) text += " Deposit returned.";
+    else if (settled) { show("refund", true); text += " The market is settled: take your deposit back."; }
+    else if (ended) text += " You can take your deposit back once the market is settled.";
+  } else if (escrow.active && !ended) {
+    text = `Coming to this event? RSVP by depositing ${amt} into the BeThere escrow; you get it back after the event.`;
+    show("rsvp", true);
+  } else {
+    text = "RSVPs for this event are closed.";
+  }
+  $("rsvp").disabled = busy;
+  $("refund").disabled = busy;
+  $("rsvp-text").textContent = text;
+}
+
+async function rsvp() {
+  const ta = await tokenAccount();
+  if (!ta) throw new Error(`this wallet has no ${sym()} yet (see the note above)`);
+  if (escrow.depositAmount > balance) throw new Error(`not enough ${sym()}: the deposit is ${fmt(escrow.depositAmount)}`);
+  const dep = PublicKey.findProgramAddressSync([Buffer.from("deposit"), market.escrow.toBuffer(), me().toBuffer()], ESCROW_PROGRAM)[0];
+  const data = Buffer.alloc(9);
+  data[0] = 1;
+  data.writeBigUInt64LE(escrow.eventId, 1);
+  const keys = [
+    { pubkey: me(), isSigner: true, isWritable: true },
+    { pubkey: market.escrow, isSigner: false, isWritable: true },
+    { pubkey: escrow.mint, isSigner: false, isWritable: false },
+    { pubkey: dep, isSigner: false, isWritable: true },
+    { pubkey: ta, isSigner: false, isWritable: true },
+    { pubkey: escrow.vault, isSigner: false, isWritable: true },
+    { pubkey: SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },
+    { pubkey: TOKEN, isSigner: false, isWritable: false },
+    { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+  ];
+  return send([new TransactionInstruction({ programId: ESCROW_PROGRAM, keys, data })], `RSVP (${fmt(escrow.depositAmount)} ${sym()} deposit)`);
+}
+
+async function refund() {
+  // The escrow requires refund + close_deposit in the same transaction.
+  const ta = await tokenAccount();
+  if (!ta) throw new Error(`this wallet has no ${sym()} account to receive the deposit`);
+  const dep = PublicKey.findProgramAddressSync([Buffer.from("deposit"), market.escrow.toBuffer(), me().toBuffer()], ESCROW_PROGRAM)[0];
+  const id = Buffer.alloc(8);
+  id.writeBigUInt64LE(escrow.eventId);
+  const refundIx = new TransactionInstruction({
+    programId: ESCROW_PROGRAM,
+    data: Buffer.concat([Buffer.from([3]), id]),
+    keys: [
+      { pubkey: me(), isSigner: true, isWritable: true },
+      { pubkey: market.escrow, isSigner: false, isWritable: true },
+      { pubkey: escrow.mint, isSigner: false, isWritable: false },
+      { pubkey: dep, isSigner: false, isWritable: true },
+      { pubkey: ta, isSigner: false, isWritable: true },
+      { pubkey: escrow.vault, isSigner: false, isWritable: true },
+      { pubkey: SYSVAR_INSTRUCTIONS_PUBKEY, isSigner: false, isWritable: false },
+      { pubkey: SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },
+      { pubkey: TOKEN, isSigner: false, isWritable: false },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+    ],
+  });
+  const closeIx = new TransactionInstruction({
+    programId: ESCROW_PROGRAM,
+    data: Buffer.concat([Buffer.from([7]), id]),
+    keys: [
+      { pubkey: me(), isSigner: true, isWritable: true },
+      { pubkey: market.escrow, isSigner: false, isWritable: false },
+      { pubkey: dep, isSigner: false, isWritable: true },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+    ],
+  });
+  return send([refundIx, closeIx], "Take my deposit back");
 }
 
 // ---------------------------------------------------------------- wallet
@@ -495,7 +612,12 @@ async function send(ixs, label) {
     history.set(sig, { t: Math.floor(Date.now() / 1000), what: label });
     drawHistory();
   }
-  await load().catch((e) => console.warn("refresh after send failed; will retry", e));
+  // The public devnet RPC rate-limits bursts (429); retry the refresh a few
+  // times so the balance and stake shown are the ones after this transaction.
+  for (const wait of [0, 2000, 5000, 10000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try { await load(); break; } catch (e) { console.warn("refresh after send failed; retrying", e); }
+  }
   return sig;
 }
 
@@ -579,6 +701,8 @@ $("bet-no").onclick = guard(() => bet(0));
 $("resolve").onclick = guard(resolve);
 $("claim").onclick = guard(claim);
 $("void").onclick = guard(voidMarket);
+$("rsvp").onclick = guard(rsvp);
+$("refund").onclick = guard(refund);
 
 renderWallets();
 load().catch((e) => {

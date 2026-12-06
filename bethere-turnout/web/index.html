@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BeThere Turnout Markets (devnet demo)</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div class="banner">Devnet only · test tokens with no value · no real money</div>
@@ -54,6 +54,13 @@
     </div>
     <div id="wallet-list" class="buttons"></div>
     <div id="wallet-actions" hidden>
+      <div class="rsvp" id="rsvp-box" hidden>
+        <p id="rsvp-text"></p>
+        <div class="buttons">
+          <button id="rsvp" class="primary" hidden>RSVP</button>
+          <button id="refund" class="primary" hidden>Take my deposit back</button>
+        </div>
+      </div>
       <p class="small" id="position">–</p>
       <p class="stake-summary" id="stake-summary"></p>
       <ol class="history" id="history" aria-label="Your bets on this market"></ol>
@@ -90,6 +97,6 @@
     market <a id="link-market" target="_blank" rel="noopener">–</a>
   </footer>
 </main>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

@@ -8,9 +8,13 @@ camera:
            (anyone can get it from faucet.circle.com); 6 attendees + 3 bettors (new
            keypairs), a real bethere-escrow event and 6 deposits
   market   create the market "at least 80% of depositors check in"; 3 bets
+  event    a real escrow event for real RSVPs (no simulated attendees);
+           --token usdc --end "YYYY-MM-DD HH:MM"; then `market --no-bets`
+  rsvps    list who deposited and who is checked in
   fund     give an outside wallet (--to <public address>) this run's TEST
            tokens and a little SOL, so it can bet from the demo page
-  checkin  the organizer (payer) checks in 5 of the 6, before event_end
+  checkin  the organizer (payer) checks in 5 of the 6, before event_end;
+           with --attendee a,b,c it checks in those real RSVPs instead
   resolve  wait for event_end on the chain clock, then resolve with every
            deposit account (ascending by attendee)
   attack   try to cheat, on chain: what it tries depends on the timeline
@@ -382,6 +386,44 @@ class Demo:
             self.save()
         print(f"{len(deposits)} deposits of {self.profile['deposit']} {self.sym} in the escrow; event ends at chain time {self.state['event_end']}")
 
+    def event(self):
+        """A real escrow event for real RSVPs: no simulated attendees. People
+        deposit from the demo page; the organizer (payer) checks them in."""
+        p = self.payer
+        self.state.setdefault("token", self.args.token)
+        self.state.setdefault("payer_start_lamports", self.rpc.lamports(p.pubkey()))
+        self.state["mint"] = str(USDC_DEVNET) if self.state["token"] == "usdc" else self.state.get("mint")
+        if not self.state["mint"]:
+            sys.exit("event needs --token usdc (visitors bring their own devnet USDC)")
+        mint = Pubkey.from_string(self.state["mint"])
+        if "escrow" not in self.state:
+            now = self.rpc.chain_time()
+            if self.args.end:
+                end_local = time.mktime(time.strptime(self.args.end, "%Y-%m-%d %H:%M"))
+                event_end = int(end_local)
+            else:
+                event_end = now + self.args.minutes * 60
+            if event_end <= now + 120:
+                sys.exit(f"event end must be in the future (chain now {now})")
+            event_id = int(time.time())
+            escrow = escrow_pda(p.pubkey(), event_id)
+            vault = self.kp(f"escrow-vault-{event_id}")
+            ixs = self.new_token_account(escrow, mint, vault)
+            data = bytes([0]) + struct.pack("<QQqq", event_id, self.profile["deposit"] * UNIT, event_end,
+                                            event_end + 7 * 24 * 3600)
+            ixs.append(Instruction(ESCROW, data, [
+                AccountMeta(p.pubkey(), True, True), AccountMeta(escrow, False, True),
+                AccountMeta(mint, False, False), AccountMeta(vault.pubkey(), False, True),
+                AccountMeta(RENT, False, False), AccountMeta(TOKEN, False, False),
+                AccountMeta(SYSTEM, False, False)]))
+            self.rpc.send(ixs, p, [p, vault], "bethere-escrow create_event (real RSVPs)")
+            self.state.update(event_id=event_id, escrow=str(escrow), escrow_vault=str(vault.pubkey()),
+                              event_end=event_end, deposits={}, wallets={})
+            self.save()
+        print(f"escrow event {self.state['event_id']}: {self.link(Pubkey.from_string(self.state['escrow']))}")
+        print(f"  ends {time.strftime('%Y-%m-%d %H:%M', time.localtime(self.state['event_end']))} local time;"
+              f" RSVP deposit {self.profile['deposit']} {self.sym}")
+
     def market(self):
         p = self.payer
         escrow = Pubkey.from_string(self.need("escrow", "setup"))
@@ -404,7 +446,7 @@ class Demo:
             self.save()
         print(f"market: {self.link(market)}")
         bets = self.state.setdefault("bets", {})
-        for name, side, amount in self.bets():
+        for name, side, amount in ([] if self.args.no_bets else self.bets()):
             if name in bets:
                 continue
             b = self.kp(name)
@@ -421,28 +463,62 @@ class Demo:
             self.save()
         self.status()
 
-    def checkin(self):
+    def mark(self, dep, label):
         p = self.payer
-        escrow = Pubkey.from_string(self.need("escrow", "setup"))
+        escrow = Pubkey.from_string(self.state["escrow"])
+        ix = Instruction(ESCROW, bytes([2]) + struct.pack("<Q", self.state["event_id"]), [
+            AccountMeta(p.pubkey(), True, True), AccountMeta(escrow, False, False),
+            AccountMeta(dep, False, True)])
+        self.rpc.send([ix], p, [p], f"mark_checked_in {label}")
+
+    def checkin(self):
+        self.need("escrow", "setup")
+        if self.args.attendee:
+            # Real RSVPs: check in the given wallet addresses (the organizer
+            # signs; the escrow refuses once the event has ended).
+            wanted = {a.strip() for a in self.args.attendee.split(",") if a.strip()}
+            rows = {str(who): (dep, came) for dep, who, came, _ in self.chain_deposits()}
+            for a in sorted(wanted):
+                if a not in rows:
+                    print(f"  {a}: no deposit in this event (did they RSVP?)")
+                elif rows[a][1]:
+                    print(f"  {a}: already checked in")
+                else:
+                    self.mark(rows[a][0], a)
+            return
         done = self.state.setdefault("checked_in", [])
         for i in range(1, N_CHECKED_IN + 1):
             name = f"attendee-{i}"
             if name in done:
                 continue
-            dep = Pubkey.from_string(self.state["deposits"][name])
-            ix = Instruction(ESCROW, bytes([2]) + struct.pack("<Q", self.state["event_id"]), [
-                AccountMeta(p.pubkey(), True, True), AccountMeta(escrow, False, False),
-                AccountMeta(dep, False, True)])
-            self.rpc.send([ix], p, [p], f"mark_checked_in {name}")
+            self.mark(Pubkey.from_string(self.state["deposits"][name]), name)
             done.append(name)
             self.save()
         print(f"checked in {len(done)} of {N_ATTENDEES}; attendee-{N_ATTENDEES} did not come")
 
+    def chain_deposits(self):
+        """Every AttendeeDeposit of this escrow, read from the chain (so real
+        RSVPs count, not only the simulated attendees), ascending by attendee:
+        list of (deposit address, attendee, checked_in, refunded)."""
+        escrow = self.need("escrow", "setup")
+        res = self.rpc.call("getProgramAccounts", [str(ESCROW), {
+            "encoding": "base64", "commitment": "confirmed",
+            "filters": [{"dataSize": 96}, {"memcmp": {"offset": 34, "bytes": escrow}}]}])
+        out = []
+        for a in res:
+            d = base64.b64decode(a["account"]["data"][0])
+            out.append((Pubkey.from_string(a["pubkey"]), Pubkey.from_bytes(d[2:34]), d[82] == 1, d[83] == 1))
+        return sorted(out, key=lambda r: bytes(r[1]))
+
     def sorted_deposits(self):
         # Ascending by attendee address bytes (the program checks the order).
-        return [Pubkey.from_string(d) for _, d in sorted(
-            (bytes(Pubkey.from_string(self.state["wallets"][n]["pubkey"])), d)
-            for n, d in self.state["deposits"].items())]
+        return [r[0] for r in self.chain_deposits()]
+
+    def rsvps(self):
+        rows = self.chain_deposits()
+        print(f"{len(rows)} deposits in escrow {self.state['escrow']}:")
+        for dep, who, came, refunded in rows:
+            print(f"  {who}  {'checked in' if came else 'not checked in'}{'  (refunded)' if refunded else ''}")
 
     def resolve(self):
         p = self.payer
@@ -457,7 +533,7 @@ class Demo:
             time.sleep(min(15, event_end - now + 2))
         metas = [AccountMeta(market, False, True), AccountMeta(escrow, False, False)]
         metas += [AccountMeta(d, False, False) for d in self.sorted_deposits()]
-        self.rpc.send([Instruction(TURNOUT, bytes([2]), metas)], p, [p], "resolve (all 6 deposit accounts)")
+        self.rpc.send([Instruction(TURNOUT, bytes([2]), metas)], p, [p], f"resolve ({len(metas) - 2} deposit accounts)")
         self.status()
 
     def claim(self):
@@ -579,8 +655,10 @@ class Demo:
             self.attempt("resolve before the event ended", [resolve_ix(deps)], p, 107)
             tried += 1
         if status == 0 and now > event_end:
-            no_show = next(Pubkey.from_string(self.state["deposits"][n]) for n in self.state["deposits"]
-                           if n not in self.state.get("checked_in", []))
+            absent = [dep for dep, _, came, _ in self.chain_deposits() if not came]
+            if not absent:
+                sys.exit("everyone is checked in: there is no no-show to hide")
+            no_show = absent[0]
             hidden = [x for x in deps if x != no_show]
             self.attempt("resolve hiding the no-show (5 of 6 accounts)", [resolve_ix(hidden)], p, 112)
             dup = list(hidden)
@@ -634,7 +712,7 @@ class Demo:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("phase", choices=["setup", "market", "fund", "checkin", "attack", "resolve", "claim", "status"])
+    ap.add_argument("phase", choices=["setup", "event", "market", "fund", "checkin", "rsvps", "attack", "resolve", "claim", "status"])
     ap.add_argument("--rpc", default="https://api.devnet.solana.com")
     ap.add_argument("--payer", default="~/.config/bethere-turnout/payer.json")
     ap.add_argument("--out", default="~/.config/bethere-turnout/demo/")
@@ -642,6 +720,9 @@ def main():
     ap.add_argument("--close-before", type=int, default=300,
                     help="market: betting closes this many seconds before event_end")
     ap.add_argument("--to", help="fund: the wallet's public address")
+    ap.add_argument("--end", help='event: when the event ends, local time "YYYY-MM-DD HH:MM"')
+    ap.add_argument("--no-bets", action="store_true", help="market: do not place the three demo bets")
+    ap.add_argument("--attendee", help="checkin: comma-separated wallet addresses to check in (real RSVPs)")
     ap.add_argument("--tokens", type=int, default=None,
                     help="fund: tokens to give (default 100 TEST, or 0 devnet USDC: visitors use the Circle faucet)")
     ap.add_argument("--token", choices=["test", "usdc"], default="test",
