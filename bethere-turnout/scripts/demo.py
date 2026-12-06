@@ -1,0 +1,475 @@
+#!/usr/bin/env python3
+"""BeThere Turnout Markets demo driver (devnet or a local validator).
+
+Runs the demo step by step, one phase per command, so it can be shown on
+camera:
+
+  setup    fresh TEST token (not USDC), 6 attendees + 3 bettors (new
+           keypairs), a real bethere-escrow event and 6 deposits
+  market   create the market "at least 80% of depositors check in"; 3 bets
+  checkin  the organizer (payer) checks in 5 of the 6, before event_end
+  resolve  wait for event_end on the chain clock, then resolve with every
+           deposit account (ascending by attendee)
+  claim    each bettor claims; the losing bettor's claim is expected to fail
+  status   market fields, implied Yes probability, actual turnout, links
+
+All keys are generated here and saved under --out (dir 700, files 600).
+Nothing here is real money: the token is a test mint we create.
+
+Needs `solders` (python3 -m venv /tmp/bethere-turnout-venv &&
+/tmp/bethere-turnout-venv/bin/pip install solders).
+"""
+import argparse
+import base64
+import json
+import os
+import pathlib
+import struct
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+from solders.hash import Hash
+from solders.instruction import AccountMeta, Instruction
+from solders.keypair import Keypair
+from solders.message import Message
+from solders.pubkey import Pubkey
+from solders.system_program import CreateAccountParams, TransferParams, create_account, transfer
+from solders.transaction import Transaction
+
+ESCROW = Pubkey.from_string("C6HDeZES9aPpNwe3UvS9ecmfcRhH1XeJb8PGJmLG3z3T")
+TURNOUT = Pubkey.from_string("6VXUr9y3LBxxUjRRALvqgvWM7WLLQLb8GMfNYbzNQzMX")
+TOKEN = Pubkey.from_string("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")
+SYSTEM = Pubkey.from_string("11111111111111111111111111111111")
+RENT = Pubkey.from_string("SysvarRent111111111111111111111111111111111")
+
+DECIMALS = 6
+UNIT = 10**DECIMALS
+DEPOSIT = 15 * UNIT
+THRESHOLD_BPS = 8_000
+BETS = [("bettor-yes-1", 1, 10 * UNIT), ("bettor-yes-2", 1, 30 * UNIT), ("bettor-no-1", 0, 20 * UNIT)]
+N_ATTENDEES = 6
+N_CHECKED_IN = 5
+SOL_PER_WALLET = 20_000_000  # 0.02 SOL: rent for a deposit/position account + fees
+TOKENS_PER_WALLET = 100 * UNIT
+MINT_LEN, TOKEN_ACCOUNT_LEN = 82, 165
+MARKET_LEN = 255
+
+STATUS = {0: "Open", 1: "ResolvedYes", 2: "ResolvedNo", 3: "Void"}
+ERRORS = {
+    100: "InvalidThreshold", 101: "InvalidCloseTime", 102: "BettingClosed", 103: "MarketNotOpen",
+    104: "InvalidAmount", 105: "InvalidSide", 106: "OrganizerCannotBet", 107: "EventNotEnded",
+    108: "ResolveWindowClosed", 109: "WrongEvent", 110: "WrongDepositAddress",
+    111: "DuplicateOrUnordered", 112: "DepositorCountMismatch", 113: "InconsistentEscrow",
+    114: "NotSettled", 115: "AlreadyClaimed", 116: "VoidNotAllowed", 117: "MarketMismatch",
+    118: "MintMismatch", 119: "VaultMismatch", 120: "Overflow", 121: "NothingToClaim",
+    122: "VersionMismatch",
+}
+
+
+class TxError(Exception):
+    def __init__(self, err, logs):
+        super().__init__(str(err))
+        self.err, self.logs = err, logs
+
+    def custom_code(self):
+        # {"InstructionError": [i, {"Custom": n}]}
+        try:
+            return self.err["InstructionError"][1]["Custom"]
+        except (KeyError, TypeError, IndexError):
+            return None
+
+
+# ---------------------------------------------------------------- RPC
+
+class Rpc:
+    def __init__(self, url):
+        self.url = url
+
+    def call(self, method, params=None):
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or []}).encode()
+        req = urllib.request.Request(
+            self.url, data=body,
+            headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (bethere-turnout-demo)"},
+        )
+        for attempt in range(5):
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    out = json.loads(r.read())
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 429 and attempt < 4:
+                    time.sleep(2 ** attempt)
+                    continue
+                raise
+        if "error" in out:
+            raise RuntimeError(out["error"])
+        return out["result"]
+
+    def blockhash(self):
+        return Hash.from_string(self.call("getLatestBlockhash", [{"commitment": "confirmed"}])["value"]["blockhash"])
+
+    def account(self, key):
+        v = self.call("getAccountInfo", [str(key), {"encoding": "base64", "commitment": "confirmed"}])["value"]
+        return None if v is None else base64.b64decode(v["data"][0])
+
+    def lamports(self, key):
+        return self.call("getBalance", [str(key), {"commitment": "confirmed"}])["value"]
+
+    def rent(self, size):
+        return self.call("getMinimumBalanceForRentExemption", [size])
+
+    def chain_time(self):
+        slot = self.call("getSlot", [{"commitment": "confirmed"}])
+        return self.call("getBlockTime", [slot])
+
+    def send(self, ixs, payer, signers, label):
+        tx = Transaction(signers, Message(ixs, payer.pubkey()), self.blockhash())
+        raw = base64.b64encode(bytes(tx)).decode()
+        try:
+            sig = self.call("sendTransaction", [raw, {"encoding": "base64", "preflightCommitment": "confirmed"}])
+        except RuntimeError as e:
+            err = e.args[0]
+            data = err.get("data", {}) if isinstance(err, dict) else {}
+            raise TxError(data.get("err", err), data.get("logs") or []) from None
+        for _ in range(120):
+            st = self.call("getSignatureStatuses", [[sig]])["value"][0]
+            if st and st.get("confirmationStatus") in ("confirmed", "finalized"):
+                if st.get("err"):
+                    sim = self.call("simulateTransaction", [raw, {"encoding": "base64", "sigVerify": False}])
+                    raise TxError(st["err"], sim["value"].get("logs") or [])
+                print(f"  {label}: {sig}")
+                return sig
+            time.sleep(0.5)
+        raise RuntimeError(f"{label}: not confirmed in 60 s ({sig})")
+
+
+# ---------------------------------------------------------------- keys and state
+
+def load_kp(path):
+    return Keypair.from_bytes(bytes(json.loads(pathlib.Path(path).read_text())))
+
+
+def save_kp(kp, path):
+    path.write_text(json.dumps(list(bytes(kp))))
+    os.chmod(path, 0o600)
+
+
+def pda(seeds, program):
+    return Pubkey.find_program_address(seeds, program)[0]
+
+
+def escrow_pda(organizer, event_id):
+    return pda([b"escrow", bytes(organizer), struct.pack("<Q", event_id)], ESCROW)
+
+
+def deposit_pda(escrow, attendee):
+    return pda([b"deposit", bytes(escrow), bytes(attendee)], ESCROW)
+
+
+def market_pda(creator, escrow, bps):
+    return pda([b"market", bytes(creator), bytes(escrow), struct.pack("<H", bps)], TURNOUT)
+
+
+def vault_pda(market):
+    return pda([b"vault", bytes(market)], TURNOUT)
+
+
+def position_pda(market, bettor):
+    return pda([b"position", bytes(market), bytes(bettor)], TURNOUT)
+
+
+class Demo:
+    def __init__(self, args):
+        self.rpc = Rpc(args.rpc)
+        self.payer = load_kp(os.path.expanduser(args.payer))
+        self.out = pathlib.Path(os.path.expanduser(args.out))
+        self.out.mkdir(parents=True, exist_ok=True)
+        os.chmod(self.out, 0o700)
+        self.state_path = self.out / "state.json"
+        self.state = json.loads(self.state_path.read_text()) if self.state_path.exists() else {}
+        self.args = args
+
+    def save(self):
+        self.state_path.write_text(json.dumps(self.state, indent=2))
+        os.chmod(self.state_path, 0o600)
+
+    def kp(self, name):
+        path = self.out / f"{name}.json"
+        if path.exists():
+            return load_kp(path)
+        k = Keypair()
+        save_kp(k, path)
+        return k
+
+    def link(self, key):
+        url = self.args.rpc
+        if "devnet" in url:
+            q = "cluster=devnet"
+        elif "mainnet" in url:
+            sys.exit("refusing: this demo is devnet/localnet only")
+        else:
+            q = "cluster=custom&customUrl=" + urllib.parse.quote(url, safe="")
+        return f"https://explorer.solana.com/address/{key}?{q}"
+
+    def need(self, key, phase):
+        if key not in self.state:
+            sys.exit(f"run `{phase}` first (state has no {key})")
+        return self.state[key]
+
+    # ---- SPL token helpers (hand-built instructions)
+
+    def new_token_account(self, owner, mint, holder_kp):
+        lam = self.rpc.rent(TOKEN_ACCOUNT_LEN)
+        return [
+            create_account(CreateAccountParams(
+                from_pubkey=self.payer.pubkey(), to_pubkey=holder_kp.pubkey(),
+                lamports=lam, space=TOKEN_ACCOUNT_LEN, owner=TOKEN)),
+            # InitializeAccount3 (18): [account w, mint r], data = 18 || owner
+            Instruction(TOKEN, bytes([18]) + bytes(owner),
+                        [AccountMeta(holder_kp.pubkey(), False, True), AccountMeta(mint, False, False)]),
+        ]
+
+    def mint_to(self, mint, dest, amount):
+        return Instruction(TOKEN, bytes([7]) + struct.pack("<Q", amount), [
+            AccountMeta(mint, False, True), AccountMeta(dest, False, True),
+            AccountMeta(self.payer.pubkey(), True, False)])
+
+    def token_balance(self, ta):
+        d = self.rpc.account(Pubkey.from_string(ta))
+        return struct.unpack_from("<Q", d, 64)[0] if d else 0
+
+    # ---- phases
+
+    def setup(self):
+        p = self.payer
+        start_lamports = self.rpc.lamports(p.pubkey())
+        self.state.setdefault("payer_start_lamports", start_lamports)
+        print(f"payer {p.pubkey()}  {start_lamports / 1e9:.4f} SOL")
+
+        if "mint" not in self.state:
+            mint = self.kp("test-mint")
+            lam = self.rpc.rent(MINT_LEN)
+            ixs = [
+                create_account(CreateAccountParams(from_pubkey=p.pubkey(), to_pubkey=mint.pubkey(),
+                                                   lamports=lam, space=MINT_LEN, owner=TOKEN)),
+                # InitializeMint2 (20): decimals, mint authority, no freeze authority
+                Instruction(TOKEN, bytes([20, DECIMALS]) + bytes(p.pubkey()) + bytes([0]),
+                            [AccountMeta(mint.pubkey(), False, True)]),
+            ]
+            self.rpc.send(ixs, p, [p, mint], "TEST token mint (not USDC)")
+            self.state["mint"] = str(mint.pubkey())
+            self.save()
+        mint = Pubkey.from_string(self.state["mint"])
+        print(f"TEST token mint: {mint}  (6 decimals, no value)")
+
+        wallets = self.state.setdefault("wallets", {})
+        names = [f"attendee-{i}" for i in range(1, N_ATTENDEES + 1)] + [b[0] for b in BETS]
+        for name in names:
+            if name in wallets:
+                continue
+            kp = self.kp(name)
+            ta = self.kp(f"{name}-ta")
+            ixs = [transfer(TransferParams(from_pubkey=p.pubkey(), to_pubkey=kp.pubkey(), lamports=SOL_PER_WALLET))]
+            ixs += self.new_token_account(kp.pubkey(), mint, ta)
+            ixs.append(self.mint_to(mint, ta.pubkey(), TOKENS_PER_WALLET))
+            self.rpc.send(ixs, p, [p, ta], f"fund {name}")
+            wallets[name] = {"pubkey": str(kp.pubkey()), "ta": str(ta.pubkey())}
+            self.save()
+
+        if "escrow" not in self.state:
+            now = self.rpc.chain_time()
+            event_id = int(time.time())
+            event_end = now + self.args.minutes * 60
+            escrow = escrow_pda(p.pubkey(), event_id)
+            vault = self.kp(f"escrow-vault-{event_id}")
+            ixs = self.new_token_account(escrow, mint, vault)
+            data = bytes([0]) + struct.pack("<QQqq", event_id, DEPOSIT, event_end, event_end + 7 * 24 * 3600)
+            ixs.append(Instruction(ESCROW, data, [
+                AccountMeta(p.pubkey(), True, True), AccountMeta(escrow, False, True),
+                AccountMeta(mint, False, False), AccountMeta(vault.pubkey(), False, True),
+                AccountMeta(RENT, False, False), AccountMeta(TOKEN, False, False),
+                AccountMeta(SYSTEM, False, False)]))
+            self.rpc.send(ixs, p, [p, vault], "bethere-escrow create_event")
+            self.state.update(event_id=event_id, escrow=str(escrow), escrow_vault=str(vault.pubkey()),
+                              event_end=event_end)
+            self.save()
+        event_id = self.state["event_id"]
+        escrow = Pubkey.from_string(self.state["escrow"])
+        print(f"escrow event {event_id}: {self.link(escrow)}")
+
+        deposits = self.state.setdefault("deposits", {})
+        for i in range(1, N_ATTENDEES + 1):
+            name = f"attendee-{i}"
+            if name in deposits:
+                continue
+            a = self.kp(name)
+            dep = deposit_pda(escrow, a.pubkey())
+            ix = Instruction(ESCROW, bytes([1]) + struct.pack("<Q", event_id), [
+                AccountMeta(a.pubkey(), True, True), AccountMeta(escrow, False, True),
+                AccountMeta(mint, False, False), AccountMeta(dep, False, True),
+                AccountMeta(Pubkey.from_string(wallets[name]["ta"]), False, True),
+                AccountMeta(Pubkey.from_string(self.state["escrow_vault"]), False, True),
+                AccountMeta(RENT, False, False), AccountMeta(TOKEN, False, False),
+                AccountMeta(SYSTEM, False, False)])
+            self.rpc.send([ix], a, [a], f"deposit {name}")
+            deposits[name] = str(dep)
+            self.save()
+        print(f"{len(deposits)} deposits of 15 TEST in the escrow; event ends at chain time {self.state['event_end']}")
+
+    def market(self):
+        p = self.payer
+        escrow = Pubkey.from_string(self.need("escrow", "setup"))
+        mint = Pubkey.from_string(self.state["mint"])
+        market = market_pda(p.pubkey(), escrow, THRESHOLD_BPS)
+        if "market" not in self.state:
+            now = self.rpc.chain_time()
+            event_end = self.state["event_end"]
+            close_ts = max(now + 30, event_end - self.args.close_before)
+            if close_ts >= event_end:
+                sys.exit(f"too late to open a market: event_end {event_end}, chain now {now}")
+            data = bytes([0]) + struct.pack("<Hq", THRESHOLD_BPS, close_ts)
+            ix = Instruction(TURNOUT, data, [
+                AccountMeta(p.pubkey(), True, True), AccountMeta(escrow, False, False),
+                AccountMeta(market, False, True), AccountMeta(mint, False, False),
+                AccountMeta(vault_pda(market), False, True), AccountMeta(RENT, False, False),
+                AccountMeta(TOKEN, False, False), AccountMeta(SYSTEM, False, False)])
+            self.rpc.send([ix], p, [p], "create_market (>= 80% check in)")
+            self.state.update(market=str(market), close_ts=close_ts)
+            self.save()
+        print(f"market: {self.link(market)}")
+        bets = self.state.setdefault("bets", {})
+        for name, side, amount in BETS:
+            if name in bets:
+                continue
+            b = self.kp(name)
+            data = bytes([1, side]) + struct.pack("<Q", amount)
+            ix = Instruction(TURNOUT, data, [
+                AccountMeta(b.pubkey(), True, True), AccountMeta(market, False, True),
+                AccountMeta(escrow, False, False), AccountMeta(position_pda(market, b.pubkey()), False, True),
+                AccountMeta(mint, False, False),
+                AccountMeta(Pubkey.from_string(self.state["wallets"][name]["ta"]), False, True),
+                AccountMeta(vault_pda(market), False, True), AccountMeta(RENT, False, False),
+                AccountMeta(TOKEN, False, False), AccountMeta(SYSTEM, False, False)])
+            self.rpc.send([ix], b, [b], f"bet {name}: {'Yes' if side else 'No'} {amount / UNIT:g} TEST")
+            bets[name] = {"side": side, "amount": amount}
+            self.save()
+        self.status()
+
+    def checkin(self):
+        p = self.payer
+        escrow = Pubkey.from_string(self.need("escrow", "setup"))
+        done = self.state.setdefault("checked_in", [])
+        for i in range(1, N_CHECKED_IN + 1):
+            name = f"attendee-{i}"
+            if name in done:
+                continue
+            dep = Pubkey.from_string(self.state["deposits"][name])
+            ix = Instruction(ESCROW, bytes([2]) + struct.pack("<Q", self.state["event_id"]), [
+                AccountMeta(p.pubkey(), True, True), AccountMeta(escrow, False, False),
+                AccountMeta(dep, False, True)])
+            self.rpc.send([ix], p, [p], f"mark_checked_in {name}")
+            done.append(name)
+            self.save()
+        print(f"checked in {len(done)} of {N_ATTENDEES}; attendee-{N_ATTENDEES} did not come")
+
+    def sorted_deposits(self):
+        # Ascending by attendee address bytes (the program checks the order).
+        return [Pubkey.from_string(d) for _, d in sorted(
+            (bytes(Pubkey.from_string(self.state["wallets"][n]["pubkey"])), d)
+            for n, d in self.state["deposits"].items())]
+
+    def resolve(self):
+        p = self.payer
+        market = Pubkey.from_string(self.need("market", "market"))
+        escrow = Pubkey.from_string(self.state["escrow"])
+        event_end = self.state["event_end"]
+        while True:
+            now = self.rpc.chain_time()
+            if now > event_end:
+                break
+            print(f"  waiting for event_end on the chain clock: {event_end - now + 1} s")
+            time.sleep(min(15, event_end - now + 2))
+        metas = [AccountMeta(market, False, True), AccountMeta(escrow, False, False)]
+        metas += [AccountMeta(d, False, False) for d in self.sorted_deposits()]
+        self.rpc.send([Instruction(TURNOUT, bytes([2]), metas)], p, [p], "resolve (all 6 deposit accounts)")
+        self.status()
+
+    def claim(self):
+        market = Pubkey.from_string(self.need("market", "market"))
+        mint = Pubkey.from_string(self.state["mint"])
+        for name, _, _ in BETS:
+            b = self.kp(name)
+            ta = self.state["wallets"][name]["ta"]
+            before = self.token_balance(ta)
+            ix = Instruction(TURNOUT, bytes([4]), [
+                AccountMeta(b.pubkey(), True, True), AccountMeta(market, False, False),
+                AccountMeta(position_pda(market, b.pubkey()), False, True), AccountMeta(mint, False, False),
+                AccountMeta(Pubkey.from_string(ta), False, True),
+                AccountMeta(vault_pda(market), False, True), AccountMeta(TOKEN, False, False)])
+            try:
+                self.rpc.send([ix], b, [b], f"claim {name}")
+                got = self.token_balance(ta) - before
+                print(f"    {name} received {got / UNIT:g} TEST")
+            except TxError as e:
+                code = e.custom_code()
+                if code == 121:
+                    print(f"  claim {name}: refused, NothingToClaim (121 = 0x79), as expected for the losing side")
+                elif code == 115:
+                    print(f"  claim {name}: refused, AlreadyClaimed (115)")
+                else:
+                    raise
+        self.status()
+
+    def status(self):
+        market = Pubkey.from_string(self.need("market", "market"))
+        d = self.rpc.account(market)
+        if d is None or len(d) != MARKET_LEN:
+            sys.exit(f"market account missing or wrong size ({None if d is None else len(d)})")
+        threshold, close_ts, event_end, deadline, yes, no = struct.unpack_from("<HqqqQQ", d, 130)
+        status = d[172]
+        count, checked = struct.unpack_from("<II", d, 181)
+        print(f"market {market}")
+        print(f"  question: at least {threshold / 100:g}% of depositors check in")
+        print(f"  status: {STATUS.get(status, status)}   close_ts {close_ts}   event_end {event_end}"
+              f"   resolve by {deadline}   chain now {self.rpc.chain_time()}")
+        print(f"  pools: Yes {yes / UNIT:g} TEST, No {no / UNIT:g} TEST")
+        if yes + no:
+            print(f"  implied Yes probability (pool ratio): {100 * yes / (yes + no):.0f}%")
+        if status in (1, 2) or count:
+            print(f"  turnout counted: {checked} of {count}"
+                  + (f" = {100 * checked / count:.0f}%" if count else ""))
+        print(f"  vault holds {self.token_balance(str(vault_pda(market))) / UNIT:g} TEST")
+        print(f"  {self.link(market)}")
+        if "payer_start_lamports" in self.state:
+            spent = self.state["payer_start_lamports"] - self.rpc.lamports(self.payer.pubkey())
+            print(f"  payer spent so far: {spent / 1e9:.4f} SOL")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("phase", choices=["setup", "market", "checkin", "resolve", "claim", "status"])
+    ap.add_argument("--rpc", default="https://api.devnet.solana.com")
+    ap.add_argument("--payer", default="~/.config/bethere-turnout/payer.json")
+    ap.add_argument("--out", default="~/.config/bethere-turnout/demo/")
+    ap.add_argument("--minutes", type=int, default=12, help="setup: event ends this many minutes from now")
+    ap.add_argument("--close-before", type=int, default=300,
+                    help="market: betting closes this many seconds before event_end")
+    args = ap.parse_args()
+    if "mainnet" in args.rpc:
+        sys.exit("refusing: devnet or localnet only")
+    demo = Demo(args)
+    try:
+        getattr(demo, args.phase)()
+    except TxError as e:
+        code = e.custom_code()
+        name = ERRORS.get(code, "") if code is not None else ""
+        print(f"TRANSACTION FAILED: {e.err} {name}", file=sys.stderr)
+        for line in e.logs:
+            print(f"  {line}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
