@@ -236,3 +236,19 @@ Standard wallet holding a demo key) moved the Yes pool 40 → 41 (`2NxGsQHo…`)
 Not yet checked: a real Phantom/Solflare extension (the mock exercised the
 signTransaction fallback, not signAndSendTransaction), and Resolve/Claim
 through the page on devnet.
+
+**Re-checked 2026-12-06 (owner granted the read; prod D1, read-only, the
+query above):**
+
+| Event | D1 payers / came | facts.yml | Difference |
+|---|---|---|---|
+| RTM #3 | 13 / 13 | 12 / 12 | 1 row who came (facts: owner excluded) |
+| RTM #4 | 18 / 16 | 16 / 14 | 2 rows who came (facts: owner and 1 staff excluded) |
+| RTM #5 | 15 / 14 | 14 / 13 | 1 row who came |
+| RTM #6 | 21 / 20 | 21 / 20 | none (facts: 0 staff) |
+
+Every difference is a row that came, i.e. the staff/owner exclusions the
+facts file documents; identities were not listed (no names printed). RTM #1
+(16/16) and #2 (15/15) rest on the owner's hand records and were not
+re-measured. The headline 90 of 94 stands; 25 of 45 (RTM #1) also rests on
+the owner's sheet of 3 Oct and was not re-measured here.
