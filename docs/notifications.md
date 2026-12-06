@@ -1,14 +1,43 @@
 # Attendee notifications
 
 > **Budget constraint (2026-09-09): $0; no paid services or upgrades.**
-> The current Cloudflare Email Sending transport must remain disabled: arbitrary
-> recipients require Workers Paid. Its included email quota is not a free-plan
-> allowance. Before activation, replace it with a verified free option with hard
-> sending limits and no automatic paid overages. The production path is currently
-> the D1-backed in-app inbox described below.
-> Existing activation instructions below are conditional and do not authorize payment.
-> Source: https://developers.cloudflare.com/email-service/platform/pricing/
+> Cloudflare Email Sending needs Workers Paid, so it stays unused. Since
+> 2026-12-06 the free path is **Gmail** (`NOTIFICATION_TRANSPORT = "gmail"`):
+> the bethere.sol@gmail.com account and `gmail.send` token the subscriber
+> announcer already uses (`worker/src/mail`, `docs/gmail_sender_setup.md`).
+> A consumer Gmail account has a hard daily sending cap and no paid overage.
+> Source for the Cloudflare price: https://developers.cloudflare.com/email-service/platform/pricing/
 
+## Switches (`worker/wrangler.toml` `[vars]`)
+
+| Var | Meaning |
+|---|---|
+| `NOTIFICATIONS_ENABLED` | `"1"` sends; anything else leaves the queue untouched. Prod: `"0"` until the owner says go. |
+| `NOTIFICATION_TRANSPORT` | `"gmail"` (free) or anything else for Cloudflare Email Sending. |
+| `NOTIFICATIONS_KINDS` | Comma list of kinds to send; others are retired as `KIND_OFF`. |
+| `NOTIFICATIONS_ONLY_TO` | Comma list of addresses; when set, everyone else's row is held (re-checked hourly, no attempt spent) and sent once the list is cleared. |
+
+The hourly cron (`17 * * * *`, every tick except 03:xx UTC) calls
+`notifications::dispatch` after the subscriber announcer. Before 2026-12-06 no
+cron called it, so the queue only ever filled.
+
+**Which mail a person gets** (owner, 2026-12-06: one details mail, nothing
+repeated):
+
+| Seat | Mails |
+|---|---|
+| In person, event with a deposit | "Your seat is confirmed" (details, ticket, calendar link) when the slip is approved; "Your payment slip needs attention" only if it is rejected; the reminder the day before. No registration mail. |
+| Online, or no deposit | "Your registration is saved" (details, ticket, calendar link); the reminder. |
+
+At 20 per hourly run the queue sends at most 460 a day, under the Gmail
+account's daily cap, which the subscriber announcer shares. A send refused
+for quota (403/429) is retried later; after five tries it is `failed`, and the
+organizer's **Notifications** panel can retry it. The ticket page, deposit page
+and in-app inbox show the same status whether or not a mail arrives.
+
+Mail goes out as plain text (the text body carries every link), times in
+Bangkok time in English and Thai, and a rejected slip's mail names the reason
+(`deposit_rejected`, `SlipRejectReason`).
 
 BeThere creates registration confirmations, event reminders, deposit confirmations,
 and rejected-slip notices for **new self-registrations with proven email ownership**.

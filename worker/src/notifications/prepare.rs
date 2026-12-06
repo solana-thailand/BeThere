@@ -12,6 +12,8 @@ pub(super) enum Prepared {
     Ready(content::Message),
     Cancel,
     Defer(i64),
+    /// Retired by a `filter::SendFilter` switch; the code says which.
+    Skip(&'static str),
 }
 
 pub(super) async fn prepare(
@@ -76,6 +78,11 @@ pub(super) async fn prepare(
         false => None,
     };
     let online = a["participation_type"].as_str() == Some("online");
+    if kind == NotificationKind::Registration
+        && super::policy::registration_mail_is_redundant(event.deposit_enabled, online)
+    {
+        return Ok(Prepared::Skip("COVERED_BY_DEPOSIT_CONFIRMED"));
+    }
     if matches!(
         kind,
         NotificationKind::DepositConfirmed | NotificationKind::DepositRejected
@@ -106,5 +113,6 @@ pub(super) async fn prepare(
         online,
         needs_deposit,
         base,
+        reject_reason: deposit.as_ref().and_then(|d| d.shown_reject_reason()),
     })))
 }
