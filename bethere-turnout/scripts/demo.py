@@ -4,7 +4,8 @@
 Runs the demo step by step, one phase per command, so it can be shown on
 camera:
 
-  setup    fresh TEST token (not USDC), 6 attendees + 3 bettors (new
+  setup    --token test: a fresh TEST mint; --token usdc: Circle devnet USDC
+           (anyone can get it from faucet.circle.com); 6 attendees + 3 bettors (new
            keypairs), a real bethere-escrow event and 6 deposits
   market   create the market "at least 80% of depositors check in"; 3 bets
   fund     give an outside wallet (--to <public address>) this run's TEST
@@ -53,13 +54,20 @@ RENT = Pubkey.from_string("SysvarRent111111111111111111111111111111111")
 
 DECIMALS = 6
 UNIT = 10**DECIMALS
-DEPOSIT = 15 * UNIT
+# Two token modes. "test": a fresh mint per run that we control (works on a
+# local validator too). "usdc": Circle's devnet USDC, which anyone can get
+# from faucet.circle.com, so visitors can bet with their own wallets; the
+# payer must hold devnet USDC, and amounts are small to fit the faucet.
+USDC_DEVNET = Pubkey.from_string("4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU")
+PROFILES = {
+    "test": {"symbol": "TEST", "deposit": 15, "wallet": 100, "bets": [10, 30, 20], "fund": 100},
+    "usdc": {"symbol": "USDC (devnet)", "deposit": 1, "wallet": 4, "bets": [1, 3, 2], "fund": 0},
+}
 THRESHOLD_BPS = 8_000
-BETS = [("bettor-yes-1", 1, 10 * UNIT), ("bettor-yes-2", 1, 30 * UNIT), ("bettor-no-1", 0, 20 * UNIT)]
+BETTORS = [("bettor-yes-1", 1), ("bettor-yes-2", 1), ("bettor-no-1", 0)]
 N_ATTENDEES = 6
 N_CHECKED_IN = 5
 SOL_PER_WALLET = 20_000_000  # 0.02 SOL: rent for a deposit/position account + fees
-TOKENS_PER_WALLET = 100 * UNIT
 MINT_LEN, TOKEN_ACCOUNT_LEN = 82, 165
 MARKET_LEN = 255
 
@@ -204,6 +212,39 @@ class Demo:
         self.state = json.loads(self.state_path.read_text()) if self.state_path.exists() else {}
         self.args = args
 
+    @property
+    def profile(self):
+        return PROFILES[self.state.get("token", self.args.token)]
+
+    @property
+    def sym(self):
+        return self.profile["symbol"]
+
+    def bets(self):
+        return [(n, side, a * UNIT) for (n, side), a in zip(BETTORS, self.profile["bets"])]
+
+    def payer_usdc(self):
+        r = self.rpc.call("getTokenAccountsByOwner", [str(self.payer.pubkey()), {"mint": str(USDC_DEVNET)},
+                                                       {"encoding": "jsonParsed", "commitment": "confirmed"}])["value"]
+        if not r:
+            sys.exit(f"the payer {self.payer.pubkey()} holds no devnet USDC: get some at "
+                     "https://faucet.circle.com (Solana Devnet) and run again")
+        best = max(r, key=lambda a: int(a["account"]["data"]["parsed"]["info"]["tokenAmount"]["amount"]))
+        return Pubkey.from_string(best["pubkey"]), int(best["account"]["data"]["parsed"]["info"]["tokenAmount"]["amount"])
+
+    def give_tokens(self, mint, dest, amount):
+        """Instruction that puts `amount` of this run's token into `dest`."""
+        if self.state.get("token") == "usdc":
+            src, have = self.payer_usdc()
+            if have < amount:
+                sys.exit(f"the payer has {have / UNIT:g} devnet USDC, needs {amount / UNIT:g}: "
+                         "top up at https://faucet.circle.com (Solana Devnet)")
+            # SPL Token Transfer (3): [source w, destination w, owner s]
+            return Instruction(TOKEN, bytes([3]) + struct.pack("<Q", amount), [
+                AccountMeta(src, False, True), AccountMeta(dest, False, True),
+                AccountMeta(self.payer.pubkey(), True, False)])
+        return self.mint_to(mint, dest, amount)
+
     def save(self):
         self.state_path.write_text(json.dumps(self.state, indent=2))
         os.chmod(self.state_path, 0o600)
@@ -261,6 +302,15 @@ class Demo:
         self.state.setdefault("payer_start_lamports", start_lamports)
         print(f"payer {p.pubkey()}  {start_lamports / 1e9:.4f} SOL")
 
+        self.state.setdefault("token", self.args.token)
+        if "mint" not in self.state and self.state["token"] == "usdc":
+            _, have = self.payer_usdc()
+            need = (N_ATTENDEES * self.profile["deposit"] + len(BETTORS) * self.profile["wallet"]) * UNIT
+            if have < need:
+                sys.exit(f"the payer has {have / UNIT:g} devnet USDC; this run needs {need / UNIT:g}. "
+                         "Top up at https://faucet.circle.com (Solana Devnet)")
+            self.state["mint"] = str(USDC_DEVNET)
+            self.save()
         if "mint" not in self.state:
             mint = self.kp("test-mint")
             lam = self.rpc.rent(MINT_LEN)
@@ -275,10 +325,10 @@ class Demo:
             self.state["mint"] = str(mint.pubkey())
             self.save()
         mint = Pubkey.from_string(self.state["mint"])
-        print(f"TEST token mint: {mint}  (6 decimals, no value)")
+        print(f"token: {self.sym}, mint {mint} (6 decimals, no value)")
 
         wallets = self.state.setdefault("wallets", {})
-        names = [f"attendee-{i}" for i in range(1, N_ATTENDEES + 1)] + [b[0] for b in BETS]
+        names = [f"attendee-{i}" for i in range(1, N_ATTENDEES + 1)] + [b[0] for b in BETTORS]
         for name in names:
             if name in wallets:
                 continue
@@ -286,7 +336,8 @@ class Demo:
             ta = self.kp(f"{name}-ta")
             ixs = [transfer(TransferParams(from_pubkey=p.pubkey(), to_pubkey=kp.pubkey(), lamports=SOL_PER_WALLET))]
             ixs += self.new_token_account(kp.pubkey(), mint, ta)
-            ixs.append(self.mint_to(mint, ta.pubkey(), TOKENS_PER_WALLET))
+            amount = (self.profile["deposit"] if name.startswith("attendee") else self.profile["wallet"]) * UNIT
+            ixs.append(self.give_tokens(mint, ta.pubkey(), amount))
             self.rpc.send(ixs, p, [p, ta], f"fund {name}")
             wallets[name] = {"pubkey": str(kp.pubkey()), "ta": str(ta.pubkey())}
             self.save()
@@ -298,7 +349,7 @@ class Demo:
             escrow = escrow_pda(p.pubkey(), event_id)
             vault = self.kp(f"escrow-vault-{event_id}")
             ixs = self.new_token_account(escrow, mint, vault)
-            data = bytes([0]) + struct.pack("<QQqq", event_id, DEPOSIT, event_end, event_end + 7 * 24 * 3600)
+            data = bytes([0]) + struct.pack("<QQqq", event_id, self.profile["deposit"] * UNIT, event_end, event_end + 7 * 24 * 3600)
             ixs.append(Instruction(ESCROW, data, [
                 AccountMeta(p.pubkey(), True, True), AccountMeta(escrow, False, True),
                 AccountMeta(mint, False, False), AccountMeta(vault.pubkey(), False, True),
@@ -329,7 +380,7 @@ class Demo:
             self.rpc.send([ix], a, [a], f"deposit {name}")
             deposits[name] = str(dep)
             self.save()
-        print(f"{len(deposits)} deposits of 15 TEST in the escrow; event ends at chain time {self.state['event_end']}")
+        print(f"{len(deposits)} deposits of {self.profile['deposit']} {self.sym} in the escrow; event ends at chain time {self.state['event_end']}")
 
     def market(self):
         p = self.payer
@@ -353,7 +404,7 @@ class Demo:
             self.save()
         print(f"market: {self.link(market)}")
         bets = self.state.setdefault("bets", {})
-        for name, side, amount in BETS:
+        for name, side, amount in self.bets():
             if name in bets:
                 continue
             b = self.kp(name)
@@ -365,7 +416,7 @@ class Demo:
                 AccountMeta(Pubkey.from_string(self.state["wallets"][name]["ta"]), False, True),
                 AccountMeta(vault_pda(market), False, True), AccountMeta(RENT, False, False),
                 AccountMeta(TOKEN, False, False), AccountMeta(SYSTEM, False, False)])
-            self.rpc.send([ix], b, [b], f"bet {name}: {'Yes' if side else 'No'} {amount / UNIT:g} TEST")
+            self.rpc.send([ix], b, [b], f"bet {name}: {'Yes' if side else 'No'} {amount / UNIT:g} {self.sym}")
             bets[name] = {"side": side, "amount": amount}
             self.save()
         self.status()
@@ -412,7 +463,7 @@ class Demo:
     def claim(self):
         market = Pubkey.from_string(self.need("market", "market"))
         mint = Pubkey.from_string(self.state["mint"])
-        for name, _, _ in BETS:
+        for name, _, _ in self.bets():
             b = self.kp(name)
             ta = self.state["wallets"][name]["ta"]
             before = self.token_balance(ta)
@@ -424,7 +475,7 @@ class Demo:
             try:
                 self.rpc.send([ix], b, [b], f"claim {name}")
                 got = self.token_balance(ta) - before
-                print(f"    {name} received {got / UNIT:g} TEST")
+                print(f"    {name} received {got / UNIT:g} {self.sym}")
             except TxError as e:
                 code = e.custom_code()
                 if code == 121:
@@ -446,19 +497,30 @@ class Demo:
         p = self.payer
         funded = self.state.setdefault("funded", {})
         if str(who) in funded:
-            ta = Pubkey.from_string(funded[str(who)])
-            print(f"already funded: TEST account {ta}")
+            print(f"already funded in this run{': token account ' + funded[str(who)] if funded[str(who)] else ''}")
         else:
-            holder = Keypair()
-            ixs = self.new_token_account(who, mint, holder)
-            ixs.append(self.mint_to(mint, holder.pubkey(), self.args.tokens * UNIT))
-            ixs.append(transfer(TransferParams(from_pubkey=p.pubkey(), to_pubkey=who,
-                                               lamports=int(self.args.sol * 1e9))))
-            self.rpc.send(ixs, p, [p, holder], f"fund {who}: {self.args.tokens} TEST + {self.args.sol} SOL")
-            ta = holder.pubkey()
-            funded[str(who)] = str(ta)
+            tokens = self.args.tokens if self.args.tokens is not None else self.profile["fund"]
+            ixs = [transfer(TransferParams(from_pubkey=p.pubkey(), to_pubkey=who,
+                                           lamports=int(self.args.sol * 1e9)))]
+            signers = [p]
+            ta = None
+            if tokens:
+                holder = Keypair()
+                ixs += self.new_token_account(who, mint, holder)
+                ixs.append(self.give_tokens(mint, holder.pubkey(), tokens * UNIT))
+                signers.append(holder)
+                ta = holder.pubkey()
+            self.rpc.send(ixs, p, signers, f"fund {who}: {tokens} {self.sym} + {self.args.sol} SOL")
+            funded[str(who)] = str(ta) if ta else ""
             self.save()
-        print(f"  {who} holds {self.token_balance(str(ta)) / UNIT:g} TEST (mint {mint})")
+        if not funded[str(who)]:
+            print(f"  {who} got {self.args.sol} devnet SOL; devnet USDC: https://faucet.circle.com (Solana Devnet)")
+            print(f"  {self.link(who)}")
+            return
+        ta = Pubkey.from_string(funded[str(who)])
+        print(f"  {who} holds {self.token_balance(str(ta)) / UNIT:g} {self.sym} in this demo's account (mint {mint})")
+        if self.state.get("token") == "usdc":
+            print("  more devnet USDC for this wallet: https://faucet.circle.com (Solana Devnet)")
         print(f"  {self.link(who)}")
 
     # ---- attack: try to cheat, on chain, and show each attempt refused
@@ -530,7 +592,7 @@ class Demo:
             tried += 3
         if status in (1, 2):
             self.attempt("resolve a second time", [resolve_ix(deps)], p, 103)
-            winner = next(n for n, side, _ in BETS if side == (1 if status == 1 else 0))
+            winner = next(n for n, side, _ in self.bets() if side == (1 if status == 1 else 0))
             b = self.kp(winner)
             ta = Pubkey.from_string(self.state["wallets"][winner]["ta"])
             ix = Instruction(TURNOUT, bytes([4]), [
@@ -557,13 +619,13 @@ class Demo:
         print(f"  question: at least {threshold / 100:g}% of depositors check in")
         print(f"  status: {STATUS.get(status, status)}   close_ts {close_ts}   event_end {event_end}"
               f"   resolve by {deadline}   chain now {self.rpc.chain_time()}")
-        print(f"  pools: Yes {yes / UNIT:g} TEST, No {no / UNIT:g} TEST")
+        print(f"  pools: Yes {yes / UNIT:g}, No {no / UNIT:g} {self.sym}")
         if yes + no:
             print(f"  implied Yes probability (pool ratio): {100 * yes / (yes + no):.0f}%")
         if status in (1, 2) or count:
             print(f"  turnout counted: {checked} of {count}"
                   + (f" = {100 * checked / count:.0f}%" if count else ""))
-        print(f"  vault holds {self.token_balance(str(vault_pda(market))) / UNIT:g} TEST")
+        print(f"  vault holds {self.token_balance(str(vault_pda(market))) / UNIT:g} {self.sym}")
         print(f"  {self.link(market)}")
         if "payer_start_lamports" in self.state:
             spent = self.state["payer_start_lamports"] - self.rpc.lamports(self.payer.pubkey())
@@ -580,7 +642,10 @@ def main():
     ap.add_argument("--close-before", type=int, default=300,
                     help="market: betting closes this many seconds before event_end")
     ap.add_argument("--to", help="fund: the wallet's public address")
-    ap.add_argument("--tokens", type=int, default=100, help="fund: TEST tokens to mint")
+    ap.add_argument("--tokens", type=int, default=None,
+                    help="fund: tokens to give (default 100 TEST, or 0 devnet USDC: visitors use the Circle faucet)")
+    ap.add_argument("--token", choices=["test", "usdc"], default="test",
+                    help="setup: a fresh TEST mint, or Circle devnet USDC (needs USDC in the payer)")
     ap.add_argument("--sol", type=float, default=0.2, help="fund: devnet SOL to send")
     args = ap.parse_args()
     if "mainnet" in args.rpc:

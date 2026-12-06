@@ -11,7 +11,13 @@ import { Buffer } from "https://esm.sh/buffer@6.0.3";
 const TURNOUT = new PublicKey("6VXUr9y3LBxxUjRRALvqgvWM7WLLQLb8GMfNYbzNQzMX");
 const ESCROW_PROGRAM = new PublicKey("C6HDeZES9aPpNwe3UvS9ecmfcRhH1XeJb8PGJmLG3z3T");
 const TOKEN = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
-const UNIT = 1_000_000; // TEST has 6 decimals
+const UNIT = 1_000_000; // both TEST and devnet USDC have 6 decimals
+// Circle's devnet USDC: anyone can get it at faucet.circle.com (no value).
+const USDC_DEVNET = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
+// The token's name, from the market's mint: Circle devnet USDC, or the
+// TEST mint a demo run created.
+const sym = () => (market && market.mint.toBase58() === USDC_DEVNET ? "USDC" : "TEST");
+const isUsdc = () => sym() === "USDC";
 const MARKET_LEN = 255;
 const DEPOSIT_LEN = 96;
 const STATUS = { 0: "Open", 1: "ResolvedYes", 2: "ResolvedNo", 3: "Void" };
@@ -89,7 +95,7 @@ let chainFetchedAt = 0; // local seconds when chainNow was read
 let wallet = null;
 let account = null;
 let position = null; // this wallet's Position, if any
-let balance = 0;     // this wallet's TEST balance (base units)
+let balance = 0;     // this wallet's token balance (base units)
 let busy = false;    // a transaction is in flight
 
 // The chain clock, advanced by local time between RPC refreshes (15 s), so
@@ -104,7 +110,12 @@ const vaultPda = (m) => pda([Buffer.from("vault"), m.toBuffer()]);
 const positionPda = (m, who) => pda([Buffer.from("position"), m.toBuffer(), who.toBuffer()]);
 
 async function load() {
-  const raw = params.get("market");
+  // No ?market= in the link: open the featured market (featured.json, set
+  // when the page is published).
+  let raw = params.get("market");
+  if (!raw) {
+    raw = await fetch("featured.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).then((j) => j.market).catch(() => null);
+  }
   if (!raw) {
     $("question").textContent = "Add ?market=<market address> to the URL";
     return;
@@ -141,12 +152,13 @@ function dur(s) {
 function render() {
   const m = market;
   const status = STATUS[m.status] ?? String(m.status);
+  $("stake-label").textContent = `Stake (${sym()})`;
   $("question").textContent = `Will at least ${m.threshold / 100}% of depositors check in?`;
   const total = m.yes + m.no;
   const implied = total ? pct(m.yes, total) : null;
   $("forecast-pct").textContent = implied === null ? "no bets" : `${implied}% Yes`;
   $("forecast-bar").style.width = `${implied ?? 0}%`;
-  $("pools").textContent = `Pools: Yes ${fmt(m.yes)} TEST · No ${fmt(m.no)} TEST`;
+  $("pools").textContent = `Pools: Yes ${fmt(m.yes)} ${sym()} · No ${fmt(m.no)} ${sym()}`;
 
   // After settlement show the tally the program recorded; before, count live.
   const settled = m.status === 1 || m.status === 2;
@@ -274,7 +286,7 @@ function applyButtons(ph) {
   if (canClaimPhase && position) {
     claimable = position.claimed ? 0n : payoutOf(market, position);
     note = position.claimed ? "Already claimed."
-      : claimable > 0n ? `You can claim ${fmt(Number(claimable))} TEST.`
+      : claimable > 0n ? `You can claim ${fmt(Number(claimable))} ${sym()}.`
       : "Nothing to claim: your side lost.";
   } else if (canClaimPhase) {
     note = "This wallet did not bet on this market.";
@@ -330,8 +342,13 @@ function me() {
 }
 
 async function tokenAccount() {
-  const r = await connection.getTokenAccountsByOwner(me(), { mint: market.mint });
-  return r.value.length ? r.value[0].pubkey : null;
+  // A wallet can hold several accounts of the same mint (e.g. its own USDC
+  // account from the Circle faucet plus one the demo created): use the
+  // fullest one.
+  const r = await connection.getParsedTokenAccountsByOwner(me(), { mint: market.mint });
+  if (!r.value.length) return null;
+  const amt = (a) => BigInt(a.account.data.parsed.info.tokenAmount.amount);
+  return r.value.reduce((best, a) => (amt(a) > amt(best) ? a : best)).pubkey;
 }
 
 async function renderPosition() {
@@ -340,9 +357,18 @@ async function renderPosition() {
   const posKey = positionPda(marketKey, me());
   const pos = await connection.getAccountInfo(posKey);
   position = pos ? decodePosition(pos.data) : null;
-  let line = ta ? `Balance: ${fmt(balance)} TEST.` : "This wallet has no TEST for this market yet.";
-  if (!ta) line += " Each demo run has its own TEST token; run new_demo.sh (or demo.py fund) with this wallet's address.";
-  $("position").textContent = line;
+  const sol = (await connection.getBalance(me())) / 1e9;
+  let html = ta ? `Balance: ${fmt(balance)} ${sym()} · ${sol.toFixed(3)} SOL.` : `This wallet has no ${sym()} yet.`;
+  if (!ta && isUsdc()) {
+    html += ` Get free devnet USDC at <a href="https://faucet.circle.com" target="_blank" rel="noopener">faucet.circle.com</a>`
+      + " (choose <strong>Solana Devnet</strong>, paste your address), then reload.";
+  } else if (!ta) {
+    html += " Each demo run has its own TEST token; run new_demo.sh (or demo.py fund) with this wallet's address.";
+  }
+  if (sol < 0.01) {
+    html += ` You also need a little devnet SOL for fees: <a href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a>.`;
+  }
+  $("position").innerHTML = html;
   renderStakeSummary();
   await renderHistory(posKey);
   renderPhase();
@@ -359,9 +385,9 @@ function renderStakeSummary() {
   const ifYes = payoutOf({ ...market, status: 1 }, position);
   const ifNo = payoutOf({ ...market, status: 2 }, position);
   const open = market.status === 0;
-  box.innerHTML = `Your stake: <strong>Yes ${fmt(position.yes)}</strong> · <strong>No ${fmt(position.no)}</strong> TEST`
+  box.innerHTML = `Your stake: <strong>Yes ${fmt(position.yes)}</strong> · <strong>No ${fmt(position.no)}</strong> ${sym()}`
     + `<br>${open ? "At the current pools, you would receive" : "Payout"}: `
-    + `<strong>${fmt(Number(ifYes))} TEST if Yes wins</strong>, <strong>${fmt(Number(ifNo))} TEST if No wins</strong>`
+    + `<strong>${fmt(Number(ifYes))} ${sym()} if Yes wins</strong>, <strong>${fmt(Number(ifNo))} ${sym()} if No wins</strong>`
     + (open ? " (changes as others bet)" : "")
     + (position.claimed ? ". Claimed." : ".");
 }
@@ -380,7 +406,7 @@ function describe(tx) {
     const data = bs58.decode(ix.data);
     if (data[0] === 1) {
       const amount = Number(new DataView(data.buffer, data.byteOffset).getBigUint64(2, true));
-      return `Bet ${data[1] ? "Yes" : "No"} ${fmt(amount)} TEST`;
+      return `Bet ${data[1] ? "Yes" : "No"} ${fmt(amount)} ${sym()}`;
     }
     if (data[0] === 4) return "Claim";
   }
@@ -474,14 +500,14 @@ async function send(ixs, label) {
 }
 
 async function bet(side) {
-  // Whole TEST only: the stake box steps by 1, so the arrows never produce
+  // Whole tokens only: the stake box steps by 1, so the arrows never produce
   // values like 4.000001.
   const whole = Number($("amount").value);
-  if (!Number.isInteger(whole) || whole < 1) throw new Error("enter a whole number of TEST, 1 or more");
+  if (!Number.isInteger(whole) || whole < 1) throw new Error(`enter a whole number of ${sym()}, 1 or more`);
   const amount = whole * UNIT;
   const ta = await tokenAccount();
-  if (!ta) throw new Error("this wallet has no TEST for this market (see the note above)");
-  if (amount > balance) throw new Error(`not enough TEST: you have ${fmt(balance)}, the stake is ${fmt(amount)}`);
+  if (!ta) throw new Error(`this wallet has no ${sym()} yet (see the note above)`);
+  if (amount > balance) throw new Error(`not enough ${sym()}: you have ${fmt(balance)}, the stake is ${fmt(amount)}`);
   const data = new Uint8Array(10);
   data[0] = 1;
   data[1] = side;
@@ -499,7 +525,7 @@ async function bet(side) {
     { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
   ];
   return send([new TransactionInstruction({ programId: TURNOUT, keys, data: Buffer.from(data) })],
-    `Bet ${side ? "Yes" : "No"} ${fmt(amount)} TEST`);
+    `Bet ${side ? "Yes" : "No"} ${fmt(amount)} ${sym()}`);
 }
 
 async function resolve() {
@@ -515,7 +541,7 @@ async function resolve() {
 
 async function claim() {
   const ta = await tokenAccount();
-  if (!ta) throw new Error("this wallet has no TEST token account");
+  if (!ta) throw new Error(`this wallet has no ${sym()} token account`);
   const keys = [
     { pubkey: me(), isSigner: true, isWritable: true },
     { pubkey: marketKey, isSigner: false, isWritable: false },

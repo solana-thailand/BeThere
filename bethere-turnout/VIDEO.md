@@ -73,7 +73,9 @@ refused)
 > To be clear: the organizer is still the one who marks people checked in.
 > What the chain adds is that every attendee can see their own flag and
 > anyone can recompute the count. Everything here is devnet with test
-> tokens; no real attendee money has gone through the escrow. Built this
+> tokens; no real attendee money has gone through the escrow. As a
+> product, the bets would be free points with sponsor prizes, and the
+> forecast is what organizers pay for. Built this
 > week: the market program, the resolver and this page. Next, events on
 > other platforms, whose check-ins are not on chain, would need a signed
 > report from the organizer, backed by a bond and open to disputes, and only

@@ -29,6 +29,24 @@ organizer *how many* will come. A market on "will at least 80% of depositors che
 organizer a live forecast before the day, and gives the community a stake
 in the turnout.
 
+## Business model (proposed, not built)
+
+Real-money betting is illegal in Thailand, where our community is, and this
+hackathon runs on devnet. So the product we would ship does not take money
+for bets:
+
+1. **Free points and sponsor prizes.** Everyone who joins an event gets free
+   points to forecast with, like the TEST/USDC on devnet here. A sponsor
+   rewards the most accurate forecasters. Nobody risks money, so the
+   community can play legally, and the sponsor gets an engaged audience.
+2. **A turnout forecast for organizers.** The market exists to produce a
+   number the organizer needs: how many of the people who paid will come.
+   That drives food, seats and the venue's guest list. BeThere can charge
+   organizers for the forecast, or include it in its paid tier.
+
+A fee on winnings is only possible where real-money markets are legal and
+licensed; it is not part of the plan for Thailand.
+
 ## How it works
 
 1. The organizer runs a BeThere escrow event: each attendee deposits into
