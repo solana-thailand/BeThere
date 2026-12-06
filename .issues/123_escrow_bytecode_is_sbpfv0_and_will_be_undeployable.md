@@ -1,6 +1,6 @@
 # 123 — The escrow program is SBPFv0, so after SIMD-0500 it can no longer be deployed or upgraded
 
-**Status:** open, and **further off than this issue first said** — see
+**Status:** open. **2026-12-06: devnet now refuses new v0 deploys while the gate still says "closed"; see `.issues/197`. The text below predates that.** Previously: open, and **further off than this issue first said** — see
 "What the clusters actually say" below. The door SIMD-0500 will close is one the
 network has not opened yet: SBPFv3 deployment is disabled on mainnet, devnet
 **and** testnet, so a v3 build today is an artifact no cluster would accept.

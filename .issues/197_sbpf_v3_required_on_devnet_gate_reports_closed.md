@@ -1,0 +1,84 @@
+# 197 — Devnet now refuses new SBPF v0 deploys, while the SBPF gate still says "closed"
+
+**Status:** open. Nothing that is running is broken; the deployed escrow
+(SBPF v0) still executes on devnet. What is blocked is any **new deploy or
+upgrade** of the escrow on devnet, and the gate meant to warn us
+(`scripts/check_sbpf_v3_gate.sh`, `.issues/123`) does not see it.
+**Found:** 2026-12-06, deploying the hackathon turnout program
+(`.plans/052`, branch `feature/turnout-market`).
+**Severity:** medium. No money at risk; the next escrow fix cannot ship to
+devnet until the escrow builds as v3.
+
+## What happened (2026-12-06, read from the clusters)
+
+- `solana cluster-version` reports **4.5.0-rc.1** for devnet, testnet and
+  mainnet-beta RPC nodes. The local toolchain was Agave 3.1.10.
+- The same program, deployed to devnet with `solana program deploy`:
+
+  | Build | Result |
+  |---|---|
+  | SBPF v0 (Quasar default, platform-tools v1.52) | refused on chain: "Detected sbpf_version required by the executable which are not enabled" |
+  | SBPF v1 (`--arch v1`) | refused on chain, same message |
+  | SBPF v2 (`--arch v2`) | refused by the CLI verifier before upload ("unknown eBPF opcode 0x18", `lddw`) |
+  | SBPF v3 (Agave 4.4.2, platform-tools v1.57, `--arch v3`) | **deployed** (`6VXUr9y3…`, slot 530118899) |
+
+- At the same time `bash scripts/check_sbpf_v3_gate.sh` printed
+  "closed (SBPFv3 deployment still disabled)" for all three clusters and
+  exited 0. It greps `solana feature status` for the key
+  `BUwGLeF3Lxyfv1J1wY8biFHBB2hrk2QhbNftQf3VV3cC`, and the 3.1.10 CLI only
+  lists feature keys it knows. A newer runtime gating deploys on keys the
+  old CLI does not know reads as "still closed": the false-calm shape the
+  script's own header warns about.
+- Only the devnet refusal was observed. Mainnet was not tried (we do not
+  deploy there); its RPC node reports the same version.
+
+## Impact on BeThere
+
+1. **The escrow cannot be upgraded on devnet** until it is rebuilt as v3.
+   Its pinned Quasar (`3d6fb0d`) does not link for v3 (`undefined symbol:
+   abort` from the panic handler). Quasar `b0de7db` does; the turnout
+   program uses it.
+2. **The escrow source does not build on Agave 4.4.2** (the machine's
+   active release since 2026-12-06). CI is unaffected: `escrow-tests` pins
+   3.1.10. Locally: `agave-install init 3.1.10` to build the escrow.
+3. Moving the escrow to Quasar `b0de7db` is not a version bump only. What
+   the turnout move needed: `cpi::Seed` import path; remaining accounts
+   arrive as `RemainingAccount` (read through
+   `as_account_view_unchecked()`); `zeropod` pinned to Quasar's lock (a
+   newer one pulls a second `wincode`); and **Quasar now resolves a repeated
+   remaining account instead of rejecting it** (the old rev returned
+   `RemainingAccountDuplicate`, 3016). The escrow reads remaining accounts in
+   `close_event.rs` and `introspection.rs`; any duplicate protection they
+   got from the framework must be re-checked before the move.
+4. A v3 build cannot be loaded by quasar-svm `cf3c06a` (the escrow's test
+   harness); `b5a9363` can, but it cannot share a dependency graph with
+   Quasar `b0de7db` (solana-address `>= 2.6` vs `< 2.6`). The turnout
+   program solved this with a separate test crate (`bethere-turnout/svm-tests/`)
+   that loads the built `.so`.
+
+## Next steps
+
+1. **Fix the gate** so it cannot report "closed" blind: print
+   `solana cluster-version` next to the CLI version and exit 1 ("could not
+   tell") when the cluster's major version is newer than the CLI's. The
+   real answer is a deploy probe; record the procedure here (a tiny v0
+   program to a throwaway keypair on devnet, then
+   `solana program close --buffers` to get the SOL back).
+2. **Plan the escrow v3 rebuild** under `.issues/123`, using the turnout
+   branch as the worked example (toolchain, Quasar API changes, separate SVM
+   test crate, reproducible build: the turnout v3 build was byte-identical
+   on rebuild, sha256 `10350d018edbd7f4…`). Audit the duplicate-account
+   change in point 3 first.
+3. Update `.issues/123`'s Status to point here.
+
+## How to reproduce
+
+```sh
+solana cluster-version -u devnet                 # 4.5.0-rc.1 on 2026-12-06
+bash scripts/check_sbpf_v3_gate.sh               # still says "closed"
+# with Agave 3.1.10 active, any fresh keypair as payer (needs ~0.6 devnet SOL):
+cd bethere-escrow && quasar build
+solana program deploy <target>/deploy/bethere_escrow.so -u devnet \
+  --program-id <new throwaway keypair>           # refused: sbpf_version not enabled
+solana program close --buffers -u devnet         # reclaim the buffer
+```
