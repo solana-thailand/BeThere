@@ -80,6 +80,14 @@ The organizer is still the source of truth: they set `checked_in`. See
 
 Every commit on the branch is dated 6–8 Dec 2026.
 
+## Try it
+
+**https://bethere-turnout.pages.dev** (devnet). Set Phantom or Solflare to
+Devnet, get free SOL at faucet.solana.com and free devnet USDC at
+faucet.circle.com, then RSVP and bet. The featured market is a real
+community event: RSVP with 1 devnet USDC, show up by posting gm in a time
+window, and the organizer checks people in.
+
 ## Evidence on devnet
 
 **Honest run:** 6 deposits, 5 check-ins, market "≥ 80% show up", bets of Yes
@@ -230,16 +238,18 @@ devnet and lets a Wallet Standard wallet (Phantom, Solflare) bet, resolve
 and claim. It runs locally only; nothing is hosted.
 
 ```sh
-cd bethere-turnout/web && python3 -m http.server 8766 --bind 127.0.0.1
-# open http://127.0.0.1:8766/?market=<market address>
+# public: https://bethere-turnout.pages.dev (featured market) or ?market=<address>
+# local:  cd bethere-turnout/web && python3 -m http.server 8766 --bind 127.0.0.1
 # optional: &rpc=<url> (default https://api.devnet.solana.com; mainnet URLs are refused)
 ```
 
 It shows the forecast (Yes pool / both pools) next to the turnout: live from
 the escrow's deposit accounts (`getProgramAccounts`, size 96, event at offset
 34) while the market is open, and the tally the program recorded once it is
-settled. Bet, Resolve (every deposit account, ascending by attendee) and
-Claim build the same instructions as `scripts/demo.py`; program errors show
+settled. Bet, RSVP (escrow deposit), Settle & claim (resolve with every
+deposit account, ascending by attendee, plus claim, in one transaction),
+Resolve and Take my deposit back (escrow refund + close_deposit) build the
+same instructions as `scripts/demo.py`; program errors show
 by name. The wallet needs a TEST token account: the demo payer mints TEST in
 `setup`, so for your own wallet mint some to it first. The past-event panel
 is off-chain context from BeThere records (25 of 45 = 56%; 90 of 94 = 96%,

@@ -14,8 +14,8 @@ O=~/.config/bethere-turnout/demo-video/          # a new folder for each take
 $PY $D setup  --out $O --minutes 12
 $PY $D market --out $O                            # prints the market address
 $PY $D fund   --out $O --to <your wallet's public address>   # this run's TEST + 0.2 SOL
-cd bethere-turnout/web && python3 -m http.server 8766 --bind 127.0.0.1
-# open http://127.0.0.1:8766/?market=<market address>
+# open https://bethere-turnout.pages.dev/?market=<market address>
+# (the public page; a local copy also works: cd bethere-turnout/web && python3 -m http.server 8766)
 ```
 
 - Phantom or Solflare is set to **devnet**. Each `setup` makes its own TEST
@@ -59,14 +59,22 @@ Explorer)
 > refused. A fake account: refused, because the escrow does not own it. Bet
 > after close: refused. All of it on chain, here.
 
-**2:05–2:30 · Resolve and claim** (press Resolve, then Claim; optionally
-run `demo.py attack` once more to show resolve-twice and claim-twice
-refused)
+**2:05–2:30 · Settle and claim** (press **Settle & claim**: one transaction
+resolves the market and pays you; then, on the real event, **Take my deposit
+back**; optionally run `demo.py attack` once more to show resolve-twice and
+claim-twice refused)
 
 > After the event, anyone can settle the market. Resolve passes every
 > deposit account of this event. The program checks that each one really
 > belongs to the escrow and to this event, and that nobody is missing, then
 > counts. Five of six is 83%, so Yes wins, and winners split the No pool.
+
+**Optional, 10 s · The real event** (open https://bethere-turnout.pages.dev,
+the featured "gm window" market)
+
+> And this one is live: our community RSVPs with devnet USDC, shows up by
+> posting gm in a time window, and the same program settles it. [Say the
+> real numbers from Tuesday: N wallets, N RSVPs, N showed up.]
 
 **2:30–2:55 · Honest limits, and what's next**
 
@@ -87,7 +95,7 @@ refused)
 |---|---|
 | 0–6 | problem, idea, a live bet |
 | before 12 | `checkin` (the escrow refuses check-in after the event ends) |
-| after 12 | `attack` (hide the no-show, double deposit, fake deposit, late bet), then Resolve and Claim |
+| after 12 | `attack` (hide the no-show, double deposit, fake deposit, late bet), then Settle & claim |
 
 Betting closes at minute 7. Bet before then, or the bet itself is refused
 with `BettingClosed`, which is also worth showing.
