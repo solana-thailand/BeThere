@@ -241,6 +241,7 @@
     "slip_magic_bytes tests/slip_magic_bytes.rs": 6,
     "slip_ocr tests/slip_ocr.rs": 13,
     "slip_proposal tests/slip_proposal.rs": 9,
+    "slip_reject_reason tests/slip_reject_reason.rs": 4,
     "slug_cache_guard tests/slug_cache_guard.rs": 2,
     "solana_rpc tests/solana_rpc.rs": 5,
     "sponsors tests/sponsors.rs": 8,
@@ -261,6 +262,7 @@
     "vendored_mwa_integrity tests/vendored_mwa_integrity.rs": 2,
     "venue_legal_name_guard tests/venue_legal_name_guard.rs": 5,
     "virtual_checkin_gate tests/virtual_checkin_gate.rs": 5,
-    "virtual_checkin_guard tests/virtual_checkin_guard.rs": 5
+    "virtual_checkin_guard tests/virtual_checkin_guard.rs": 5,
+    "notifications_gmail tests/notifications_gmail.rs": 6
   }
 }

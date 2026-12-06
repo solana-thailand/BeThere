@@ -940,6 +940,7 @@ async fn record_staff_comp(
         deposit_order: 0,
         refundable: false,
         rejected: false,
+        reject_reason: None,
     };
     match crate::event_store::save_deposit_status_with_fallback(
         state.events_kv.as_ref(),

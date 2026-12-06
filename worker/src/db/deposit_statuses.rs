@@ -9,7 +9,7 @@ use worker::d1::D1Type;
 
 use super::d1_int::uint_bind;
 
-use event_checkin_domain::models::deposit::{DepositMethod, DepositStatus};
+use event_checkin_domain::models::deposit::{DepositMethod, DepositStatus, SlipRejectReason};
 
 // ---------------------------------------------------------------------------
 // Read
@@ -301,6 +301,37 @@ pub async fn save_deposit_status(db: &D1Database, status: &DepositStatus) -> Res
     }
 }
 
+/// Record why a slip was rejected, or clear it (`None`) on approval.
+///
+/// Its own statement on purpose: the shared insert/update above stay as they
+/// were, so every other writer of `deposit_statuses` is untouched by
+/// migration 0070. Only the verify handler calls this.
+pub async fn set_reject_reason(
+    db: &D1Database,
+    event_id: &str,
+    attendee_id: &str,
+    reason: Option<SlipRejectReason>,
+) -> Result<(), String> {
+    let stmt = db.prepare(
+        "UPDATE deposit_statuses SET reject_reason = ?1 WHERE event_id = ?2 AND attendee_id = ?3",
+    );
+    let reason_bind = match reason {
+        Some(r) => D1Type::Text(r.as_str()),
+        None => D1Type::Null,
+    };
+    stmt.bind_refs(&[
+        reason_bind,
+        D1Type::Text(event_id),
+        D1Type::Text(attendee_id),
+    ])
+    .map_err(|e| format!("D1 set_reject_reason bind: {e:?}"))?
+    .run()
+    .await
+    .map_err(|e| format!("D1 set_reject_reason run: {e:?}"))?;
+
+    Ok(())
+}
+
 /// Delete a single deposit status by event + attendee (attendee deletion).
 pub async fn delete_deposit_status(
     db: &D1Database,
@@ -360,5 +391,8 @@ fn row_to_deposit_status(row: serde_json::Value) -> Result<DepositStatus, String
             .unwrap_or(0) as u32,
         refundable: row.get("refundable").and_then(|v| v.as_i64()).unwrap_or(1) != 0,
         rejected: get_bool("rejected"),
+        reject_reason: get_opt_str("reject_reason")
+            .as_deref()
+            .map(SlipRejectReason::parse),
     })
 }

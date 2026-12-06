@@ -65,6 +65,11 @@ pub async fn verify_thb_slip_handler(
     }
 
     let now = Utc::now().to_rfc3339();
+    // Approval clears any earlier reason; a rejection keeps the one picked.
+    let reject_reason = match body.approved {
+        true => None,
+        false => body.reject_reason,
+    };
 
     if body.approved {
         thb_deposit.verified = true;
@@ -88,9 +93,24 @@ pub async fn verify_thb_slip_handler(
     {
         status.verified = body.approved;
         status.rejected = !body.approved;
+        status.reject_reason = reject_reason;
         event_store::save_deposit_status(kv, &status, d1)
             .await
             .map_err(AppError::Internal)?;
+        // The shared D1 upsert does not carry the reason (migration 0070);
+        // write it separately. Non-fatal: the rejection itself is saved, and
+        // without a reason the attendee still sees the generic notice.
+        if let Some(db) = d1
+            && let Err(e) = crate::db::deposit_statuses::set_reject_reason(
+                db,
+                &event.id,
+                &body.attendee_id,
+                reject_reason,
+            )
+            .await
+        {
+            tracing::warn!(error = %e, "D1 set_reject_reason failed (non-fatal)");
+        }
     }
 
     tracing::info!(
@@ -199,14 +219,11 @@ pub async fn verify_thb_slip_handler(
             &claims.email,
             action,
             &body.attendee_id,
-            &format!(
-                "THB slip {}",
-                if body.approved {
-                    "verified"
-                } else {
-                    "rejected"
-                }
-            ),
+            &match (body.approved, reject_reason) {
+                (true, _) => "THB slip verified".to_string(),
+                (false, Some(r)) => format!("THB slip rejected ({})", r.as_str()),
+                (false, None) => "THB slip rejected".to_string(),
+            },
         ),
         state.d1.as_deref(),
     )

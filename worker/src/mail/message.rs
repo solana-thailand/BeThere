@@ -14,7 +14,9 @@ pub struct Mail<'a> {
     pub subject: &'a str,
     pub text: &'a str,
     /// The one-click unsubscribe endpoint (POST), for `List-Unsubscribe`.
-    pub unsubscribe_url: &'a str,
+    /// `None` for service mail about the person's own registration (the
+    /// event notifications), which is not a list they can leave.
+    pub unsubscribe_url: Option<&'a str>,
 }
 
 /// An RFC 2047 encoded word: ASCII text as is, anything else as UTF-8 base64.
@@ -36,28 +38,31 @@ fn single_line(value: &str) -> Option<&str> {
 pub fn rfc5322(mail: &Mail<'_>) -> Option<String> {
     let from = single_line(mail.from_email)?;
     let to = single_line(mail.to)?;
-    let unsub = single_line(mail.unsubscribe_url)?;
+    let unsub = match mail.unsubscribe_url {
+        Some(url) => Some(single_line(url)?),
+        None => None,
+    };
     let body = STANDARD.encode(mail.text.replace("\r\n", "\n").replace('\n', "\r\n"));
     let wrapped: Vec<&str> = body
         .as_bytes()
         .chunks(76)
         .map(|c| std::str::from_utf8(c).unwrap_or_default())
         .collect();
-    Some(
-        [
-            format!("From: {} <{from}>", header_word(mail.from_name)),
-            format!("To: <{to}>"),
-            format!("Subject: {}", header_word(mail.subject)),
-            "MIME-Version: 1.0".to_string(),
-            "Content-Type: text/plain; charset=UTF-8".to_string(),
-            "Content-Transfer-Encoding: base64".to_string(),
-            format!("List-Unsubscribe: <{unsub}>"),
-            "List-Unsubscribe-Post: List-Unsubscribe=One-Click".to_string(),
-            String::new(),
-            wrapped.join("\r\n"),
-        ]
-        .join("\r\n"),
-    )
+    let mut lines = vec![
+        format!("From: {} <{from}>", header_word(mail.from_name)),
+        format!("To: <{to}>"),
+        format!("Subject: {}", header_word(mail.subject)),
+        "MIME-Version: 1.0".to_string(),
+        "Content-Type: text/plain; charset=UTF-8".to_string(),
+        "Content-Transfer-Encoding: base64".to_string(),
+    ];
+    if let Some(unsub) = unsub {
+        lines.push(format!("List-Unsubscribe: <{unsub}>"));
+        lines.push("List-Unsubscribe-Post: List-Unsubscribe=One-Click".to_string());
+    }
+    lines.push(String::new());
+    lines.push(wrapped.join("\r\n"));
+    Some(lines.join("\r\n"))
 }
 
 /// The `raw` field of `users.messages.send`: the message, base64url.

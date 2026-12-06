@@ -236,6 +236,19 @@
     color: var(--text-secondary);
     line-height: 1.5;
 }
+/* Why the organizer rejected the slip: the line the attendee acts on. The
+   box is a flex row (icon + text elsewhere), so the reason wraps to its own
+   line under the notice instead of squeezing in beside it. */
+.dep2-deadline:has(.dep2-reject-reason) {
+    flex-wrap: wrap;
+}
+.dep2-reject-reason {
+    flex-basis: 100%;
+    text-align: left;
+    margin-top: 0.4rem;
+    color: var(--text-primary);
+    font-weight: 600;
+}
 .dep2-countdown-timer {
     font-family: var(
         --font-mono,

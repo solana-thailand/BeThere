@@ -393,8 +393,8 @@ pub fn thb_rejected_view(
     set_state: WriteSignal<DepositPageState>,
     set_payment_choice: WriteSignal<Option<PaymentChoice>>,
 ) -> AnyView {
-    let _amount_thb = data.deposit_amount_thb;
     let data_clone = data.clone();
+    let reason = data.status.as_ref().and_then(|s| s.shown_reject_reason());
 
     view! {
         <div class="dep2-card">
@@ -402,6 +402,9 @@ pub fn thb_rejected_view(
                 <p class="dep2-deadline-text">
                     {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.thb.rejected))}
                 </p>
+                {reason.map(|r| view! {
+                    <p class="dep2-deadline-text dep2-reject-reason">{reject_reason_text(r)}</p>
+                })}
             </div>
 
             <button
@@ -416,6 +419,21 @@ pub fn thb_rejected_view(
         </div>
     }
     .into_any()
+}
+
+/// The attendee's sentence for why their slip was rejected.
+fn reject_reason_text(reason: crate::api::SlipRejectReason) -> Signal<&'static str> {
+    use crate::api::SlipRejectReason as R;
+    let text: fn(crate::i18n::Locale) -> &'static str = match reason {
+        R::WrongAmount => |l| crate::i18n::td_string!(l, deposit.thb.reason_wrong_amount),
+        R::WrongAccount => |l| crate::i18n::td_string!(l, deposit.thb.reason_wrong_account),
+        R::Unreadable => |l| crate::i18n::td_string!(l, deposit.thb.reason_unreadable),
+        R::NotASlip => |l| crate::i18n::td_string!(l, deposit.thb.reason_not_a_slip),
+        R::PaymentNotFound => |l| crate::i18n::td_string!(l, deposit.thb.reason_payment_not_found),
+        R::Duplicate => |l| crate::i18n::td_string!(l, deposit.thb.reason_duplicate),
+        R::Other => |l| crate::i18n::td_string!(l, deposit.thb.reason_other),
+    };
+    crate::locale::tr(text)
 }
 
 // ---------------------------------------------------------------------------

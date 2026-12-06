@@ -28,6 +28,12 @@ struct TokenResponse {
     access_token: String,
 }
 
+#[derive(Deserialize)]
+struct SentResponse {
+    #[serde(default)]
+    id: String,
+}
+
 impl Gmail {
     /// `None` when the secrets are not set (the announcer then sends nothing
     /// and says so in the log).
@@ -70,8 +76,9 @@ impl Gmail {
         }))
     }
 
-    /// Send one message (`raw` from [`super::message::gmail_raw`]).
-    pub async fn send(&self, raw: &str) -> Result<(), SendError> {
+    /// Send one message (`raw` from [`super::message::gmail_raw`]). `Ok`
+    /// carries Gmail's message id, or `"sent"` when the reply had none.
+    pub async fn send(&self, raw: &str) -> Result<String, SendError> {
         let headers = Headers::new();
         let auth = format!("Bearer {}", self.access_token);
         headers
@@ -85,12 +92,19 @@ impl Gmail {
             .with_body(Some(body.into()));
         let request = Request::new_with_init(SEND_URL, &init)
             .map_err(|e| SendError::Ambiguous(format!("request: {e}")))?;
-        let response = Fetch::Request(request)
+        let mut response = Fetch::Request(request)
             .send()
             .await
             .map_err(|e| SendError::Ambiguous(format!("fetch: {e}")))?;
         match response.status_code() {
-            200..=299 => Ok(()),
+            // The mail went; an unreadable reply must not turn that into a failure.
+            200..=299 => Ok(response
+                .json::<SentResponse>()
+                .await
+                .ok()
+                .map(|r| r.id)
+                .filter(|id| !id.is_empty())
+                .unwrap_or_else(|| "sent".to_string())),
             // A 5xx may still have queued it; only a 4xx is a clear refusal.
             code @ 400..=499 => Err(SendError::Refused(code)),
             code => Err(SendError::Ambiguous(format!("status {code}"))),

@@ -20,6 +20,16 @@ pub(super) fn failure_state(code: &str, attempts: i32) -> &'static str {
         _ => "uncertain",
     }
 }
+/// One mail with the event details per person (owner, 2026-12-06): where an
+/// in-person seat waits on a deposit, the details go out once the deposit is
+/// confirmed (`deposit_confirmed`), so a registration mail would only repeat
+/// them, and would tell someone who already uploaded a slip to "complete your
+/// deposit". Online seats and events without a deposit keep the registration
+/// mail, because no confirmation follows it.
+pub(super) fn registration_mail_is_redundant(deposit_enabled: bool, online: bool) -> bool {
+    deposit_enabled && !online
+}
+
 pub(super) fn retry_delay(attempts: i32) -> i32 {
     300 * 2_i32.pow(attempts.clamp(1, 5) as u32 - 1)
 }
@@ -27,6 +37,15 @@ pub(super) fn retry_delay(attempts: i32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn one_details_mail_per_person() {
+        // In person with a deposit: the confirmation carries the details.
+        assert!(registration_mail_is_redundant(true, false));
+        // Online, or no deposit: the registration mail is the only one.
+        assert!(!registration_mail_is_redundant(true, true));
+        assert!(!registration_mail_is_redundant(false, false));
+        assert!(!registration_mail_is_redundant(false, true));
+    }
     #[test]
     fn uncertain_delivery_is_never_replayed() {
         for code in [

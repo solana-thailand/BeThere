@@ -2,6 +2,8 @@
 
 // serde derives used via full path in attribute macros
 
+pub use event_checkin_domain::models::deposit::SlipRejectReason;
+
 use super::types::ApiError;
 use super::{api_get_json, api_get_json_if_signed_in, api_post_json};
 
@@ -28,6 +30,20 @@ pub struct DepositStatusInfo {
     /// Whether the deposit was explicitly rejected by admin (THB slips).
     #[serde(default)]
     pub rejected: bool,
+    /// Why the organizer rejected the slip; shown only while `rejected`.
+    #[serde(default)]
+    pub reject_reason: Option<SlipRejectReason>,
+}
+
+impl DepositStatusInfo {
+    /// The reason to show: a re-upload clears `rejected` but leaves the old
+    /// reason stored, so the flag decides.
+    pub fn shown_reject_reason(&self) -> Option<SlipRejectReason> {
+        match self.rejected {
+            true => self.reject_reason,
+            false => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, serde::Deserialize)]
@@ -124,6 +140,9 @@ pub struct VerifySlipRequest {
     pub event_id: String,
     pub attendee_id: String,
     pub approved: bool,
+    /// Why, when rejecting; shown to the attendee on their deposit page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reject_reason: Option<SlipRejectReason>,
 }
 
 /// Request body for `POST /api/deposit/thb/comp` (admin).

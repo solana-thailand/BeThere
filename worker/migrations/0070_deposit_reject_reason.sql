@@ -1,0 +1,12 @@
+-- Why an organizer rejected a THB slip, so the attendee can fix it instead of
+-- asking. Holds one `SlipRejectReason` wire value (wrong_amount, unreadable,
+-- ...); never free text, because the deposit status endpoint is public.
+--
+-- Nullable with no CHECK: older rows have no reason, and the reader maps any
+-- unknown value to `other`. Written only by POST /api/deposit/thb/verify
+-- through its own UPDATE (`db::deposit_statuses::set_reject_reason`), so the
+-- shared insert/update statements every other writer uses are unchanged.
+ALTER TABLE deposit_statuses ADD COLUMN reject_reason TEXT;
+--
+-- The reason-only UPDATE changes none of verified / rejected / deposited_at,
+-- so `notification_deposit_update` (0035) does not fire a second time.

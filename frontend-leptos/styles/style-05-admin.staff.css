@@ -875,3 +875,14 @@
         min-width: 44px;
     }
 }
+
+/* Slip card buttons: Approve, Reject, Admit and, while rejecting, the reason
+   dropdown and Cancel. On a phone they do not fit one line; without wrapping
+   Confirm Reject was pushed out of the card and could not be pressed. */
+.admin-slip-actions {
+    flex-wrap: wrap;
+}
+.admin-reject-reason-select {
+    flex-basis: 100%;
+    margin-left: 0;
+}
