@@ -107,12 +107,14 @@ let marketKey = null;
 let market = null;
 let deposits = [];
 let escrow = null; // the event's EventEscrow, decoded
+let depositReturned = false; // set after this wallet's refund confirms
 let chainNow = null;
 let chainFetchedAt = 0; // local seconds when chainNow was read
 let wallet = null;
 let account = null;
 let position = null; // this wallet's Position, if any
 let balance = 0;     // this wallet's token balance (base units)
+let sol = 0;         // this wallet's SOL
 let busy = false;    // a transaction is in flight
 
 // The chain clock, advanced by local time between RPC refreshes (15 s), so
@@ -126,30 +128,48 @@ const pda = (seeds) => PublicKey.findProgramAddressSync(seeds, TURNOUT)[0];
 const vaultPda = (m) => pda([Buffer.from("vault"), m.toBuffer()]);
 const positionPda = (m, who) => pda([Buffer.from("position"), m.toBuffer(), who.toBuffer()]);
 
+// One refresh = a few RPC calls, not a burst: the public devnet RPC answers
+// bursts with 429. Market, escrow, the chain clock (Clock sysvar) and this
+// wallet's position and SOL come back in one getMultipleAccountsInfo.
+const CLOCK = new PublicKey("SysvarC1ock11111111111111111111111111111111");
+let lastPositionKey = "";
+
 async function load() {
   // No ?market= in the link: open the featured market (featured.json, set
   // when the page is published).
-  let raw = params.get("market");
-  if (!raw) {
-    raw = await fetch("featured.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).then((j) => j.market).catch(() => null);
+  if (!marketKey) {
+    let raw = params.get("market");
+    if (!raw) {
+      raw = await fetch("featured.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).then((j) => j.market).catch(() => null);
+    }
+    if (!raw) {
+      $("question").textContent = "Add ?market=<market address> to the URL";
+      return;
+    }
+    marketKey = new PublicKey(raw);
   }
-  if (!raw) {
-    $("question").textContent = "Add ?market=<market address> to the URL";
-    return;
-  }
-  marketKey = new PublicKey(raw);
-  const [info, slot] = await Promise.all([connection.getAccountInfo(marketKey), connection.getSlot()]);
-  if (!info) throw new Error("market account not found on this cluster");
-  market = decodeMarket(info.data);
-  const list = await connection.getProgramAccounts(ESCROW_PROGRAM, {
-    filters: [{ dataSize: DEPOSIT_LEN }, { memcmp: { offset: 34, bytes: market.escrow.toBase58() } }],
-  });
+  const first = await connection.getMultipleAccountsInfo([marketKey, CLOCK]);
+  if (!first[0]) throw new Error("market account not found on this cluster");
+  market = decodeMarket(first[0].data);
+  // Clock sysvar: slot u64, epoch_start_timestamp i64, epoch u64,
+  // leader_schedule_epoch u64, unix_timestamp i64 @32.
+  chainNow = Number(new DataView(first[1].data.buffer, first[1].data.byteOffset).getBigInt64(32, true));
+  chainFetchedAt = Date.now() / 1000;
+  const keys = [market.escrow];
+  if (account) keys.push(positionPda(marketKey, me()), me());
+  const [list, more] = await Promise.all([
+    connection.getProgramAccounts(ESCROW_PROGRAM, {
+      filters: [{ dataSize: DEPOSIT_LEN }, { memcmp: { offset: 34, bytes: market.escrow.toBase58() } }],
+    }),
+    connection.getMultipleAccountsInfo(keys),
+  ]);
   deposits = list.map((a) => decodeDeposit(a.pubkey, a.account.data))
     .sort((a, b) => byteCompare(a.attendee, b.attendee));
-  const ei = await connection.getAccountInfo(market.escrow);
-  escrow = ei ? decodeEscrow(ei.data) : null;
-  chainNow = await connection.getBlockTime(slot);
-  chainFetchedAt = Date.now() / 1000;
+  escrow = more[0] ? decodeEscrow(more[0].data) : null;
+  if (account) {
+    position = more[1] ? decodePosition(more[1].data) : null;
+    sol = (more[2]?.lamports ?? 0) / 1e9;
+  }
   render();
   if (account) await renderPosition();
 }
@@ -258,6 +278,16 @@ function payoutOf(m, p) {
   return 0n;
 }
 
+// What resolve would decide right now, from the live deposit accounts:
+// checked_in * 10000 >= threshold * count (count 0 = void). Same rule as
+// src/math.rs outcome(); used only to decide what the page offers.
+function predictedStatus() {
+  const n = deposits.length;
+  if (!n) return 3;
+  const c = deposits.filter((d) => d.checkedIn).length;
+  return c * 10000 >= market.threshold * n ? 1 : 2;
+}
+
 function renderPhase() {
   if (!market) return;
   const now = nowChain();
@@ -295,7 +325,16 @@ function applyButtons(ph) {
   const betting = ph === "betting";
   for (const id of ["bet-yes", "bet-no", "amount"]) $(id).disabled = busy || !betting;
   show("bet-row", betting);
-  show("resolve", ph === "settle");
+  // Settle & claim: one transaction with resolve + claim, offered when this
+  // wallet would receive something (a losing claim would fail and undo the
+  // resolve too). Legacy transactions fit about 25 deposit accounts.
+  let settleClaim = false;
+  if (ph === "settle" && position && !position.claimed && deposits.length <= 25) {
+    settleClaim = payoutOf({ ...market, status: predictedStatus() }, position) > 0n;
+  }
+  show("settle-claim", settleClaim);
+  $("settle-claim").disabled = busy;
+  show("resolve", ph === "settle" && !settleClaim);
   $("resolve").disabled = busy;
   show("void", ph === "expired");
   $("void").disabled = busy;
@@ -341,12 +380,14 @@ function renderRsvp(ph) {
   let text = "";
   show("rsvp", false);
   show("refund", false);
-  if (d) {
+  if (depositReturned) {
+    text = `Deposit returned (${amt}). Thanks for coming.`;
+  } else if (d) {
     text = `You RSVP'd with a ${amt} deposit. Checked in: ${d.checkedIn ? "yes" : "not yet"}.`;
     if (d.refunded) text += " Deposit returned.";
     else if (settled) { show("refund", true); text += " The market is settled: take your deposit back."; }
     else if (ended) text += " You can take your deposit back once the market is settled.";
-  } else if (escrow.active && !ended) {
+  } else if (escrow.active && ph === "betting") {
     text = `Coming to this event? RSVP by depositing ${amt} into the BeThere escrow; you get it back after the event.`;
     show("rsvp", true);
   } else {
@@ -412,7 +453,10 @@ async function refund() {
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
     ],
   });
-  return send([refundIx, closeIx], "Take my deposit back");
+  const sig = await send([refundIx, closeIx], "Take my deposit back");
+  depositReturned = true;
+  renderPhase();
+  return sig;
 }
 
 // ---------------------------------------------------------------- wallet
@@ -451,7 +495,7 @@ async function connect(w) {
   $("wallet-addr").textContent = `${w.name}: ${account.address}`;
   $("wallet-list").hidden = true;
   $("wallet-actions").hidden = false;
-  await renderPosition();
+  await load();
 }
 
 function me() {
@@ -463,18 +507,15 @@ async function tokenAccount() {
   // account from the Circle faucet plus one the demo created): use the
   // fullest one.
   const r = await connection.getParsedTokenAccountsByOwner(me(), { mint: market.mint });
-  if (!r.value.length) return null;
+  if (!r.value.length) { balance = 0; return null; }
   const amt = (a) => BigInt(a.account.data.parsed.info.tokenAmount.amount);
-  return r.value.reduce((best, a) => (amt(a) > amt(best) ? a : best)).pubkey;
+  const best = r.value.reduce((x, a) => (amt(a) > amt(x) ? a : x));
+  balance = Number(amt(best));
+  return best.pubkey;
 }
 
 async function renderPosition() {
-  const ta = await tokenAccount();
-  balance = ta ? Number((await connection.getTokenAccountBalance(ta)).value.amount) : 0;
-  const posKey = positionPda(marketKey, me());
-  const pos = await connection.getAccountInfo(posKey);
-  position = pos ? decodePosition(pos.data) : null;
-  const sol = (await connection.getBalance(me())) / 1e9;
+  const ta = await tokenAccount(); // also sets `balance`
   let html = ta ? `Balance: ${fmt(balance)} ${sym()} · ${sol.toFixed(3)} SOL.` : `This wallet has no ${sym()} yet.`;
   if (!ta && isUsdc()) {
     html += ` Get free devnet USDC at <a href="https://faucet.circle.com" target="_blank" rel="noopener">faucet.circle.com</a>`
@@ -487,7 +528,12 @@ async function renderPosition() {
   }
   $("position").innerHTML = html;
   renderStakeSummary();
-  await renderHistory(posKey);
+  // Re-read the history only when the position changed (or on first load).
+  const key = position ? `${position.yes}/${position.no}/${position.claimed}` : "none";
+  if (key !== lastPositionKey) {
+    lastPositionKey = key;
+    await renderHistory(positionPda(marketKey, me()));
+  }
   renderPhase();
 }
 
@@ -606,7 +652,7 @@ async function send(ixs, label) {
     const code = res.value.err?.InstructionError?.[1]?.Custom;
     throw new Error(`${label} failed on chain: ${code !== undefined ? `custom program error: 0x${code.toString(16)}` : err} (${sig})`);
   }
-  log(`${label}: confirmed <a href="${explorer("tx", sig)}" target="_blank" rel="noopener">${sig}</a>`, true);
+  log(`${label}: confirmed <a href="${explorer("tx", sig)}" target="_blank" rel="noopener">${sig}</a> · refreshing…`, true);
   window.lastSignature = sig;
   if (/^(Bet|Claim)/.test(label)) {
     history.set(sig, { t: Math.floor(Date.now() / 1000), what: label });
@@ -618,6 +664,7 @@ async function send(ixs, label) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     try { await load(); break; } catch (e) { console.warn("refresh after send failed; retrying", e); }
   }
+  log(`${label}: confirmed <a href="${explorer("tx", sig)}" target="_blank" rel="noopener">${sig}</a>`, true);
   return sig;
 }
 
@@ -648,6 +695,34 @@ async function bet(side) {
   ];
   return send([new TransactionInstruction({ programId: TURNOUT, keys, data: Buffer.from(data) })],
     `Bet ${side ? "Yes" : "No"} ${fmt(amount)} ${sym()}`);
+}
+
+function resolveIx() {
+  const keys = [
+    { pubkey: marketKey, isSigner: false, isWritable: true },
+    { pubkey: market.escrow, isSigner: false, isWritable: false },
+    ...deposits.map((d) => ({ pubkey: d.pubkey, isSigner: false, isWritable: false })),
+  ];
+  return new TransactionInstruction({ programId: TURNOUT, keys, data: Buffer.from([2]) });
+}
+
+async function claimIx() {
+  const ta = await tokenAccount();
+  if (!ta) throw new Error(`this wallet has no ${sym()} token account`);
+  const keys = [
+    { pubkey: me(), isSigner: true, isWritable: true },
+    { pubkey: marketKey, isSigner: false, isWritable: false },
+    { pubkey: positionPda(marketKey, me()), isSigner: false, isWritable: true },
+    { pubkey: market.mint, isSigner: false, isWritable: false },
+    { pubkey: ta, isSigner: false, isWritable: true },
+    { pubkey: vaultPda(marketKey), isSigner: false, isWritable: true },
+    { pubkey: TOKEN, isSigner: false, isWritable: false },
+  ];
+  return new TransactionInstruction({ programId: TURNOUT, keys, data: Buffer.from([4]) });
+}
+
+async function settleAndClaim() {
+  return send([resolveIx(), await claimIx()], "Settle & claim");
 }
 
 async function resolve() {
@@ -701,6 +776,7 @@ $("bet-no").onclick = guard(() => bet(0));
 $("resolve").onclick = guard(resolve);
 $("claim").onclick = guard(claim);
 $("void").onclick = guard(voidMarket);
+$("settle-claim").onclick = guard(settleAndClaim);
 $("rsvp").onclick = guard(rsvp);
 $("refund").onclick = guard(refund);
 
@@ -709,5 +785,5 @@ load().catch((e) => {
   $("question").textContent = `Could not load the market: ${e.message}`;
   console.error(e);
 });
-setInterval(() => load().catch(() => {}), 15000);
+setInterval(() => load().catch((e) => console.warn("refresh failed; will retry", e)), 30000);
 setInterval(renderPhase, 1000);

@@ -141,6 +141,11 @@ when the count does not equal `total_deposited / deposit_amount`.
   `close_ts < event_end`; closing before the doors open is the creator's
   choice.
 - Rounding dust from pro-rata payouts stays in the market vault.
+- An RSVP here is a wallet, not a person. Someone betting No could RSVP with
+  extra wallets and never show up. The demo closes RSVPs (escrow
+  `deactivate_event`) when betting closes, so nobody can add wallets after
+  seeing the odds; before that, the organizer is the check. In BeThere
+  itself an RSVP is a verified person (Google sign-in, one seat each).
 
 ## Build and test
 

@@ -11,6 +11,7 @@ camera:
   event    a real escrow event for real RSVPs (no simulated attendees);
            --token usdc --end "YYYY-MM-DD HH:MM"; then `market --no-bets`
   rsvps    list who deposited and who is checked in
+  close-rsvps  stop new deposits (run it when betting closes)
   fund     give an outside wallet (--to <public address>) this run's TEST
            tokens and a little SOL, so it can bet from the demo page
   checkin  the organizer (payer) checks in 5 of the 6, before event_end;
@@ -36,6 +37,7 @@ import base64
 import json
 import os
 import pathlib
+import secrets
 import struct
 import sys
 import time
@@ -112,14 +114,16 @@ class Rpc:
             self.url, data=body,
             headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (bethere-turnout-demo)"},
         )
-        for attempt in range(5):
+        # The public devnet RPC answers bursts with 429; an organizer command
+        # at 16:00 must not fail on that, so retry for about a minute.
+        for attempt in range(9):
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     out = json.loads(r.read())
                 break
             except urllib.error.HTTPError as e:
-                if e.code == 429 and attempt < 4:
-                    time.sleep(2 ** attempt)
+                if e.code == 429 and attempt < 8:
+                    time.sleep(min(2 ** attempt, 15))
                     continue
                 raise
         if "error" in out:
@@ -171,6 +175,12 @@ class Rpc:
 
 
 # ---------------------------------------------------------------- keys and state
+
+def new_event_id():
+    # Random, not the clock: two runs started in the same second once asked
+    # the escrow for the same PDA (AccountAlreadyInitialized).
+    return secrets.randbits(53)
+
 
 def load_kp(path):
     return Keypair.from_bytes(bytes(json.loads(pathlib.Path(path).read_text())))
@@ -348,7 +358,7 @@ class Demo:
 
         if "escrow" not in self.state:
             now = self.rpc.chain_time()
-            event_id = int(time.time())
+            event_id = new_event_id()
             event_end = now + self.args.minutes * 60
             escrow = escrow_pda(p.pubkey(), event_id)
             vault = self.kp(f"escrow-vault-{event_id}")
@@ -405,7 +415,7 @@ class Demo:
                 event_end = now + self.args.minutes * 60
             if event_end <= now + 120:
                 sys.exit(f"event end must be in the future (chain now {now})")
-            event_id = int(time.time())
+            event_id = new_event_id()
             escrow = escrow_pda(p.pubkey(), event_id)
             vault = self.kp(f"escrow-vault-{event_id}")
             ixs = self.new_token_account(escrow, mint, vault)
@@ -423,6 +433,16 @@ class Demo:
         print(f"escrow event {self.state['event_id']}: {self.link(Pubkey.from_string(self.state['escrow']))}")
         print(f"  ends {time.strftime('%Y-%m-%d %H:%M', time.localtime(self.state['event_end']))} local time;"
               f" RSVP deposit {self.profile['deposit']} {self.sym}")
+
+    def close_rsvps(self):
+        """Stop new deposits (escrow deactivate_event). Do it when betting
+        closes: otherwise someone could add RSVP wallets that never show up
+        after seeing the odds. Check-ins and refunds still work."""
+        p = self.payer
+        escrow = Pubkey.from_string(self.need("escrow", "event"))
+        ix = Instruction(ESCROW, bytes([6]) + struct.pack("<Q", self.state["event_id"]), [
+            AccountMeta(p.pubkey(), True, True), AccountMeta(escrow, False, True)])
+        self.rpc.send([ix], p, [p], "deactivate_event (RSVPs closed)")
 
     def market(self):
         p = self.payer
@@ -712,8 +732,10 @@ class Demo:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("phase", choices=["setup", "event", "market", "fund", "checkin", "rsvps", "attack", "resolve", "claim", "status"])
-    ap.add_argument("--rpc", default="https://api.devnet.solana.com")
+    ap.add_argument("phase", choices=["setup", "event", "market", "fund", "checkin", "rsvps", "close-rsvps", "attack", "resolve", "claim", "status"])
+    # TURNOUT_RPC lets the organizer use a private devnet RPC (e.g. Helius) from
+    # their own machine; the key stays in their shell, never in the repo or page.
+    ap.add_argument("--rpc", default=os.environ.get("TURNOUT_RPC", "https://api.devnet.solana.com"))
     ap.add_argument("--payer", default="~/.config/bethere-turnout/payer.json")
     ap.add_argument("--out", default="~/.config/bethere-turnout/demo/")
     ap.add_argument("--minutes", type=int, default=12, help="setup: event ends this many minutes from now")
@@ -733,7 +755,7 @@ def main():
         sys.exit("refusing: devnet or localnet only")
     demo = Demo(args)
     try:
-        getattr(demo, args.phase)()
+        getattr(demo, args.phase.replace("-", "_"))()
     except TxError as e:
         code = e.custom_code()
         name = ERRORS.get(code, "") if code is not None else ""
