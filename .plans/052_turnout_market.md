@@ -207,3 +207,32 @@ SELECT e.name,
 ```sh
 cd worker && npx wrangler d1 execute bethere-db --remote --command "<the query>"
 ```
+
+### 6 Dec 2026, night: cheating attempts on devnet, and the demo page
+
+Second devnet run (`--out demo-devnet-2/`, `demo.py attack` at each stage).
+Every attempt was sent with preflight skipped, so the refused transaction is
+on chain with its logs; each was refused with exactly the expected error:
+
+| Stage | Attempt | Refused with | Tx |
+|---|---|---|---|
+| after close | late bet | BettingClosed (102) | `3TTifH39…` |
+| after close, before event_end | resolve early | EventNotEnded (107) | `5mq64wxM…` |
+| after event_end | resolve hiding the no-show (5 of 6) | DepositorCountMismatch (112) | `5bmCeBDq…` |
+| after event_end | one deposit passed twice | DuplicateOrUnordered (111) | `7KPux9Pp…` |
+| after event_end | fake deposit (the escrow vault, a token account) | IllegalOwner | `3Tuv3VNJ…` |
+| settled | resolve again | MarketNotOpen (103) | `5GwYTXbJ…` |
+| settled | a winner claims twice | AlreadyClaimed (115) | `3YvLcRUE…` |
+
+Then the honest path: resolved ResolvedYes 5/6 = 83% (`3o8xSM7L…`); Yes
+bettors received 15 and 45 TEST, the No claim refused (121), vault 0.
+
+Demo page (`bethere-turnout/web/`, commit `5318f022`, local only): forecast
+from the pools next to the live check-in count read from the escrow;
+RTM #1–#6 figures labelled off-chain. Checked headless on devnet: the
+resolved market renders correctly (desktop and 390 px), the live count moved
+0 → 5 of 6 on an open market, and a bet placed through the page (mock Wallet
+Standard wallet holding a demo key) moved the Yes pool 40 → 41 (`2NxGsQHo…`).
+Not yet checked: a real Phantom/Solflare extension (the mock exercised the
+signTransaction fallback, not signAndSendTransaction), and Resolve/Claim
+through the page on devnet.
