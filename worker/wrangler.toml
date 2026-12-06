@@ -135,9 +135,10 @@ NOTIFICATIONS_STALENESS = "report"
 # How many queued messages one cron dispatch run will send. Default 25, the
 # value the claim loop hardcoded before it was named; clamped to 1..=100, and
 # anything unparseable falls back to 25 rather than stopping the queue.
-# Lower it to watch a first enable go out slowly. The cron is daily, so this is
-# also the daily ceiling.
-NOTIFICATIONS_MAX_PER_RUN = "25"
+# Lower it to watch a first enable go out slowly. The cron is hourly (23
+# dispatch ticks a day), so 20 caps a day at 460: under the Gmail account's
+# daily sending cap, which the subscriber announcer shares.
+NOTIFICATIONS_MAX_PER_RUN = "20"
 # What the THB slip upload handlers do when an uploaded payment slip is
 # byte-identical to another attendee's, within the same event (`.issues/129`).
 #   off    — hash and store, do not compare. Escape hatch during an event.
@@ -409,7 +410,7 @@ SANDBOX_ENABLED = "1"
 # Vars are non-inheritable: staging must redeclare this or it falls back to the
 # in-code default, which is the same `report` but not visibly so.
 NOTIFICATIONS_STALENESS = "report"
-NOTIFICATIONS_MAX_PER_RUN = "25"
+NOTIFICATIONS_MAX_PER_RUN = "20"
 # Same default as production — staging is where `reject` gets tried first.
 THB_SLIP_DUPLICATE_MODE = "report"
 TELEGRAM_BOT_USERNAME = "BeThereProtocolBot"

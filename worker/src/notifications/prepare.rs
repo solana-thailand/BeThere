@@ -78,6 +78,11 @@ pub(super) async fn prepare(
         false => None,
     };
     let online = a["participation_type"].as_str() == Some("online");
+    if kind == NotificationKind::Registration
+        && super::policy::registration_mail_is_redundant(event.deposit_enabled, online)
+    {
+        return Ok(Prepared::Skip("COVERED_BY_DEPOSIT_CONFIRMED"));
+    }
     if matches!(
         kind,
         NotificationKind::DepositConfirmed | NotificationKind::DepositRejected

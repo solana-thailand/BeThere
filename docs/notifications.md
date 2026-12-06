@@ -21,6 +21,20 @@ The hourly cron (`17 * * * *`, every tick except 03:xx UTC) calls
 `notifications::dispatch` after the subscriber announcer. Before 2026-12-06 no
 cron called it, so the queue only ever filled.
 
+**Which mail a person gets** (owner, 2026-12-06: one details mail, nothing
+repeated):
+
+| Seat | Mails |
+|---|---|
+| In person, event with a deposit | "Your seat is confirmed" (details, ticket, calendar link) when the slip is approved; "Your payment slip needs attention" only if it is rejected; the reminder the day before. No registration mail. |
+| Online, or no deposit | "Your registration is saved" (details, ticket, calendar link); the reminder. |
+
+At 20 per hourly run the queue sends at most 460 a day, under the Gmail
+account's daily cap, which the subscriber announcer shares. A send refused
+for quota (403/429) is retried later; after five tries it is `failed`, and the
+organizer's **Notifications** panel can retry it. The ticket page, deposit page
+and in-app inbox show the same status whether or not a mail arrives.
+
 Mail goes out as plain text (the text body carries every link), times in
 Bangkok time in English and Thai, and a rejected slip's mail names the reason
 (`deposit_rejected`, `SlipRejectReason`).

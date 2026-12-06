@@ -88,7 +88,9 @@ pub fn render(
     let title = match *kind {
         NotificationKind::Registration => "Your registration is saved",
         NotificationKind::Reminder => "Your event is coming up",
-        NotificationKind::DepositConfirmed => "Your deposit is confirmed",
+        // The details mail for a deposit event (see `prepare`): it confirms
+        // the seat, not just the money.
+        NotificationKind::DepositConfirmed => "Your seat is confirmed",
         NotificationKind::DepositRejected => "Your payment slip needs attention",
         NotificationKind::Survey => "How were the sessions?",
     };
