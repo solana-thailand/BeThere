@@ -7,6 +7,7 @@ pub mod admin_deposit_credit_history;
 pub mod admin_deposit_credit_requests;
 pub mod admin_deposit_queue_comp;
 pub mod admin_deposit_record_slip;
+pub mod admin_deposit_reject_reason;
 pub mod admin_deposit_settled;
 pub mod admin_deposit_slip_link;
 pub mod admin_deposit_slip_proposal;

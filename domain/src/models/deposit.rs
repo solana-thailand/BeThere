@@ -85,9 +85,86 @@ pub struct DepositStatus {
     /// When false + verified false, the slip is still pending review.
     #[serde(default)]
     pub rejected: bool,
+    /// Why the organizer rejected the slip, shown to the attendee so they can
+    /// fix it. Only meaningful while `rejected` is true; see
+    /// [`DepositStatus::shown_reject_reason`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reject_reason: Option<SlipRejectReason>,
+}
+
+/// Why an organizer rejected a THB slip.
+///
+/// A fixed list, never free text: the deposit status endpoint is public (the
+/// attendee id is the only key), so a typed note could leak whatever the
+/// organizer wrote. Each reason has its own sentence in both locales.
+///
+/// Unknown values read as [`SlipRejectReason::Other`], so a reason added
+/// later never breaks an older reader.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SlipRejectReason {
+    /// The amount on the slip is not the deposit amount.
+    WrongAmount,
+    /// The money went to another account.
+    WrongAccount,
+    /// The image is blurred, cropped or too small to read.
+    Unreadable,
+    /// The image is not a transfer slip.
+    NotASlip,
+    /// The organizer cannot find this transfer in their account.
+    PaymentNotFound,
+    /// The same slip was already used for another registration.
+    Duplicate,
+    /// Anything else: the attendee is told to contact the organizer.
+    #[serde(other)]
+    Other,
+}
+
+impl SlipRejectReason {
+    /// Every reason, in the order the organizer's picker lists them.
+    pub const ALL: [Self; 7] = [
+        Self::WrongAmount,
+        Self::WrongAccount,
+        Self::Unreadable,
+        Self::NotASlip,
+        Self::PaymentNotFound,
+        Self::Duplicate,
+        Self::Other,
+    ];
+
+    /// The wire and D1 form (`snake_case`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::WrongAmount => "wrong_amount",
+            Self::WrongAccount => "wrong_account",
+            Self::Unreadable => "unreadable",
+            Self::NotASlip => "not_a_slip",
+            Self::PaymentNotFound => "payment_not_found",
+            Self::Duplicate => "duplicate",
+            Self::Other => "other",
+        }
+    }
+
+    /// Read the stored form. Unknown text is [`Self::Other`], never an error.
+    pub fn parse(s: &str) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|r| r.as_str() == s)
+            .unwrap_or(Self::Other)
+    }
 }
 
 impl DepositStatus {
+    /// The reason to show the attendee: only while the slip stands rejected.
+    /// A re-upload clears `rejected` without touching the stored reason, so
+    /// the flag is what decides.
+    pub fn shown_reject_reason(&self) -> Option<SlipRejectReason> {
+        match self.rejected {
+            true => self.reject_reason,
+            false => None,
+        }
+    }
+
     /// Is this deposit within the refundable tier?
     /// Compares deposit_order against the max_refundable limit.
     /// A max_refundable of 0 means all deposits are refundable (unlimited).
@@ -379,6 +456,10 @@ pub struct VerifySlipRequest {
     pub attendee_id: String,
     /// Whether the slip is approved (false = rejected).
     pub approved: bool,
+    /// Why, when rejecting. Optional so older clients keep working; ignored
+    /// on approval.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reject_reason: Option<SlipRejectReason>,
 }
 
 /// Response for GET /api/deposit/thb/pending — list of unverified slips.
@@ -468,6 +549,7 @@ mod tests {
             deposit_order: order,
             refundable: true,
             rejected: false,
+            reject_reason: None,
         }
     }
 

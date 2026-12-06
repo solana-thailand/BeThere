@@ -633,6 +633,7 @@ mod tests {
             deposit_order: 1,
             refundable: true,
             rejected: false,
+            reject_reason: None,
         };
         assert!(!is_verified(None));
         assert!(!is_verified(Some(&pending)));

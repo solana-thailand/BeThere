@@ -229,6 +229,7 @@ pub async fn deposit_usdc_handler(
         deposit_order,
         refundable,
         rejected: false,
+        reject_reason: None,
     };
 
     event_store::save_deposit_status_with_fallback(kv, d1, &deposit_status)
