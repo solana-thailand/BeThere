@@ -113,3 +113,28 @@ solana-test-validator --reset --ledger /tmp/turnout-ledger --rpc-port 18899 \
 Do not run `quasar dump` on the `.so` you will deploy: it rewrites the file
 in place (we saw it turn an SBPF v0 build into v1). Rebuild with
 `scripts/test.sh` before deploying.
+
+## Demo page
+
+`web/` is a static page (no build step) that reads one market straight from
+devnet and lets a Wallet Standard wallet (Phantom, Solflare) bet, resolve
+and claim. It runs locally only; nothing is hosted.
+
+```sh
+cd bethere-turnout/web && python3 -m http.server 8766 --bind 127.0.0.1
+# open http://127.0.0.1:8766/?market=<market address>
+# optional: &rpc=<url> (default https://api.devnet.solana.com; mainnet URLs are refused)
+```
+
+It shows the forecast (Yes pool / both pools) next to the turnout: live from
+the escrow's deposit accounts (`getProgramAccounts`, size 96, event at offset
+34) while the market is open, and the tally the program recorded once it is
+settled. Bet, Resolve (every deposit account, ascending by attendee) and
+Claim build the same instructions as `scripts/demo.py`; program errors show
+by name. The wallet needs a TEST token account: the demo payer mints TEST in
+`setup`, so for your own wallet mint some to it first. The past-event panel
+is off-chain context from BeThere records (25 of 45 = 56%; 90 of 94 = 96%,
+from devrel-helper `reports/phase-1/facts.yml`), not market data.
+
+Libraries load from esm.sh at pinned versions (`@solana/web3.js@1.99.0`,
+`@wallet-standard/app@1.1.1`, `bs58@6.0.0`, `buffer@6.0.3`).
