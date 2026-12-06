@@ -46,7 +46,7 @@ Other blockers this runbook did not list:
   no-show-after-deadline, checked-in bypass, rollover integrity, event-ended check-in, vault dust-grief)
   run the real program (PR #47).
 - ✅ **Kani model reconciled** with the real refund handler (checked-in bypass) (PR #48).
-- ✅ **CI enforces the SVM suite** — `quasar test` runs on every change (PR #49). *Kani in CI is still
+- ✅ **CI enforces the SVM suite** — `bethere-escrow/scripts/test.sh` (SBPF v3 build + SVM suite) runs on every change (PR #49). *Kani in CI is still
   pending (heavy toolchain).*
 
 These make the following phases *trustworthy*; they do not replace them.

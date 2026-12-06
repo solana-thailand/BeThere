@@ -561,10 +561,11 @@ jobs:
       # runs — rust-cache would error and cache nothing.
 
       - name: Install Solana (Agave) toolchain
-        # Provides cargo-build-sbf (the SBF compiler quasar build shells out to).
-        # Pinned to 3.1.10 to match the local dev toolchain.
+        # Provides cargo-build-sbf. 4.4.2 (platform-tools v1.57) because the
+        # escrow now builds as SBPF v3: Agave 4.5 clusters take only v3 for new
+        # deploys (.issues/197, .plans/053).
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/v3.1.10/install)"
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.4.2/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
 
       - name: Install quasar CLI
@@ -583,8 +584,11 @@ jobs:
           quasar config set defaults.framework quasarsvm-rust
           quasar config set defaults.template full
 
-      - name: quasar test (build SBF program + run SVM suite)
-        run: quasar test
+      - name: Build SBPF v3 + run the SVM suite (svm-tests/)
+        # scripts/test.sh: quasar build (generates the client crate), the
+        # program's own seeds vs golden vectors, cargo-build-sbf --arch v3,
+        # an ELF check that the binary is v3, then svm-tests against that .so.
+        run: bash scripts/test.sh
 
   deploy-scripts:
     name: shellcheck + deploy fallback tests

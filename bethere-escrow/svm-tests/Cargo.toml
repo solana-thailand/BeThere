@@ -1,0 +1,23 @@
+# SVM tests for bethere-escrow, in their own workspace and lockfile.
+#
+# The escrow is built as SBPF v3 (Agave 4.5 accepts only v3 for new deploys;
+# .issues/197, .plans/053). The quasar-svm that loads v3 needs
+# solana-address >= 2.6, which the escrow's Quasar does not allow, so these
+# tests do not link the program: they load the built .so (ESCROW_SO) and use
+# the client crate `quasar build` generates.
+[workspace]
+
+[package]
+name = "bethere-escrow-svm-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+bethere-escrow-client = { path = "../target/client/rust/bethere-escrow-client" }
+quasar-svm = { git = "https://github.com/blueshift-gg/quasar-svm", rev = "b5a9363de13e0f1e5e4559f4251c77563c3c9986" }
+spl-token-interface = { version = "2.0.0" }
+solana-program-pack = { version = "3.1.0" }
+wincode = { version = "0.5", features = ["derive"] }
+# Reads domain/tests/fixtures/golden_vectors.json (src/tests/golden_vectors.rs).
+serde_json = "1"

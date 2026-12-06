@@ -7,10 +7,10 @@ mod errors;
 mod events;
 mod instructions;
 mod state;
-use instructions::*;
 
 #[cfg(test)]
-mod tests;
+mod seeds_golden;
+use instructions::*;
 
 #[cfg(kani)]
 mod kani;

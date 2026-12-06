@@ -1,4 +1,6 @@
 [workspace]
+# svm-tests has its own workspace; target/client holds the generated client.
+exclude = ["target", "svm-tests"]
 
 [package]
 name = "bethere-escrow"
@@ -16,21 +18,22 @@ crate-type = ["cdylib", "lib"]
 alloc = []
 client = []
 debug = []
+idl-build = ["quasar-lang/idl-build"]
 
 # Quasar is a pre-release framework (version 0.0.0) — pin exact git revs so the
 # deployed program bytecode is reproducible. Cargo.lock is also tracked (see
 # .gitignore) as the source of truth; these `rev` pins additionally stop
 # `cargo update` from silently floating quasar to HEAD. Bump deliberately.
 [dependencies]
-quasar-lang = { git = "https://github.com/blueshift-gg/quasar", rev = "3d6fb0d8574702f2e364d5ab6ee7a31ec21304e6" }
-quasar-spl = { git = "https://github.com/blueshift-gg/quasar", rev = "3d6fb0d8574702f2e364d5ab6ee7a31ec21304e6" }
+quasar-lang = { git = "https://github.com/blueshift-gg/quasar", rev = "b0de7db4cd271654a2dcf78807dd865e98e0b339" }
+quasar-spl = { git = "https://github.com/blueshift-gg/quasar", rev = "b0de7db4cd271654a2dcf78807dd865e98e0b339" }
 solana-instruction = { version = "3.2.0" }
 
+# SVM tests live in svm-tests/ (own workspace and lockfile): the quasar-svm
+# that loads SBPF v3 cannot share a dependency graph with this Quasar.
+
 [dev-dependencies]
-bethere-escrow-client = { path = "target/client/rust/bethere-escrow-client" }
-quasar-svm = { git = "https://github.com/blueshift-gg/quasar-svm", rev = "cf3c06a08a9009631d42d7942a574da1eac6104d" }
-spl-token-interface = { version = "2.0.0" }
-solana-program-pack = { version = "3.1.0" }
-wincode = { version = "0.4", features = ["derive"] }
-# Reads domain/tests/fixtures/golden_vectors.json (src/tests/golden_vectors.rs).
+# src/seeds_golden.rs only (host test of the program's own seeds).
 serde_json = "1"
+solana-address = { version = "2", features = ["curve25519"] }
+

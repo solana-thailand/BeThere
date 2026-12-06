@@ -15,7 +15,7 @@ Cloudflare Workers supports gradual (canary) deployments: ship to a percentage o
   ```bash
   cargo test -p event-checkin-domain
   cargo test -p event-checkin-worker
-  cd bethere-escrow && quasar test
+  cd bethere-escrow && bash scripts/test.sh
   ```
 
 ## Deployment Flow
@@ -129,7 +129,7 @@ Before any production deployment:
 
 - [ ] `frontend-leptos/dist/` is non-empty (run `bash build.sh` if needed)
 - [ ] All unit tests pass (`cargo test -p event-checkin-domain && cargo test -p event-checkin-worker`)
-- [ ] On-chain SVM tests pass (`cd bethere-escrow && quasar test`)
+- [ ] On-chain SVM tests pass (`cd bethere-escrow && bash scripts/test.sh`)
 - [ ] Worker builds without errors (`cargo check -p event-checkin-worker --target wasm32-unknown-unknown`)
 - [ ] No clippy warnings (`cargo clippy --all-targets`)
 - [ ] `wrangler.toml` bindings match production (KV IDs, D1 ID)

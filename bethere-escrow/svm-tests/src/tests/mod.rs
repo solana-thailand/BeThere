@@ -37,7 +37,9 @@ const TARGET_VAULT: Pubkey = Pubkey::new_from_array([8; 32]);
 // ---------------------------------------------------------------------------
 
 fn setup() -> QuasarSvm {
-    let elf = std::fs::read("target/deploy/bethere_escrow.so").unwrap();
+    // ESCROW_SO: the build under test (scripts set it); default: quasar's output.
+    let path = std::env::var("ESCROW_SO").unwrap_or_else(|_| "../target/deploy/bethere_escrow.so".into());
+    let elf = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     QuasarSvm::new()
         .with_program(&crate::ID, &elf)
         .with_token_program()
