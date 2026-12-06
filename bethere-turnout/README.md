@@ -158,6 +158,10 @@ escrow really writes.
 
 ## Demo
 
+**Quickest:** `bethere-turnout/scripts/new_demo.sh <your wallet address> [minutes]`
+creates a fresh event and market, funds your wallet with that run's TEST
+and 0.2 devnet SOL, and prints the page link plus the next commands.
+
 `scripts/demo.py` runs the demo one step at a time against devnet (or a
 local validator). It makes a TEST token (not USDC, no value), fresh keypairs
 for 6 attendees and 3 bettors under the `--out` folder, and a
