@@ -8,5 +8,8 @@ description = "Read-only view of bethere-escrow accounts: compiles the escrow's 
 level = "warn"
 check-cfg = ['cfg(target_os, values("solana"))']
 
+[features]
+idl-build = ["quasar-lang/idl-build"]
+
 [dependencies]
-quasar-lang = { git = "https://github.com/blueshift-gg/quasar", rev = "3d6fb0d8574702f2e364d5ab6ee7a31ec21304e6" }
+quasar-lang = { git = "https://github.com/blueshift-gg/quasar", rev = "b0de7db4cd271654a2dcf78807dd865e98e0b339" }

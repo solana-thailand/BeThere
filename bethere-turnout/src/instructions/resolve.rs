@@ -72,10 +72,15 @@ impl Resolve {
         };
 
         let escrow_key = *self.event_escrow.address();
-        for view in deposits.iter() {
-            let view = view?;
+        for account in deposits.iter() {
+            let account = account?;
+            // SAFETY: the view is only read, through the checked
+            // `from_account_view` below. If it aliases a declared account
+            // (the market or the escrow), that check rejects it: the market
+            // is owned by this program and the escrow has discriminator 1.
+            let view = unsafe { account.as_account_view_unchecked() };
             // Owner = escrow program, discriminator 2, account size.
-            let deposit = Account::<AttendeeDeposit>::from_account_view(&view)?;
+            let deposit = Account::<AttendeeDeposit>::from_account_view(view)?;
             deposit.validate_version()?;
             if *deposit.event() != escrow_key {
                 return Err(TurnoutError::WrongEvent.into());

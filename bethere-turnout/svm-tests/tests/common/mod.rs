@@ -13,8 +13,12 @@ use {
     spl_token_interface::state::{Account as TokenAccount, AccountState, Mint},
 };
 
-pub const TURNOUT: Pubkey = Pubkey::new_from_array(bethere_turnout::ID.to_bytes());
-pub const ESCROW: Pubkey = Pubkey::new_from_array(bethere_escrow_view::ID.to_bytes());
+/// Must equal `declare_id!` in ../src/lib.rs and in bethere-escrow/src/lib.rs;
+/// tests/escrow_view.rs checks both against the source text.
+pub const TURNOUT_ID: &str = "6VXUr9y3LBxxUjRRALvqgvWM7WLLQLb8GMfNYbzNQzMX";
+pub const ESCROW_ID: &str = "C6HDeZES9aPpNwe3UvS9ecmfcRhH1XeJb8PGJmLG3z3T";
+pub const TURNOUT: Pubkey = Pubkey::from_str_const(TURNOUT_ID);
+pub const ESCROW: Pubkey = Pubkey::from_str_const(ESCROW_ID);
 pub const TOKEN: Pubkey = quasar_svm::SPL_TOKEN_PROGRAM_ID;
 pub const SYSTEM: Pubkey = quasar_svm::system_program::ID;
 pub const RENT: Pubkey = quasar_svm::solana_sdk_ids::sysvar::rent::ID;
@@ -47,14 +51,14 @@ pub const E_DEPOSITOR_COUNT_MISMATCH: u32 = 112;
 pub const E_ALREADY_CLAIMED: u32 = 115;
 pub const E_VOID_NOT_ALLOWED: u32 = 116;
 pub const E_NOT_SETTLED: u32 = 114;
-/// quasar-lang ErrorCode::RemainingAccountDuplicate (3000 + 16).
-pub const QUASAR_REMAINING_DUPLICATE: u32 = 3016;
 
-fn elf(name: &str) -> Vec<u8> {
-    let dir = std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "target".into());
-    let path = format!("{dir}/deploy/{name}.so");
+/// The .so under test. TURNOUT_SO / ESCROW_SO override the defaults that
+/// scripts/test.sh fills: the freshly built v3 turnout program and the
+/// escrow binary dumped from devnet (the bytes the market really reads).
+fn elf(var: &str, default: &str) -> Vec<u8> {
+    let path = std::env::var(var).unwrap_or_else(|_| default.to_string());
     std::fs::read(&path).unwrap_or_else(|e| {
-        panic!("{path}: {e}. Build both programs first: see bethere-turnout/README.md")
+        panic!("{path}: {e}. Run bethere-turnout/scripts/test.sh, which builds and fetches both")
     })
 }
 
@@ -134,8 +138,11 @@ pub struct World {
 impl World {
     pub fn new() -> Self {
         let mut svm = QuasarSvm::new()
-            .with_program(&ESCROW, &elf("bethere_escrow"))
-            .with_program(&TURNOUT, &elf("bethere_turnout"))
+            .with_program(
+                &ESCROW,
+                &elf("ESCROW_SO", "target/bethere_escrow.devnet.so"),
+            )
+            .with_program(&TURNOUT, &elf("TURNOUT_SO", "target/bethere_turnout.so"))
             .with_token_program();
         svm.warp_to_timestamp(T0);
         svm.set_account(quasar_svm::token::create_keyed_mint_account(

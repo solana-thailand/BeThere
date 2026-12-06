@@ -81,12 +81,11 @@ fn deposit_at_a_non_pda_address_fails() {
 fn duplicate_deposit_fails() {
     let (mut w, escrow, mut deps, market) = world();
     deps[3] = deps[2]; // still 6 accounts, one counted twice
-                       // Within one transaction Quasar itself rejects a repeated remaining
-                       // account (RemainingAccountDuplicate, 3016) before our code runs. Our
-                       // own ordering check is the layer that catches it across chunks
-                       // (duplicate_across_chunks_fails) and out-of-order lists (below).
+                       // Quasar (b0de7db) resolves a repeated remaining account instead of
+                       // rejecting it (the older 3d6fb0d returned RemainingAccountDuplicate,
+                       // 3016), so our ascending-order check is the only guard here.
     w.resolve(market, escrow, &deps)
-        .assert_error(custom(QUASAR_REMAINING_DUPLICATE));
+        .assert_error(custom(E_DUPLICATE_OR_UNORDERED));
 }
 
 #[test]

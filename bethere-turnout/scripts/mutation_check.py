@@ -7,6 +7,7 @@ the .so with Quasar, runs the named tests, and expects them to FAIL. The
 original source is always restored (try/finally), then the clean program is
 rebuilt so later test runs use it.
 
+Builds SBPF v3 like scripts/test.sh and runs the SVM tests in svm-tests/.
 Usage: python3 bethere-turnout/scripts/mutation_check.py   (exit 1 if a mutant survives)
 """
 import os
@@ -17,13 +18,19 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENV = dict(os.environ)
 ENV.pop("RUSTUP_TOOLCHAIN", None)
-ENV.setdefault("CARGO_TARGET_DIR", str(pathlib.Path.home() / ".cargo/target-turnout"))
+HOME = pathlib.Path.home()
+PROG_TARGET = os.environ.get("TURNOUT_TARGET_DIR", str(HOME / ".cargo/target-turnout-v3"))
+OUT = pathlib.Path(PROG_TARGET) / "deploy"
+SVM_ENV = dict(ENV)
+SVM_ENV["CARGO_TARGET_DIR"] = os.environ.get("TURNOUT_SVM_TARGET_DIR", str(HOME / ".cargo/target-turnout-svm"))
+SVM_ENV["TURNOUT_SO"] = str(OUT / "bethere_turnout.so")
+SVM_ENV["ESCROW_SO"] = str(HOME / ".cache/bethere-turnout/bethere_escrow.devnet.so")
 
 # (name, file, original text, mutant text, test binary, test names)
 MUTANTS = [
     ("deposit owner check", "src/instructions/resolve.rs",
-     "let deposit = Account::<AttendeeDeposit>::from_account_view(&view)?;",
-     "let deposit = unsafe { Account::<AttendeeDeposit>::from_account_view_unchecked(&view) };",
+     "let deposit = Account::<AttendeeDeposit>::from_account_view(view)?;",
+     "let deposit = unsafe { Account::<AttendeeDeposit>::from_account_view_unchecked(view) };",
      "resolve_guards", ["deposit_owned_by_another_program_fails"]),
     ("deposit PDA re-derivation", "src/instructions/resolve.rs",
      ".map_err(|_| ProgramError::from(TurnoutError::WrongDepositAddress))?;",
@@ -36,7 +43,7 @@ MUTANTS = [
     ("ascending attendee order", "src/instructions/resolve.rs",
      "if attendee.as_ref() <= prev.as_ref() {",
      "if false && attendee.as_ref() <= prev.as_ref() {",
-     "resolve_guards", ["duplicate_across_chunks_fails", "unordered_deposits_fail"]),
+     "resolve_guards", ["duplicate_deposit_fails", "duplicate_across_chunks_fails", "unordered_deposits_fail"]),
     ("every depositor counted", "src/instructions/resolve.rs",
      "if count < expected {",
      "if false && count < expected {",
@@ -80,21 +87,21 @@ MUTANTS = [
 ]
 
 
-def run(cmd, cwd):
-    return subprocess.run(cmd, cwd=cwd, env=ENV, capture_output=True, text=True)
+def run(cmd, cwd, env=ENV):
+    return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
 
 
 def build():
-    r = run(["quasar", "build"], ROOT)
+    env = dict(ENV, CARGO_TARGET_DIR=PROG_TARGET)
+    r = run(["cargo-build-sbf", "--arch", "v3", "--sbf-out-dir", str(OUT)], ROOT, env)
     if r.returncode != 0:
         sys.exit("quasar build failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
 
 
 def main():
-    # Escrow .so must exist (read-only dependency of the tests).
-    r = run(["quasar", "build"], ROOT.parent / "bethere-escrow")
-    if r.returncode != 0:
-        sys.exit("escrow build failed")
+    # The devnet escrow dump must exist (scripts/test.sh fetches it).
+    if not pathlib.Path(SVM_ENV["ESCROW_SO"]).is_file():
+        sys.exit("run scripts/test.sh once first: it fetches the devnet escrow binary")
     survivors = []
     for name, rel, orig, mutant, binary, tests in MUTANTS:
         path = ROOT / rel
@@ -106,7 +113,8 @@ def main():
             build()
             results = []
             for t in tests:
-                r = run(["cargo", "test", "--locked", "--quiet", "--test", binary, t, "--", "--exact"], ROOT)
+                r = run(["cargo", "test", "--locked", "--quiet", "--test", binary, t, "--", "--exact"],
+                        ROOT / "svm-tests", SVM_ENV)
                 results.append((t, r.returncode != 0))
         finally:
             path.write_text(src)
@@ -115,8 +123,7 @@ def main():
             print(f"{name:32} {binary}::{t:50} {verdict}")
             if not failed:
                 survivors.append((name, t))
-    build()
-    r = run(["cargo", "test", "--locked", "--quiet"], ROOT)
+    r = run(["bash", str(ROOT / "scripts/test.sh"), "--quiet"], ROOT)
     print("clean rebuild, full suite:", "green" if r.returncode == 0 else "RED")
     if survivors or r.returncode != 0:
         sys.exit(1)

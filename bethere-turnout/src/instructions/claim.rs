@@ -4,7 +4,7 @@ use {
         math,
         state::{Market, MarketStatus, Position},
     },
-    quasar_lang::prelude::*,
+    quasar_lang::{cpi::Seed, prelude::*},
     quasar_spl::prelude::*,
 };
 

@@ -1,5 +1,7 @@
 [workspace]
 members = [".", "escrow-view"]
+# svm-tests has its own workspace and lockfile (see its Cargo.toml).
+exclude = ["svm-tests"]
 
 [package]
 name = "bethere-turnout"
@@ -18,17 +20,15 @@ crate-type = ["cdylib", "lib"]
 alloc = []
 client = []
 debug = []
+idl-build = ["quasar-lang/idl-build", "bethere-escrow-view/idl-build"]
 
-# Same pinned Quasar revisions as bethere-escrow/Cargo.toml, so the escrow state
-# compiled through escrow-view is built by the exact macro version that built
-# the deployed escrow.
+# Newer Quasar than bethere-escrow (3d6fb0d): devnet (Agave 4.5) accepts new
+# deploys only as SBPF v3, and the old rev does not link for v3. escrow-view
+# compiles the escrow's state.rs with this newer Quasar; the SVM tests check
+# it against the escrow binary actually deployed on devnet.
 [dependencies]
-quasar-lang = { git = "https://github.com/blueshift-gg/quasar", rev = "3d6fb0d8574702f2e364d5ab6ee7a31ec21304e6" }
-quasar-spl = { git = "https://github.com/blueshift-gg/quasar", rev = "3d6fb0d8574702f2e364d5ab6ee7a31ec21304e6" }
+quasar-lang = { git = "https://github.com/blueshift-gg/quasar", rev = "b0de7db4cd271654a2dcf78807dd865e98e0b339" }
+quasar-spl = { git = "https://github.com/blueshift-gg/quasar", rev = "b0de7db4cd271654a2dcf78807dd865e98e0b339" }
 solana-instruction = { version = "3.2.0" }
 bethere-escrow-view = { path = "escrow-view" }
 
-[dev-dependencies]
-quasar-svm = { git = "https://github.com/blueshift-gg/quasar-svm", rev = "cf3c06a08a9009631d42d7942a574da1eac6104d" }
-spl-token-interface = { version = "2.0.0" }
-solana-program-pack = { version = "3.1.0" }
