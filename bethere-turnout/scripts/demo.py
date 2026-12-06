@@ -10,6 +10,11 @@ camera:
   checkin  the organizer (payer) checks in 5 of the 6, before event_end
   resolve  wait for event_end on the chain clock, then resolve with every
            deposit account (ascending by attendee)
+  attack   try to cheat, on chain: what it tries depends on the timeline
+           (late bet; resolve too early; hide the no-show; pass a deposit
+           twice; a fake deposit; resolve twice; claim twice). Each must be
+           refused with its exact error; the refused transactions land on
+           chain so they can be opened in Explorer.
   claim    each bettor claims; the losing bettor's claim is expected to fail
   status   market fields, implied Yes probability, actual turnout, links
 
@@ -69,9 +74,9 @@ ERRORS = {
 
 
 class TxError(Exception):
-    def __init__(self, err, logs):
+    def __init__(self, err, logs, sig=None):
         super().__init__(str(err))
-        self.err, self.logs = err, logs
+        self.err, self.logs, self.sig = err, logs, sig
 
     def custom_code(self):
         # {"InstructionError": [i, {"Custom": n}]}
@@ -124,11 +129,17 @@ class Rpc:
         slot = self.call("getSlot", [{"commitment": "confirmed"}])
         return self.call("getBlockTime", [slot])
 
-    def send(self, ixs, payer, signers, label):
+    def send(self, ixs, payer, signers, label, on_chain_failure=False):
+        """Send and confirm. With on_chain_failure, preflight is skipped so a
+        transaction the program refuses still lands on chain (fee paid,
+        visible in Explorer with its logs) and TxError carries its signature."""
         tx = Transaction(signers, Message(ixs, payer.pubkey()), self.blockhash())
         raw = base64.b64encode(bytes(tx)).decode()
+        opts = {"encoding": "base64", "preflightCommitment": "confirmed"}
+        if on_chain_failure:
+            opts["skipPreflight"] = True
         try:
-            sig = self.call("sendTransaction", [raw, {"encoding": "base64", "preflightCommitment": "confirmed"}])
+            sig = self.call("sendTransaction", [raw, opts])
         except RuntimeError as e:
             err = e.args[0]
             data = err.get("data", {}) if isinstance(err, dict) else {}
@@ -138,7 +149,7 @@ class Rpc:
             if st and st.get("confirmationStatus") in ("confirmed", "finalized"):
                 if st.get("err"):
                     sim = self.call("simulateTransaction", [raw, {"encoding": "base64", "sigVerify": False}])
-                    raise TxError(st["err"], sim["value"].get("logs") or [])
+                    raise TxError(st["err"], sim["value"].get("logs") or [], sig)
                 print(f"  {label}: {sig}")
                 return sig
             time.sleep(0.5)
@@ -203,7 +214,7 @@ class Demo:
         save_kp(k, path)
         return k
 
-    def link(self, key):
+    def link(self, key, kind="address"):
         url = self.args.rpc
         if "devnet" in url:
             q = "cluster=devnet"
@@ -211,7 +222,7 @@ class Demo:
             sys.exit("refusing: this demo is devnet/localnet only")
         else:
             q = "cluster=custom&customUrl=" + urllib.parse.quote(url, safe="")
-        return f"https://explorer.solana.com/address/{key}?{q}"
+        return f"https://explorer.solana.com/{kind}/{key}?{q}"
 
     def need(self, key, phase):
         if key not in self.state:
@@ -422,6 +433,90 @@ class Demo:
                     raise
         self.status()
 
+    # ---- attack: try to cheat, on chain, and show each attempt refused
+
+    def attempt(self, label, ixs, signer, expected):
+        """Send an attack; it must fail on chain with exactly `expected`
+        (a custom code, or a runtime error name such as "IllegalOwner")."""
+        try:
+            sig = self.rpc.send(ixs, signer, [signer], label, on_chain_failure=True)
+        except TxError as e:
+            got = e.custom_code()
+            got = got if got is not None else (e.err.get("InstructionError", [None, None])[1]
+                                               if isinstance(e.err, dict) else e.err)
+            want_name = ERRORS.get(expected, expected) if isinstance(expected, int) else expected
+            got_name = ERRORS.get(got, got) if isinstance(got, int) else got
+            where = self.link(e.sig, "tx") if e.sig else "(refused before landing)"
+            if got != expected:
+                sys.exit(f"  {label}: refused, but with {got_name}, expected {want_name}\n  {where}")
+            print(f"  REFUSED  {label}: {got_name}\n           {where}")
+            return
+        sys.exit(f"  !!! {label} SUCCEEDED ({sig}): a guard is missing")
+
+    def attack(self):
+        market = Pubkey.from_string(self.need("market", "market"))
+        escrow = Pubkey.from_string(self.state["escrow"])
+        mint = Pubkey.from_string(self.state["mint"])
+        d = self.rpc.account(market)
+        status = d[172]
+        now = self.rpc.chain_time()
+        close_ts, event_end = self.state["close_ts"], self.state["event_end"]
+        deps = self.sorted_deposits()
+        p = self.payer
+
+        def resolve_ix(accounts):
+            metas = [AccountMeta(market, False, True), AccountMeta(escrow, False, False)]
+            return Instruction(TURNOUT, bytes([2]), metas + [AccountMeta(a, False, False) for a in accounts])
+
+        def bet_ix(name, side, amount):
+            b = self.kp(name)
+            ta = Pubkey.from_string(self.state["wallets"][name]["ta"])
+            return b, Instruction(TURNOUT, bytes([1, side]) + struct.pack("<Q", amount), [
+                AccountMeta(b.pubkey(), True, True), AccountMeta(market, False, True),
+                AccountMeta(escrow, False, False), AccountMeta(position_pda(market, b.pubkey()), False, True),
+                AccountMeta(mint, False, False), AccountMeta(ta, False, True),
+                AccountMeta(vault_pda(market), False, True), AccountMeta(RENT, False, False),
+                AccountMeta(TOKEN, False, False), AccountMeta(SYSTEM, False, False)])
+
+        print(f"chain now {now}; betting closed at {close_ts}; event_end {event_end};"
+              f" market {STATUS.get(status, status)}")
+        tried = 0
+        if status == 0 and now >= close_ts:
+            b, ix = bet_ix("bettor-no-1", 0, 5 * UNIT)
+            self.attempt("late bet after betting closed", [ix], b, 102)
+            tried += 1
+        if status == 0 and now <= event_end:
+            self.attempt("resolve before the event ended", [resolve_ix(deps)], p, 107)
+            tried += 1
+        if status == 0 and now > event_end:
+            no_show = next(Pubkey.from_string(self.state["deposits"][n]) for n in self.state["deposits"]
+                           if n not in self.state.get("checked_in", []))
+            hidden = [x for x in deps if x != no_show]
+            self.attempt("resolve hiding the no-show (5 of 6 accounts)", [resolve_ix(hidden)], p, 112)
+            dup = list(hidden)
+            dup.insert(1, hidden[0])
+            self.attempt("resolve passing one deposit twice", [resolve_ix(dup)], p, 111)
+            fake = [Pubkey.from_string(self.state["escrow_vault"]) if x == no_show else x for x in deps]
+            self.attempt("resolve with a fake deposit (an account the escrow does not own)",
+                         [resolve_ix(fake)], p, "IllegalOwner")
+            tried += 3
+        if status in (1, 2):
+            self.attempt("resolve a second time", [resolve_ix(deps)], p, 103)
+            winner = next(n for n, side, _ in BETS if side == (1 if status == 1 else 0))
+            b = self.kp(winner)
+            ta = Pubkey.from_string(self.state["wallets"][winner]["ta"])
+            ix = Instruction(TURNOUT, bytes([4]), [
+                AccountMeta(b.pubkey(), True, True), AccountMeta(market, False, False),
+                AccountMeta(position_pda(market, b.pubkey()), False, True), AccountMeta(mint, False, False),
+                AccountMeta(ta, False, True), AccountMeta(vault_pda(market), False, True),
+                AccountMeta(TOKEN, False, False)])
+            self.attempt(f"{winner} claims twice", [ix], b, 115)
+            tried += 2
+        if not tried:
+            print("nothing to try at this point in the timeline")
+        else:
+            print(f"{tried} attempts, all refused on chain")
+
     def status(self):
         market = Pubkey.from_string(self.need("market", "market"))
         d = self.rpc.account(market)
@@ -449,7 +544,7 @@ class Demo:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("phase", choices=["setup", "market", "checkin", "resolve", "claim", "status"])
+    ap.add_argument("phase", choices=["setup", "market", "checkin", "attack", "resolve", "claim", "status"])
     ap.add_argument("--rpc", default="https://api.devnet.solana.com")
     ap.add_argument("--payer", default="~/.config/bethere-turnout/payer.json")
     ap.add_argument("--out", default="~/.config/bethere-turnout/demo/")

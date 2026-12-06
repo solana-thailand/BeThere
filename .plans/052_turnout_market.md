@@ -168,3 +168,42 @@ New this week: the market program, resolver, page. Existing: BeThere escrow (dev
 Open questions for the owner: is the 3-day resolve window right (it is a
 program constant; changing it means a redeploy)? Demo page local-only or
 hosted?
+
+## Figures for the submission (source and re-check)
+
+Both figures come from `solana-thailand-devrel-helper/reports/phase-1/facts.yml`,
+status `verified` there. They are **off-chain context from BeThere's D1 and
+the owner's records, not market data**: no attendee money has gone through
+the escrow.
+
+| Figure | facts.yml key | Source line (abridged) |
+|---|---|---|
+| 25 of 45 in-person registrants came (56%), RTM #1, no deposit system | `commitment_ladder.registered` | "owner's sheet confirmed 3 Oct 2026 and D1; staff (the owner) and the speaker row not counted; the 20 invite-only names never registered" |
+| 90 of 94 in-person deposit payers came (96%), RTM #1–#6 | `payers_rtm1_6` | "#1 16/16 hand record; #2 15/15; #3 12/12; #4 16/14; #5 14/13; #6 21/20 (D1 live, measured 7 Oct) … staff not counted" |
+
+Not the same thing as `rtm1_registered` (25 of 46 = 54%, which counts one
+more row); the spec chose 25/45. Never quote "67 → 25" (the 67 is the Luma
+list incl. 20 invite-only names who never registered).
+
+**What can be re-measured.** RTM #1 (hand record) and #2 (owner record) are
+not in D1 as payments, so they stand on the owner's records. RTM #3–#6 are in
+D1. Auto mode blocks remote D1 reads, so the owner runs this read-only query
+and compares it with the per-event pairs above (it does not drop staff by
+name, so a row the facts file excluded as staff/owner can make it one higher):
+
+```sql
+SELECT e.name,
+       COUNT(DISTINCT a.id) AS payers,
+       COUNT(DISTINCT CASE WHEN a.checked_in_at IS NOT NULL THEN a.id END) AS came
+  FROM attendees a
+  JOIN events e        ON e.id = a.event_id
+  JOIN thb_deposits d  ON d.attendee_id = a.id AND d.event_id = a.event_id
+ WHERE a.participation_type = 'in_person'
+   AND d.verified = 1 AND d.amount_thb > 0
+ GROUP BY e.id
+ ORDER BY e.event_start_ms;
+```
+
+```sh
+cd worker && npx wrangler d1 execute bethere-db --remote --command "<the query>"
+```
