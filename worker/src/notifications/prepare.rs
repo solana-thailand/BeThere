@@ -12,6 +12,8 @@ pub(super) enum Prepared {
     Ready(content::Message),
     Cancel,
     Defer(i64),
+    /// Retired by a `filter::SendFilter` switch; the code says which.
+    Skip(&'static str),
 }
 
 pub(super) async fn prepare(
@@ -106,5 +108,6 @@ pub(super) async fn prepare(
         online,
         needs_deposit,
         base,
+        reject_reason: deposit.as_ref().and_then(|d| d.shown_reject_reason()),
     })))
 }

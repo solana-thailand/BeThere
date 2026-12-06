@@ -89,7 +89,7 @@ pub async fn run(env: &Env, d1: &D1Database) -> Summary {
             to: &d.email,
             subject: &subject,
             text: &text,
-            unsubscribe_url: &unsubscribe_url,
+            unsubscribe_url: Some(&unsubscribe_url),
         };
         let Some(raw) = gmail_raw(&mail) else {
             // An address with a line break never reaches a header; keep the
@@ -98,7 +98,7 @@ pub async fn run(env: &Env, d1: &D1Database) -> Summary {
             continue;
         };
         match gmail.send(&raw).await {
-            Ok(()) => {
+            Ok(_) => {
                 summary.sent += 1;
                 if let Err(e) = db::sent(d1, &d.event.id, &d.email).await {
                     tracing::warn!(error = %e, "announce: sent mark failed (mail went)");

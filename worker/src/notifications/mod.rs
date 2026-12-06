@@ -1,11 +1,12 @@
 //! Transactional notification dispatcher. Provider acceptance is not inbox delivery.
 //! Never automatically replay an ambiguous send (Cloudflare has no documented idempotency key).
 mod content;
+pub mod filter;
 mod outbox;
 mod policy;
 mod prepare;
 mod staleness;
-mod transport;
+pub mod transport;
 
 pub use outbox::{list, list_for_attendee, mark_all_read, mark_read, retry};
 use policy::{StalenessMode, failure_state, max_per_run, retry_delay};
@@ -73,7 +74,7 @@ pub async fn dispatch(env: &Env) -> Result<(), String> {
         return Ok(());
     }
     // Validate transport before taking any jobs. Disabled/misconfigured systems don't burn attempts.
-    let sender = transport::Sender::from_env(env)?;
+    let sender = transport::Sender::from_env(env).await?;
     let mode = StalenessMode::parse(env_var(env, "NOTIFICATIONS_STALENESS").as_deref());
     let db = env.d1("DB").map_err(|e| e.to_string())?;
     outbox::run_sql(&db, include_str!("sql/recover.sql")).await?;
@@ -85,6 +86,10 @@ pub async fn dispatch(env: &Env) -> Result<(), String> {
     // A single UPDATE claims each row before sending; overlapping crons cannot take the same job.
     let claim = staleness::claim_sql();
     let budget = max_per_run(env_var(env, "NOTIFICATIONS_MAX_PER_RUN").as_deref());
+    let filter = filter::SendFilter::parse(
+        env_var(env, "NOTIFICATIONS_KINDS").as_deref(),
+        env_var(env, "NOTIFICATIONS_ONLY_TO").as_deref(),
+    );
     let mut claimed = 0usize;
     for _ in 0..budget {
         let claim_stmt = db
@@ -97,7 +102,10 @@ pub async fn dispatch(env: &Env) -> Result<(), String> {
         };
         claimed += 1;
         let job: Notification = serde_json::from_value(value).map_err(|e| e.to_string())?;
-        let result = prepare(&db, &job, &sender.base_url).await;
+        let result = match filter.allows_kind(&job.kind) {
+            true => prepare(&db, &job, &sender.base_url).await,
+            false => Ok(Prepared::Skip("KIND_OFF")),
+        };
         let (status, message_id, code, delay) = match result {
             Ok(Prepared::Defer(until)) => {
                 // No transport was attempted: rescheduling must not exhaust the retry budget.
@@ -109,6 +117,10 @@ pub async fn dispatch(env: &Env) -> Result<(), String> {
                     .map_err(|e| e.to_string())?;
                 continue;
             }
+            Ok(Prepared::Ready(message)) if !filter.allows_recipient(&message.to) => {
+                ("cancelled", String::new(), "NOT_IN_ONLY_TO".into(), 0)
+            }
+            Ok(Prepared::Skip(code)) => ("cancelled", String::new(), code.into(), 0),
             Ok(Prepared::Ready(message)) => match sender.send(&message).await {
                 Ok(id) => ("accepted", id, String::new(), 0),
                 Err(code) => {

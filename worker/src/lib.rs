@@ -271,7 +271,8 @@ async fn fetch(
 /// Scheduled jobs, one hourly trigger (`schedule.rs`): the 03:xx UTC tick
 /// runs the daily cleanup, which deletes expired KV entries (session
 /// progress, deposits, claim locks, event configs) per `cleanup.rs` and runs
-/// the nightly reconciles; every other tick runs the subscriber announcer.
+/// the nightly reconciles; every other tick runs the subscriber announcer and
+/// the attendee notification queue.
 #[event(scheduled)]
 async fn scheduled(event: worker::ScheduledEvent, env: Env, _ctx: worker::ScheduleContext) {
     // Same `OnceLock` guard as `fetch`: `tracing_wasm::set_as_global_default()`
@@ -302,6 +303,12 @@ async fn scheduled(event: worker::ScheduledEvent, env: Env, _ctx: worker::Schedu
                 );
             }
             Err(_) => tracing::warn!("announce: DB not bound, skipping"),
+        }
+        // Attendee notifications (registration, reminder, deposit receipts).
+        // Off unless NOTIFICATIONS_ENABLED is "1"; until this call existed the
+        // queue filled and nothing ever drained it.
+        if let Err(e) = notifications::dispatch(&env).await {
+            tracing::warn!(error = %e, "notification dispatch failed");
         }
         // Give finished sandbox events' rent back to the organizer key (SG3).
         sandbox::config::seed_from_env(&env);

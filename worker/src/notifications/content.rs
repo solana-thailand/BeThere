@@ -1,4 +1,5 @@
 use super::{Notification, policy::NotificationKind};
+use event_checkin_domain::models::deposit::SlipRejectReason;
 use event_checkin_domain::models::event::EventConfig;
 use serde::Serialize;
 
@@ -32,6 +33,43 @@ pub struct Render<'a> {
     pub online: bool,
     pub needs_deposit: bool,
     pub base: &'a str,
+    /// Why the slip was rejected (`deposit_rejected` only; `None` otherwise).
+    pub reject_reason: Option<SlipRejectReason>,
+}
+
+/// What to fix, in English then Thai. The same sentences as the deposit page
+/// (`frontend-leptos/locales/*/deposit.json`, `thb.reason_*`).
+pub fn reject_reason_text(reason: SlipRejectReason) -> (&'static str, &'static str) {
+    match reason {
+        SlipRejectReason::WrongAmount => (
+            "The amount on your slip doesn't match the deposit. Please transfer the exact amount shown on the deposit page and upload that slip.",
+            "ยอดเงินในสลิปไม่ตรงกับค่ามัดจำ กรุณาโอนตามยอดที่แสดงในหน้ามัดจำ แล้วอัปโหลดสลิปนั้น",
+        ),
+        SlipRejectReason::WrongAccount => (
+            "The money went to a different account. Please check the PromptPay details on the deposit page.",
+            "เงินโอนเข้าบัญชีอื่น กรุณาตรวจสอบพร้อมเพย์ในหน้ามัดจำ",
+        ),
+        SlipRejectReason::Unreadable => (
+            "We couldn't read your slip. Please upload a clear screenshot of the whole slip.",
+            "อ่านสลิปไม่ได้ กรุณาอัปโหลดภาพหน้าจอสลิปที่ชัดและเห็นครบทั้งใบ",
+        ),
+        SlipRejectReason::NotASlip => (
+            "The image you uploaded isn't a transfer slip. Please upload the slip from your bank app.",
+            "รูปที่อัปโหลดไม่ใช่สลิปโอนเงิน กรุณาอัปโหลดสลิปจากแอปธนาคาร",
+        ),
+        SlipRejectReason::PaymentNotFound => (
+            "The organizer couldn't find this transfer in their account. If you did pay, contact the organizer with your slip.",
+            "ผู้จัดไม่พบยอดโอนนี้ในบัญชี ถ้าโอนแล้วจริง กรุณาติดต่อผู้จัดพร้อมสลิป",
+        ),
+        SlipRejectReason::Duplicate => (
+            "This slip was already used for another registration. Please upload the slip for your own transfer.",
+            "สลิปนี้ถูกใช้กับการลงทะเบียนอื่นแล้ว กรุณาอัปโหลดสลิปการโอนของคุณเอง",
+        ),
+        SlipRejectReason::Other => (
+            "Please contact the organizer to find out what to fix.",
+            "กรุณาติดต่อผู้จัดเพื่อสอบถามว่าต้องแก้ไขอะไร",
+        ),
+    }
 }
 
 pub fn render(
@@ -44,6 +82,7 @@ pub fn render(
         online,
         needs_deposit,
         base,
+        reject_reason,
     }: &Render<'_>,
 ) -> Message {
     let title = match *kind {
@@ -104,12 +143,16 @@ pub fn render(
     };
     let start = chrono::DateTime::from_timestamp_millis(event.event_start_ms);
     let end = chrono::DateTime::from_timestamp_millis(event.event_end_ms);
-    let when = if event.time_tba {
-        "Time to be announced".into()
-    } else {
-        start
-            .map(|d| d.format("%a, %d %b %Y at %H:%M UTC").to_string())
-            .unwrap_or_else(|| "See the event page for the time".into())
+    // Bangkok time in both languages, as the subscriber announcement does: an
+    // attendee reading "06:00 UTC" for a 13:00 meetup has to do sums.
+    let when = match (event.time_tba, start) {
+        (true, _) => "Time to be announced".into(),
+        (false, Some(_)) => format!(
+            "{} / {}",
+            crate::subscribers::copy::when(event.event_start_ms, false),
+            crate::subscribers::copy::when(event.event_start_ms, true)
+        ),
+        (false, None) => "See the event page for the time".into(),
     };
     let location = if *online {
         "Online — open your ticket for the session link"
@@ -121,13 +164,26 @@ pub fn render(
         clean(name),
         clean(&event.name)
     );
+    let reason = reject_reason
+        .filter(|_| *kind == NotificationKind::DepositRejected)
+        .map(reject_reason_text);
+    if let Some((en, th)) = reason {
+        text.push_str(&format!("\nWhat to fix: {en}\nสิ่งที่ต้องแก้: {th}\n"));
+    }
     let mut html = format!(
-        "<h1>{}</h1><p>Hi {},</p><h2>{}</h2><p><strong>When:</strong> {}<br><strong>Where:</strong> {}</p><p><a href=\"{}\">{}</a></p><p><a href=\"{}\">Your ticket</a></p>",
+        "<h1>{}</h1><p>Hi {},</p><h2>{}</h2><p><strong>When:</strong> {}<br><strong>Where:</strong> {}</p>{}<p><a href=\"{}\">{}</a></p><p><a href=\"{}\">Your ticket</a></p>",
         escape(title),
         escape(name),
         escape(&event.name),
         escape(&when),
         escape(location),
+        reason
+            .map(|(en, th)| format!(
+                "<p><strong>What to fix:</strong> {}<br>{}</p>",
+                escape(en),
+                escape(th)
+            ))
+            .unwrap_or_default(),
         escape(&action),
         escape(action_label),
         escape(&ticket)
@@ -203,6 +259,7 @@ mod tests {
             online: false,
             needs_deposit: true,
             base: "https://bethere.example",
+            reject_reason: None,
         });
         assert!(!message.subject.contains(['\r', '\n']));
         assert!(!message.html.contains("<img"));
@@ -213,7 +270,9 @@ mod tests {
                 .contains("/deposit/a%2Fone?event_id=event%26one")
         );
         assert!(message.html.contains("Add to calendar"));
-        assert!(message.text.contains("UTC"));
+        assert!(message.text.contains("(Bangkok, GMT+7)"));
+        assert!(message.text.contains("(เวลาไทย)"));
+        assert!(!message.text.contains("UTC"));
         assert!(message.text.contains("Your ticket:"));
     }
     #[test]
@@ -229,11 +288,42 @@ mod tests {
             online: true,
             needs_deposit: false,
             base: "https://bethere.example",
+            reject_reason: None,
         });
         assert!(!message.text.contains("/deposit/"));
         assert!(!message.text.contains("Add to calendar"));
         assert!(message.text.contains("Time to be announced"));
         assert!(message.text.contains("session link"));
+    }
+    /// A rejected slip says what to fix, in English and Thai; no other kind
+    /// carries the line, even if a stale reason is passed in.
+    #[test]
+    fn rejected_slip_mail_says_what_to_fix_in_both_languages() {
+        let (job, event) = fixture();
+        let render_kind = |kind| {
+            render(&Render {
+                job: &job,
+                kind,
+                event: &event,
+                email: "a@example.com",
+                name: "Builder",
+                online: false,
+                needs_deposit: true,
+                base: "https://bethere.example",
+                reject_reason: Some(SlipRejectReason::WrongAmount),
+            })
+        };
+        let rejected = render_kind(NotificationKind::DepositRejected);
+        let (en, th) = reject_reason_text(SlipRejectReason::WrongAmount);
+        assert!(rejected.text.contains(&format!("What to fix: {en}")));
+        assert!(rejected.text.contains(th));
+        assert!(rejected.html.contains("What to fix:"));
+        let reminder = render_kind(NotificationKind::Reminder);
+        assert!(!reminder.text.contains("What to fix"));
+        for reason in SlipRejectReason::ALL {
+            let (en, th) = reject_reason_text(reason);
+            assert!(!en.is_empty() && !th.is_empty() && !en.contains("://"));
+        }
     }
     /// The survey is the only kind sent after the event: it must point at the
     /// page that carries the questions, never at a deposit that can no longer be
@@ -254,6 +344,7 @@ mod tests {
             online: false,
             needs_deposit: true, // an unpaid deposit must not hijack a post-event message
             base: "https://bethere.example",
+            reject_reason: None,
         });
         assert!(message.text.contains("https://bethere.example/feedback"));
         // The single-event route is still live for the recap QR codes, but a

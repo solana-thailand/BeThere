@@ -18,7 +18,7 @@ fn mail<'a>(to: &'a str, subject: &'a str, text: &'a str, unsub: &'a str) -> Mai
         to,
         subject,
         text,
-        unsubscribe_url: unsub,
+        unsubscribe_url: Some(unsub),
     }
 }
 
