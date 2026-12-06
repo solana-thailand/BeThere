@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BeThere Turnout Markets (devnet demo)</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="banner">Devnet · TEST tokens · no real money</div>
@@ -57,7 +57,7 @@
       <p class="small" id="position">–</p>
       <div class="bet-row" id="bet-row">
         <label for="amount">Stake (TEST)</label>
-        <input id="amount" type="number" min="0.000001" step="any" value="1" inputmode="decimal">
+        <input id="amount" type="number" min="1" step="1" value="5" inputmode="numeric">
         <button id="bet-yes" class="yes">Bet Yes</button>
         <button id="bet-no" class="no">Bet No</button>
       </div>
@@ -88,6 +88,6 @@
     market <a id="link-market" target="_blank" rel="noopener">–</a>
   </footer>
 </main>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

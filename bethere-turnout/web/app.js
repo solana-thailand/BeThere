@@ -360,6 +360,10 @@ function log(html) {
 function showError(e) {
   console.warn(e);
   const text = String(e?.message || e);
+  if (/reject|cancel|denied/i.test(text)) {
+    log(`<span class="err">Cancelled in the wallet. If the wallet warned that the transaction would fail, check the phase above: the program would refuse it.</span>`);
+    return;
+  }
   const m = text.match(/custom program error: 0x([0-9a-f]+)/i) || text.match(/"Custom":\s*(\d+)/);
   let name = "";
   if (m) {
@@ -403,8 +407,11 @@ async function send(ixs, label) {
 }
 
 async function bet(side) {
-  const amount = Math.round(Number($("amount").value) * UNIT);
-  if (!(amount > 0)) throw new Error("enter a stake above 0");
+  // Whole TEST only: the stake box steps by 1, so the arrows never produce
+  // values like 4.000001.
+  const whole = Number($("amount").value);
+  if (!Number.isInteger(whole) || whole < 1) throw new Error("enter a whole number of TEST, 1 or more");
+  const amount = whole * UNIT;
   const ta = await tokenAccount();
   if (!ta) throw new Error("this wallet has no TEST token account (see the note above)");
   const data = new Uint8Array(10);
