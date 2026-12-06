@@ -1,0 +1,34 @@
+[workspace]
+members = [".", "escrow-view"]
+
+[package]
+name = "bethere-turnout"
+version = "0.1.0"
+edition = "2021"
+description = "BeThere Turnout Markets: a parimutuel market on how many depositors of a BeThere escrow event check in (devnet)"
+
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ['cfg(target_os, values("solana"))']
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+alloc = []
+client = []
+debug = []
+
+# Same pinned Quasar revisions as bethere-escrow/Cargo.toml, so the escrow state
+# compiled through escrow-view is built by the exact macro version that built
+# the deployed escrow.
+[dependencies]
+quasar-lang = { git = "https://github.com/blueshift-gg/quasar", rev = "3d6fb0d8574702f2e364d5ab6ee7a31ec21304e6" }
+quasar-spl = { git = "https://github.com/blueshift-gg/quasar", rev = "3d6fb0d8574702f2e364d5ab6ee7a31ec21304e6" }
+solana-instruction = { version = "3.2.0" }
+bethere-escrow-view = { path = "escrow-view" }
+
+[dev-dependencies]
+quasar-svm = { git = "https://github.com/blueshift-gg/quasar-svm", rev = "cf3c06a08a9009631d42d7942a574da1eac6104d" }
+spl-token-interface = { version = "2.0.0" }
+solana-program-pack = { version = "3.1.0" }
