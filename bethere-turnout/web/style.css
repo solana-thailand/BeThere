@@ -51,3 +51,12 @@ a { color: var(--accent); }
 @media (max-width: 560px) {
   .compare, .times { grid-template-columns: 1fr; }
 }
+
+/* Phase strip: where the market is, and the one action that fits. */
+[hidden] { display: none !important; }
+.phases { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; margin: .8rem 0 .3rem; }
+.phases li { font-size: .82rem; padding: .2rem .6rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted, #667); }
+.phases li.done { color: var(--muted, #667); text-decoration: line-through; text-decoration-color: var(--line); }
+.phases li.now { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.phase-line { margin: .2rem 0 .8rem; font-weight: 600; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }

@@ -85,8 +85,18 @@ let marketKey = null;
 let market = null;
 let deposits = [];
 let chainNow = null;
+let chainFetchedAt = 0; // local seconds when chainNow was read
 let wallet = null;
 let account = null;
+let position = null; // this wallet's Position, if any
+let busy = false;    // a transaction is in flight
+
+// The chain clock, advanced by local time between RPC refreshes (15 s), so
+// countdowns tick every second but phase changes follow the chain.
+function nowChain() {
+  if (chainNow === null) return Math.floor(Date.now() / 1000);
+  return chainNow + Math.floor(Date.now() / 1000 - chainFetchedAt);
+}
 
 const pda = (seeds) => PublicKey.findProgramAddressSync(seeds, TURNOUT)[0];
 const vaultPda = (m) => pda([Buffer.from("vault"), m.toBuffer()]);
@@ -108,13 +118,14 @@ async function load() {
   deposits = list.map((a) => decodeDeposit(a.pubkey, a.account.data))
     .sort((a, b) => byteCompare(a.attendee, b.attendee));
   chainNow = await connection.getBlockTime(slot);
+  chainFetchedAt = Date.now() / 1000;
   render();
   if (account) await renderPosition();
 }
 
 function when(ts) {
   const d = new Date(ts * 1000);
-  const left = ts - (chainNow ?? Math.floor(Date.now() / 1000));
+  const left = ts - nowChain();
   const rel = left > 0 ? `in ${dur(left)}` : `${dur(-left)} ago`;
   return `${d.toLocaleString()} (${rel})`;
 }
@@ -130,13 +141,6 @@ function render() {
   const m = market;
   const status = STATUS[m.status] ?? String(m.status);
   $("question").textContent = `Will at least ${m.threshold / 100}% of depositors check in?`;
-  const pill = $("status-pill");
-  pill.textContent = status;
-  pill.className = "pill " + (m.status === 0 ? "open" : m.status === 1 ? "yes" : m.status === 2 ? "no" : "");
-  $("t-close").textContent = when(m.closeTs);
-  $("t-end").textContent = when(m.eventEnd);
-  $("t-deadline").textContent = when(m.deadline);
-
   const total = m.yes + m.no;
   const implied = total ? pct(m.yes, total) : null;
   $("forecast-pct").textContent = implied === null ? "no bets" : `${implied}% Yes`;
@@ -172,6 +176,113 @@ function render() {
   const lm = $("link-market");
   lm.textContent = marketKey.toBase58();
   lm.href = explorer("address", marketKey.toBase58());
+  renderPhase();
+}
+
+// ---------------------------------------------------------------- phase
+
+// Where the market is in its life, from its status and the chain clock.
+// The program enforces the same boundaries; the page only mirrors them so
+// the one action that can succeed is the one offered.
+function phaseOf(m, now) {
+  if (m.status === 1 || m.status === 2) return "settled";
+  if (m.status === 3) return "void";
+  if (now < m.closeTs) return "betting";
+  if (now <= m.eventEnd) return "event";
+  if (now <= m.deadline) return "settle";
+  return "expired";
+}
+
+const STEPS = [
+  ["betting", "1 · Betting open"],
+  ["event", "2 · Event running"],
+  ["settle", "3 · Settle"],
+  ["claim", "4 · Claim"],
+];
+
+function hhmm(ts) {
+  return new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function phaseLine(ph, m, now) {
+  switch (ph) {
+    case "betting": return `Betting is open: ${dur(m.closeTs - now)} left (closes ${hhmm(m.closeTs)}).`;
+    case "event": return `Betting closed at ${hhmm(m.closeTs)}. Waiting for the event to end at ${hhmm(m.eventEnd)} (${dur(m.eventEnd - now + 1)}); check-ins still count until then.`;
+    case "settle": return `The event has ended. Anyone can resolve now (until ${new Date(m.deadline * 1000).toLocaleString()}).`;
+    case "expired": return "Nobody resolved in time. Anyone can void the market; then every stake is refunded.";
+    case "settled": return `Settled: ${m.status === 1 ? "Yes" : "No"}. Winners can claim.`;
+    case "void": return "Void: every stake can be claimed back.";
+    default: return "";
+  }
+}
+
+// Same arithmetic as src/math.rs payout(): winners get stake + pro-rata share
+// of the losing pool (rounded down); void or a one-sided market refunds all.
+function payoutOf(m, p) {
+  const Y = BigInt(m.yes), N = BigInt(m.no), y = BigInt(p.yes), n = BigInt(p.no);
+  if (m.status === 3 || Y === 0n || N === 0n) return y + n;
+  if (m.status === 1) return y === 0n ? 0n : y + (y * N) / Y;
+  if (m.status === 2) return n === 0n ? 0n : n + (n * Y) / N;
+  return 0n;
+}
+
+function renderPhase() {
+  if (!market) return;
+  const now = nowChain();
+  const ph = phaseOf(market, now);
+  const current = ph === "settled" || ph === "void" ? "claim" : ph === "expired" ? "settle" : ph;
+  const strip = $("phase-strip");
+  strip.textContent = "";
+  let passed = true;
+  for (const [key, label] of STEPS) {
+    const li = document.createElement("li");
+    li.textContent = label;
+    if (key === current) { li.className = "now"; passed = false; } else if (passed) li.className = "done";
+    strip.appendChild(li);
+  }
+  $("phase-line").textContent = phaseLine(ph, market, now);
+  // The badge follows the phase, not the raw program status: "Open" after
+  // betting has closed would read as "you can still bet".
+  const badge = {
+    betting: ["Betting open", "open"], event: ["Betting closed", ""], settle: ["Ready to settle", "open"],
+    expired: ["Not resolved in time", ""], settled: [market.status === 1 ? "Settled: Yes" : "Settled: No", market.status === 1 ? "yes" : "no"],
+    void: ["Void", ""],
+  }[ph];
+  const pill = $("status-pill");
+  pill.textContent = badge[0];
+  pill.className = "pill " + badge[1];
+  $("t-close").textContent = when(market.closeTs);
+  $("t-end").textContent = when(market.eventEnd);
+  $("t-deadline").textContent = when(market.deadline);
+  applyButtons(ph);
+}
+
+function show(id, on) { $(id).hidden = !on; }
+
+function applyButtons(ph) {
+  const betting = ph === "betting";
+  for (const id of ["bet-yes", "bet-no", "amount"]) $(id).disabled = busy || !betting;
+  show("bet-row", betting);
+  show("resolve", ph === "settle");
+  $("resolve").disabled = busy;
+  show("void", ph === "expired");
+  $("void").disabled = busy;
+  const canClaimPhase = ph === "settled" || ph === "void";
+  let claimable = 0n;
+  let note = "";
+  if (canClaimPhase && position) {
+    claimable = position.claimed ? 0n : payoutOf(market, position);
+    note = position.claimed ? "Already claimed."
+      : claimable > 0n ? `You can claim ${fmt(Number(claimable))} TEST.`
+      : "Nothing to claim: your side lost.";
+  } else if (canClaimPhase) {
+    note = "This wallet did not bet on this market.";
+  }
+  show("claim", canClaimPhase && claimable > 0n);
+  $("claim").disabled = busy;
+  $("claim-note").textContent = note;
+  const waiting = { event: "Nothing to do until the event ends.", betting: "" }[ph];
+  $("wait-note").textContent = waiting ?? "";
 }
 
 // ---------------------------------------------------------------- wallet
@@ -228,14 +339,16 @@ async function renderPosition() {
   if (ta) bal = `${fmt(Number((await connection.getTokenAccountBalance(ta)).value.amount))} TEST`;
   const pos = await connection.getAccountInfo(positionPda(marketKey, me()));
   let line = `Balance: ${bal}.`;
+  position = pos ? decodePosition(pos.data) : null;
   if (pos) {
-    const p = decodePosition(pos.data);
+    const p = position;
     line += ` Your stakes: Yes ${fmt(p.yes)}, No ${fmt(p.no)}${p.claimed ? " (claimed)" : ""}.`;
   } else {
     line += " No bets from this wallet yet.";
   }
   if (!ta) line += " TEST tokens come from the demo setup: the demo payer can mint TEST to this wallet.";
   $("position").textContent = line;
+  renderPhase();
 }
 
 // ---------------------------------------------------------------- transactions
@@ -340,16 +453,22 @@ async function claim() {
   return send([new TransactionInstruction({ programId: TURNOUT, keys, data: Buffer.from([4]) })], "Claim");
 }
 
+async function voidMarket() {
+  const keys = [{ pubkey: marketKey, isSigner: false, isWritable: true }];
+  return send([new TransactionInstruction({ programId: TURNOUT, keys, data: Buffer.from([5]) })], "Void");
+}
+
 function guard(fn) {
   return async () => {
-    const buttons = document.querySelectorAll("#wallet-actions button");
-    buttons.forEach((b) => (b.disabled = true));
+    busy = true;
+    renderPhase();
     try {
       await fn();
     } catch (e) {
       showError(e);
     } finally {
-      buttons.forEach((b) => (b.disabled = false));
+      busy = false;
+      renderPhase();
     }
   };
 }
@@ -358,6 +477,7 @@ $("bet-yes").onclick = guard(() => bet(1));
 $("bet-no").onclick = guard(() => bet(0));
 $("resolve").onclick = guard(resolve);
 $("claim").onclick = guard(claim);
+$("void").onclick = guard(voidMarket);
 
 renderWallets();
 load().catch((e) => {
@@ -365,3 +485,4 @@ load().catch((e) => {
   console.error(e);
 });
 setInterval(() => load().catch(() => {}), 15000);
+setInterval(renderPhase, 1000);

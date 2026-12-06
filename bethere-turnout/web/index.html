@@ -19,6 +19,8 @@
       <h2 id="question">Loading market…</h2>
       <span class="pill" id="status-pill">…</span>
     </div>
+    <ol class="phases" id="phase-strip" aria-label="Market phase"></ol>
+    <p class="phase-line" id="phase-line" aria-live="polite"></p>
     <dl class="times">
       <div><dt>Betting closes</dt><dd id="t-close">–</dd></div>
       <div><dt>Event ends</dt><dd id="t-end">–</dd></div>
@@ -53,16 +55,19 @@
     <div id="wallet-list" class="buttons"></div>
     <div id="wallet-actions" hidden>
       <p class="small" id="position">–</p>
-      <div class="bet-row">
+      <div class="bet-row" id="bet-row">
         <label for="amount">Stake (TEST)</label>
         <input id="amount" type="number" min="0.000001" step="any" value="1" inputmode="decimal">
         <button id="bet-yes" class="yes">Bet Yes</button>
         <button id="bet-no" class="no">Bet No</button>
       </div>
       <div class="buttons">
-        <button id="resolve" class="plain">Resolve (anyone, after the event)</button>
-        <button id="claim" class="plain">Claim</button>
+        <button id="resolve" class="primary" hidden>Resolve now (anyone can)</button>
+        <button id="void" class="plain" hidden>Void (refund every stake)</button>
+        <button id="claim" class="primary" hidden>Claim</button>
       </div>
+      <p class="small muted" id="wait-note"></p>
+      <p class="small" id="claim-note"></p>
     </div>
     <p class="small" id="tx-log" aria-live="polite"></p>
   </section>
