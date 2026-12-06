@@ -26,6 +26,7 @@ use crate::pages::admin_deposit_credit_history::CreditPayoutHistory;
 use crate::pages::admin_deposit_credit_requests::{CreditPayoutCandidates, CreditRefundRequests};
 use crate::pages::admin_deposit_queue_comp::QueueCompAction;
 use crate::pages::admin_deposit_record_slip::AdminRecordSlipModal;
+use crate::pages::admin_deposit_reject_reason::RejectReasonSelect;
 use crate::pages::admin_deposit_settled::{SettledDepositList, SettledKind};
 use crate::pages::admin_deposit_slip_link::slip_link;
 use crate::pages::admin_deposit_slip_proposal::SlipProposalLine;
@@ -115,6 +116,8 @@ pub fn AdminDeposits(
     let (refresh_counter, set_refresh_counter) = signal(0u32);
     let (action_pending, set_action_pending) = signal(None::<String>);
     let (confirm_reject_id, set_confirm_reject_id) = signal(None::<String>);
+    // The reason picked between the two Reject clicks (shown to the attendee).
+    let reject_pick = RwSignal::new(None::<api::SlipRejectReason>);
     // Mirrors confirm_reject_id: the comp button also needs a deliberate
     // second click, because it writes off money and cannot be undone here.
     let (confirm_comp_id, set_confirm_comp_id) = signal(None::<String>);
@@ -258,6 +261,7 @@ pub fn AdminDeposits(
                 event_id,
                 attendee_id: attendee_id.clone(),
                 approved: true,
+                reject_reason: None,
             };
             match api::verify_thb_slip(&body).await {
                 Ok(_) => {
@@ -333,16 +337,16 @@ pub fn AdminDeposits(
     let handle_reject = move |slip: ThbDepositInfo| {
         let attendee_id = slip.attendee_id.clone();
 
-        // First click: enter confirm state
+        // First click: ask for the reason. No timeout, unlike the other
+        // two-step buttons: picking from the list takes longer than 3 s.
         if confirm_reject_id.get().as_deref() != Some(&attendee_id) {
+            reject_pick.set(None);
             set_confirm_reject_id.set(Some(attendee_id.clone()));
-            let set_confirm = set_confirm_reject_id;
-            gloo_timers::callback::Timeout::new(3000, move || {
-                set_confirm.set(None);
-            })
-            .forget();
             return;
         }
+        let Some(reason) = reject_pick.get_untracked() else {
+            return;
+        };
 
         // Second click: execute the actual reject
         let event_id = slip.event_id.clone();
@@ -355,6 +359,7 @@ pub fn AdminDeposits(
                 event_id,
                 attendee_id: attendee_id.clone(),
                 approved: false,
+                reject_reason: Some(reason),
             };
             match api::verify_thb_slip(&body).await {
                 Ok(_) => {
@@ -691,9 +696,15 @@ pub fn AdminDeposits(
                                             >
                                                 {if approve_loading { "Approving..." } else { "✓ Approve" }}
                                             </button>
+                                            {is_confirming.then(|| view! {
+                                                <RejectReasonSelect
+                                                    pick=reject_pick
+                                                    on_cancel=Callback::new(move |()| set_confirm_reject_id.set(None))
+                                                />
+                                            })}
                                             <button
                                                 class=if is_confirming { "btn btn-confirm-danger btn-sm" } else { "btn btn-danger btn-sm" }
-                                                disabled=reject_disabled
+                                                disabled=move || reject_disabled || (is_confirming && reject_pick.get().is_none())
                                                 on:click=move |_| handle_reject(slip_for_reject.clone())
                                             >
                                                 {if reject_loading { "Rejecting..." } else if is_confirming { "⚠ Confirm Reject?" } else { "✗ Reject" }}

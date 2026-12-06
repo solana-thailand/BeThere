@@ -175,6 +175,7 @@ pub(crate) async fn apply_rollover_deposit_status(
         deposit_order: 0,
         refundable: true,
         rejected: false,
+        reject_reason: None,
     };
 
     if let Some(kv_ref) = kv {

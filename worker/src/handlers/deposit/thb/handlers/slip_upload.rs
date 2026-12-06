@@ -419,6 +419,7 @@ pub async fn upload_thb_slip_handler(
         deposit_order,
         refundable,
         rejected: false,
+        reject_reason: None,
     };
 
     event_store::save_deposit_status(kv, &deposit_status, d1)

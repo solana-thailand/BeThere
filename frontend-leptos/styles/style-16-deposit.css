@@ -236,6 +236,12 @@
     color: var(--text-secondary);
     line-height: 1.5;
 }
+/* Why the organizer rejected the slip: the line the attendee acts on. */
+.dep2-reject-reason {
+    margin-top: 0.4rem;
+    color: var(--text-primary);
+    font-weight: 600;
+}
 .dep2-countdown-timer {
     font-family: var(
         --font-mono,
