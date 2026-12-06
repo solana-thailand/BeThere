@@ -1,10 +1,11 @@
 # 051: Attendee comms before Cinema Prompt (12 Dec 2026)
 
-Status: **in progress.** Release 9 is being deployed to prod (main 31a96c7f,
-migration 0070 applied 2026-12-06 after backup
-`backup-prod-20261206-1205.sql`). Release 10 is built on
-`feature/skip-single-payment-choice`, not merged yet. Email to attendees is on
-in prod but limited to bethere.sol@gmail.com until a real mail is seen.
+Status: **in progress.** Release 9 **deployed to prod 2026-12-06** (main
+31a96c7f, version 5740a6f2; previous e2295eb1). Migration 0070 applied after
+backup `backup-prod-20261206-1205.sql`; wasm 30×200, health stamp matches,
+write smoke green. Email is on in prod but limited to bethere.sol@gmail.com;
+the first real mail waits on the owner registering for the public test event
+`bethere-email-test-1206` (delete it after). Release 10 is PR 337, not merged.
 
 ## Why
 
@@ -40,10 +41,10 @@ in EN and TH. Not yet done: a real mail.
 
 ### Remaining steps
 
-1. Prod deploy: wasm 200s, health stamp `git:31a96c7f…`, write smoke with the
-   smoke token, open the event page. Log to `deploy-guard.log`.
-2. **First real mail.** Create a private online test event with no deposit on
-   prod; the owner registers while signed in as bethere.sol@gmail.com; the
+1. ~~Prod deploy~~ done 2026-12-06 (see Status).
+2. **First real mail.** A public online test event with no deposit,
+   `bethere-email-test-1206` (a private event admits only its organizers and
+   staff, not a normal self-registration); the owner registers while signed in as bethere.sol@gmail.com; the
    "registration saved" mail should arrive by the next :17. Check its row in
    the organizer's Notifications panel (`accepted` + a Gmail message id).
    Delete the test event afterwards.
