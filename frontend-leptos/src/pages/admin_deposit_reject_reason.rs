@@ -32,7 +32,7 @@ pub fn RejectReasonSelect(
 ) -> impl IntoView {
     view! {
         <select
-            class="admin-refund-form-select"
+            class="admin-refund-form-select admin-reject-reason-select"
             aria-label="Reason the attendee will see"
             on:change=move |ev| {
                 let value = event_target_value(&ev);
