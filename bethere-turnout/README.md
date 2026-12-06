@@ -135,6 +135,9 @@ bethere-turnout/scripts/test.sh                     # v3 build + host tests + SV
 python3 bethere-turnout/scripts/mutation_check.py   # removes each guard, expects its test to fail
 ```
 
+CI runs both on every code change (job `turnout-tests` in
+`.github/workflows/ci.yml`, Agave 4.4.2), plus fmt and clippy on both crates.
+
 `test.sh` builds the program with `cargo-build-sbf --arch v3` and checks the
 ELF says v3. The SVM tests (`svm-tests/`, their own workspace and lockfile,
 because the quasar-svm that loads v3 cannot share a dependency graph with

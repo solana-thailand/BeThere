@@ -18,6 +18,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENV = dict(os.environ)
 ENV.pop("RUSTUP_TOOLCHAIN", None)
+# Mutants are deliberately broken code; CI's RUSTFLAGS=-D warnings would turn
+# a harmless warning in one (e.g. an unused Result) into a build failure and
+# end the run for the wrong reason. The clean build is linted by test.sh/clippy.
+ENV["RUSTFLAGS"] = ""
 HOME = pathlib.Path.home()
 PROG_TARGET = os.environ.get("TURNOUT_TARGET_DIR", str(HOME / ".cargo/target-turnout-v3"))
 OUT = pathlib.Path(PROG_TARGET) / "deploy"
