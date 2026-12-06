@@ -48,9 +48,9 @@ market="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["marke
 
 cat <<MSG
 
-Open the page (start the server first if it is not running):
-  cd $here/web && python3 -m http.server 8766 --bind 127.0.0.1
-  http://127.0.0.1:8766/?market=$market
+Open the page:
+  https://bethere-turnout.pages.dev/?market=$market
+(local copy: cd $here/web && python3 -m http.server 8766, then http://127.0.0.1:8766/?market=$market)
 
 Betting is open for $betting min; the event ends in $minutes min.
 Next steps (same folder every time):
