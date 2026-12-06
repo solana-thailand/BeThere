@@ -15,7 +15,7 @@
 | `NOTIFICATIONS_ENABLED` | `"1"` sends; anything else leaves the queue untouched. Prod: `"0"` until the owner says go. |
 | `NOTIFICATION_TRANSPORT` | `"gmail"` (free) or anything else for Cloudflare Email Sending. |
 | `NOTIFICATIONS_KINDS` | Comma list of kinds to send; others are retired as `KIND_OFF`. |
-| `NOTIFICATIONS_ONLY_TO` | Comma list of addresses; when set, everyone else's row is retired as `NOT_IN_ONLY_TO`. Staging sets it to the project inbox. |
+| `NOTIFICATIONS_ONLY_TO` | Comma list of addresses; when set, everyone else's row is held (re-checked hourly, no attempt spent) and sent once the list is cleared. |
 
 The hourly cron (`17 * * * *`, every tick except 03:xx UTC) calls
 `notifications::dispatch` after the subscriber announcer. Before 2026-12-06 no

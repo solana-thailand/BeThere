@@ -5,9 +5,10 @@
 //!   not listed is retired as `cancelled` with code `KIND_OFF`, so turning a
 //!   kind on later does not release a backlog of stale messages.
 //! - `NOTIFICATIONS_ONLY_TO`: a comma list of addresses. When set, mail to
-//!   anyone else is retired with code `NOT_IN_ONLY_TO`. This is the staging
-//!   and first-run guard: the queue can be switched on against real rows
-//!   while only test inboxes receive anything.
+//!   anyone else is held (deferred an hour, no attempt spent), not retired.
+//!   This is the first-run guard: the queue can be switched on against real
+//!   rows while only test inboxes receive anything, and clearing the list
+//!   sends the held mail.
 //!
 //! Absent or blank means "no narrowing" for both.
 

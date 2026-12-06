@@ -97,8 +97,9 @@ SHIM
 # Slug of a seeded demo event; the landing shows "View a sample event" when
 # no event is live. Empty hides the button (.plans/038 P2-f).
 SAMPLE_EVENT_SLUG = ""
-# Set to 1 only after migration 0030 and verified sender setup (docs/notifications.md).
-NOTIFICATIONS_ENABLED = "0"
+# On since 2026-12-06 (owner go), first limited to the project inbox by
+# NOTIFICATIONS_ONLY_TO below; clear that list once a real mail has arrived.
+NOTIFICATIONS_ENABLED = "1"
 NOTIFICATION_FROM = ""
 # Who carries the notifications: "gmail" is the free path (MAIL_FROM and the
 # GMAIL_* secrets below, same as the announcer); anything else is Cloudflare
@@ -107,9 +108,9 @@ NOTIFICATION_TRANSPORT = "gmail"
 # Kinds the queue sends (`notifications::filter`); a kind left out is retired
 # as KIND_OFF. The survey stays off until a post-event form is set up.
 NOTIFICATIONS_KINDS = "registration,reminder,deposit_confirmed,deposit_rejected"
-# When set, only these addresses receive mail; everyone else's row is retired
-# as NOT_IN_ONLY_TO. Blank = everyone (the normal state once enabled).
-NOTIFICATIONS_ONLY_TO = ""
+# When set, only these addresses receive mail; everyone else's row is held
+# (re-checked hourly) and goes out once the list is cleared. Blank = everyone.
+NOTIFICATIONS_ONLY_TO = "bethere.sol@gmail.com"
 # The Gmail account the announcer sends from (.plans/045 R4.12); the token
 # secrets GMAIL_CLIENT_ID/GMAIL_CLIENT_SECRET/GMAIL_REFRESH_TOKEN belong to it.
 MAIL_FROM = "bethere.sol@gmail.com"

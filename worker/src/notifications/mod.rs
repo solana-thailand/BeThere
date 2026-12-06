@@ -118,7 +118,17 @@ pub async fn dispatch(env: &Env) -> Result<(), String> {
                 continue;
             }
             Ok(Prepared::Ready(message)) if !filter.allows_recipient(&message.to) => {
-                ("cancelled", String::new(), "NOT_IN_ONLY_TO".into(), 0)
+                // Held, not retired: a real attendee's mail waits an hour and
+                // is looked at again, so lifting NOTIFICATIONS_ONLY_TO sends
+                // it instead of having thrown it away. No attempt is spent.
+                let until = chrono::Utc::now().timestamp().saturating_add(3600);
+                db.prepare(include_str!("sql/defer.sql"))
+                    .bind_refs(&[D1Type::Real(until as f64), D1Type::Real(job.id as f64)])
+                    .map_err(|e| e.to_string())?
+                    .run()
+                    .await
+                    .map_err(|e| e.to_string())?;
+                continue;
             }
             Ok(Prepared::Skip(code)) => ("cancelled", String::new(), code.into(), 0),
             Ok(Prepared::Ready(message)) => match sender.send(&message).await {
