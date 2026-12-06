@@ -13,13 +13,14 @@ PY=/tmp/bethere-turnout-venv/bin/python; D=bethere-turnout/scripts/demo.py
 O=~/.config/bethere-turnout/demo-video/          # a new folder for each take
 $PY $D setup  --out $O --minutes 12
 $PY $D market --out $O                            # prints the market address
+$PY $D fund   --out $O --to <your wallet's public address>   # this run's TEST + 0.2 SOL
 cd bethere-turnout/web && python3 -m http.server 8766 --bind 127.0.0.1
 # open http://127.0.0.1:8766/?market=<market address>
 ```
 
-- Phantom or Solflare is set to **devnet**. The wallet needs a little devnet
-  SOL and some TEST tokens. TEST comes from the demo payer, who holds the
-  mint authority; the page does not mint.
+- Phantom or Solflare is set to **devnet**. Each `setup` makes its own TEST
+  token, so run `fund` after every `setup`: it mints that run's TEST to your
+  wallet and sends 0.2 devnet SOL (only the public address is needed).
 - **Try one bet through the page with the real wallet before you record.**
   Only a mock wallet has been tested so far.
 - Open the Explorer tab for the program:

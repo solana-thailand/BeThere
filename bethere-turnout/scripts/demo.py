@@ -7,6 +7,8 @@ camera:
   setup    fresh TEST token (not USDC), 6 attendees + 3 bettors (new
            keypairs), a real bethere-escrow event and 6 deposits
   market   create the market "at least 80% of depositors check in"; 3 bets
+  fund     give an outside wallet (--to <public address>) this run's TEST
+           tokens and a little SOL, so it can bet from the demo page
   checkin  the organizer (payer) checks in 5 of the 6, before event_end
   resolve  wait for event_end on the chain clock, then resolve with every
            deposit account (ascending by attendee)
@@ -433,6 +435,32 @@ class Demo:
                     raise
         self.status()
 
+    def fund(self):
+        """Give an outside wallet (e.g. the presenter's Phantom) this run's
+        TEST tokens and a little devnet SOL, so it can bet from the page.
+        Only a public address is needed; the wallet keeps its own key."""
+        if not self.args.to:
+            sys.exit("fund needs --to <wallet public address>")
+        who = Pubkey.from_string(self.args.to)
+        mint = Pubkey.from_string(self.need("mint", "setup"))
+        p = self.payer
+        funded = self.state.setdefault("funded", {})
+        if str(who) in funded:
+            ta = Pubkey.from_string(funded[str(who)])
+            print(f"already funded: TEST account {ta}")
+        else:
+            holder = Keypair()
+            ixs = self.new_token_account(who, mint, holder)
+            ixs.append(self.mint_to(mint, holder.pubkey(), self.args.tokens * UNIT))
+            ixs.append(transfer(TransferParams(from_pubkey=p.pubkey(), to_pubkey=who,
+                                               lamports=int(self.args.sol * 1e9))))
+            self.rpc.send(ixs, p, [p, holder], f"fund {who}: {self.args.tokens} TEST + {self.args.sol} SOL")
+            ta = holder.pubkey()
+            funded[str(who)] = str(ta)
+            self.save()
+        print(f"  {who} holds {self.token_balance(str(ta)) / UNIT:g} TEST (mint {mint})")
+        print(f"  {self.link(who)}")
+
     # ---- attack: try to cheat, on chain, and show each attempt refused
 
     def attempt(self, label, ixs, signer, expected):
@@ -544,13 +572,16 @@ class Demo:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("phase", choices=["setup", "market", "checkin", "attack", "resolve", "claim", "status"])
+    ap.add_argument("phase", choices=["setup", "market", "fund", "checkin", "attack", "resolve", "claim", "status"])
     ap.add_argument("--rpc", default="https://api.devnet.solana.com")
     ap.add_argument("--payer", default="~/.config/bethere-turnout/payer.json")
     ap.add_argument("--out", default="~/.config/bethere-turnout/demo/")
     ap.add_argument("--minutes", type=int, default=12, help="setup: event ends this many minutes from now")
     ap.add_argument("--close-before", type=int, default=300,
                     help="market: betting closes this many seconds before event_end")
+    ap.add_argument("--to", help="fund: the wallet's public address")
+    ap.add_argument("--tokens", type=int, default=100, help="fund: TEST tokens to mint")
+    ap.add_argument("--sol", type=float, default=0.2, help="fund: devnet SOL to send")
     args = ap.parse_args()
     if "mainnet" in args.rpc:
         sys.exit("refusing: devnet or localnet only")
