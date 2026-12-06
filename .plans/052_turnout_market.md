@@ -1,0 +1,131 @@
+# 052: BeThere Turnout Markets (hackathon spec, 5 Dec 2026)
+
+Status: **in progress** on `feature/turnout-market` (branched from develop
+ab50fc8f on 6 Dec 2026). Copied from the draft
+`~/projects/bethere-turnout/.plans/001_turnout_market_spec.md`; the
+"Decisions on this branch" section at the end records where the build
+differs from that draft and why.
+
+**Decision (owner, 5 Dec): build inside ~/event-checkin as a BeThere module (sustainable path).**
+
+Hackathon: Perps and Prediction Markets, hackathons.solana.com/hackathons/perps-and-prediction-markets
+Deadline: Tue 8 Dec 2026 16:00 ET = **Wed 9 Dec 04:00 Bangkok**. Aim to submit Tue 8 Dec 20:00 Bangkok.
+Judging question: "could this be a real product that people will actually use?" (real user and problem,
+working end-to-end demo, why Solana, execution). Only work done during the hackathon counts: this repo is new;
+BeThere escrow is an existing dependency and must be named as such in the submission.
+
+## Problem (real, ours)
+Organisers order food and seats for the people they think will come, and the list is not the room.
+Do NOT quote "67 registered, 25 came" for RTM #1: the 67 is the Luma list, which includes 20 invite-only names who never
+registered and people who could not be reached for follow-up when registration moved from Luma to BeThere (owner, 5 Dec).
+Owner-chosen figure (3 Oct): 25 of 45 in-person who registered came (56%). With a deposit, 90 of 94 payers came across RTM #1-#6.
+(Source: devrel-helper reports/phase-1/facts.yml `rtm1_registered` / `payers_rtm1_6`; recheck before quoting.)
+The leak itself is part of the problem: sign-up on one platform, follow-up on another, contacts lost in between.
+A market on "how many depositors will show up" gives the organiser a live forecast and gives the community a stake.
+
+## Why Solana (the hook)
+The market resolves itself from another program's accounts. BeThere escrow (devnet, `C6HDeZES9aPpNwe3UvS9ecmfcRhH1XeJb8PGJmLG3z3T`,
+Quasar, `event-checkin/bethere-escrow/src/state.rs`) already stores, per attendee, `AttendeeDeposit { checked_in }` and per event
+`EventEscrow { deposit_amount, total_deposited, event_end }`. Anyone can call `resolve` with the deposit PDAs; the program
+checks them and counts `checked_in`. No separate oracle feed or vote, but the organiser who sets `checked_in` is still the
+source of truth; what chain adds is that every attendee can see their own flag and the count is public and recomputable.
+**No real attendee money has gone through the escrow** (event-checkin README: devnet only; RTM deposits were THB, records in D1).
+So there is no real on-chain turnout yet: the demo runs on a devnet event with test wallets, labelled as such, and the
+RTM #1-#6 figures are off-chain context from D1, not market data.
+
+## Program (Anchor, devnet)
+- `create_market(escrow, threshold_bps, close_ts)`: binary question "checked-in / depositors >= threshold". close_ts <= event start.
+- `bet(side: Yes|No, amount)`: USDC (devnet) into the market vault until close_ts. Parimutuel pools: simplest correct mechanism for 3 days.
+- `resolve(remaining_accounts = every AttendeeDeposit of the escrow)`, after `event_end`:
+  - each account owned by the escrow program id, discriminator 2, version 1, `event == escrow`, PDA seeds `["deposit", escrow, attendee]` re-derived, no duplicates;
+  - count must equal `total_deposited / deposit_amount` (all depositors present, none hidden);
+  - outcome = checked_in * 10_000 >= threshold_bps * count.
+  - Too many accounts for one TX: allow chunked `resolve_partial` with a running tally and a bitmap or sorted-attendee cursor.
+- `claim`: winners get stake + pro rata share of the losing pool. If one side is empty, everyone is refunded.
+- Read escrow accounts by raw bytes (layout in state.rs, 1-byte discriminator), not by importing Quasar types.
+
+## Trust and limits (say these in the README; judges reward honesty)
+- `checked_in` is set by the organiser authority, so the organiser is the de-facto oracle; they must not trade their own market (not enforceable on chain; disclose).
+- Devnet only, test USDC. Real-money betting is illegal in Thailand; no mainnet, no real money in this hackathon.
+- Deposit/forfeit policy in BeThere is still open; this market does not depend on forfeits.
+- Not built: pm-AMM pricing (stretch goal for the $1,000 PREDICT bounty), per-person markets (privacy).
+- Roadmap only (owner asked 5 Dec): events on other platforms (Luma etc.). Their check-in counts are not on chain and
+  only the host can read them, so resolution would need an organiser-signed attestation with a bond and a dispute window,
+  and only with the host's consent. Say it in the README/video as "next", do not build it this week.
+
+## Demo (devnet, end to end)
+1. Create a devnet escrow event with ~6 test wallets via `event-checkin/scripts/e2e/` (run, do not edit that repo).
+2. Create a market "at least 80% show up"; 3 wallets bet (one page, Wallet Standard: Solflare/Phantom; Solflare is a judge partner).
+3. Organiser checks in 5 of 6; after event_end anyone presses Resolve; winners claim.
+4. Page shows the forecast (pool ratio) next to the actual turnout, plus RTM #1-#6 history as context.
+
+## Days
+- Sat 5-Sun 6: program + LiteSVM tests (fake escrow accounts with exact byte layout; plant a wrong owner, duplicate, missing depositor, wrong event: each must fail).
+- Mon 7: devnet deploy, real escrow event, page.
+- Tue 8: 2-3 min video, README (problem, how it resolves, limits), submit by 20:00 Bangkok; edits allowed until close.
+
+## Submission text must say
+New this week: the market program, resolver, page. Existing: BeThere escrow (devnet) and its check-in flow, used read-only.
+
+## Owner rules for this branch (6 Dec)
+
+- Program `bethere-turnout/` beside `bethere-escrow/`, Quasar like the escrow; switch to Anchor 1.2.1 reading bytes
+  per state.rs only if Quasar blocks for more than half a day.
+- `bethere-escrow/` is not edited. No staging/prod Worker deploy before submission; a demo page is separate or behind
+  a flag that is off by default. Devnet only, freshly generated test keypairs.
+- All hackathon work lives on this branch, so judges can see what was built this week.
+- Figures: 25/45 (56%) and 90/94 payers, re-measured before use with the source named. Never "67 → 25", never
+  "no oracle needed", never "real users on chain".
+- Push, PR and submit only on the owner's word. Report before the devnet deploy.
+
+## Decisions on this branch
+
+1. **Escrow state is imported, not retyped.** The draft said "read raw bytes, don't import Quasar types"; the owner
+   (6 Dec) said import the escrow state directly. `bethere-escrow/src/lib.rs` keeps `mod state` private and the
+   escrow is not edited, so a normal crate dependency is impossible. Instead `bethere-turnout/escrow-view/` is a
+   small lib crate that compiles the escrow's own `state.rs` and `errors.rs` unchanged through `#[path]`, with
+   `declare_id!` set to the escrow program id. Quasar's `#[account]` sets `OWNER = crate::ID`, so the owner and
+   discriminator checks point at the escrow program, and any change to the escrow layout changes ours at compile
+   time.
+2. **Resolution race with refunds.** In the escrow, check-in is allowed while `now <= event_end`, refund from
+   `now >= event_end`, and every refund must be paired with `close_deposit`, which deletes the deposit account.
+   So the "all depositors present" check can only pass before the first refund. `resolve` therefore requires
+   `now > event_end`, and a market not resolved by `resolve_deadline` (event_end + 3 days) can be voided by anyone,
+   which refunds every stake. Say this in the README.
+3. **Duplicates across chunks.** `resolve_partial` takes deposits in strictly ascending attendee order and keeps
+   only a cursor (the last attendee) plus two counters, so a duplicate inside or across chunks fails. If
+   `total_deposited` changes between chunks (a late deposit), the tally restarts from that chunk.
+4. **No event start on chain.** The escrow stores only `event_end`, so `close_ts < event_end` is the on-chain rule;
+   "close before the doors open" is the creator's choice, shown on the page.
+5. **The escrow organizer wallet cannot bet** on its own events (checked in `bet`). Another wallet of theirs still
+   can; disclose that.
+
+## Progress
+
+### 6 Dec 2026: program and tests (no devnet deploy yet)
+
+- `bethere-turnout/`: Quasar program (same pinned revs as the escrow), id
+  `6VXUr9y3LBxxUjRRALvqgvWM7WLLQLb8GMfNYbzNQzMX` from a keypair generated for
+  this hackathon (kept outside the repo, `~/.config/bethere-turnout/`). Quasar
+  writes its own `bethere_turnout-keypair.json` into the target dir; deploy
+  must pass `--program-keypair` with ours or the address will not match.
+- Instructions: create_market, bet, resolve, resolve_partial, claim,
+  void_market. Errors start at 100 so they never collide with the escrow's
+  0..=22, which the escrow view's `validate_version` returns.
+- Tests (`bethere-turnout/tests/`, 30): the happy path drives the **real
+  escrow .so** (create_event, deposit, mark_checked_in), then the market. The
+  guard tests change one thing each: deposit owned by another program, escrow
+  owned by another program, non-PDA address, duplicate in one tx (Quasar's own
+  `RemainingAccountDuplicate` 3016 fires first), duplicate across chunks, out
+  of order, missing depositor (one shot and chunked), deposit from another
+  event, another event's escrow, resolve before/at event_end, after the
+  window, twice, bet at/after close, organizer bet, bad side/zero stake,
+  bad close time/threshold, claim before settlement, claim twice. Each guard
+  suite has a control test that must pass unchanged.
+- `scripts/mutation_check.py`: removes each of 14 guards in turn, rebuilds,
+  and runs its tests: all 16 targeted tests failed with their guard removed,
+  and the clean rebuild is green. (With the event check removed, the
+  "another event" account is still rejected by the PDA check with a
+  different code; the test pins the code, so it fails.)
+- Not covered by a mutant: the escrow-owner check at create_market comes from
+  the same `Account<T>` type as the deposit owner check, which is covered.
