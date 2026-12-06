@@ -392,10 +392,10 @@ CLAIM_BASE_URL = "https://bethere-staging.solana-thailand.workers.dev/claim"
 # disposable, so it keeps the 30-day target value and stays the environment
 # where the deny path is actually exercised before prod ever tightens.
 CLAIM_TOKEN_TTL_SECS = "2592000"
-# Staging sends through Gmail, but only to the project's own inbox
-# (NOTIFICATIONS_ONLY_TO): every other queued row is retired unsent, so real
-# addresses in staging data never get test mail. NFT minting stays off.
-NOTIFICATIONS_ENABLED = "1"
+# Notifications stay off in staging (tests/security/test_wrangler_environments.py
+# pins "0"). When turned on, NOTIFICATIONS_ONLY_TO limits mail to the project's
+# own inbox: every other queued row is retired unsent. NFT minting stays off.
+NOTIFICATIONS_ENABLED = "0"
 NOTIFICATION_FROM = ""
 NOTIFICATION_TRANSPORT = "gmail"
 NOTIFICATIONS_KINDS = "registration,reminder,deposit_confirmed,deposit_rejected"
