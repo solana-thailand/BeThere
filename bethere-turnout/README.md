@@ -47,22 +47,38 @@ when the count does not equal `total_deposited / deposit_amount`.
 
 ## Build and test
 
-Needs the Solana toolchain and the `quasar` CLI (same as the escrow).
+Needs Agave 4.4 or newer: devnet (Agave 4.5) accepts new programs only as
+SBPF v3, and older platform-tools cannot build v3. The escrow's own source
+still builds with its pinned 3.1.10 toolchain; we do not rebuild it here.
 
 ```sh
-bethere-turnout/scripts/test.sh              # builds both programs, runs all tests
+bethere-turnout/scripts/test.sh                     # v3 build + host tests + SVM tests
 python3 bethere-turnout/scripts/mutation_check.py   # removes each guard, expects its test to fail
 ```
 
-Both use `CARGO_TARGET_DIR=~/.cargo/target-turnout` unless you set one.
-The tests load the real escrow `.so` and drive its own instructions, so the
-accounts the market reads are what the escrow really writes.
+`test.sh` builds the program with `cargo-build-sbf --arch v3` and checks the
+ELF says v3. The SVM tests (`svm-tests/`, their own workspace and lockfile,
+because the quasar-svm that loads v3 cannot share a dependency graph with
+this Quasar) load that `.so` next to the **escrow binary dumped from
+devnet** (fetched once, read-only, into `~/.cache/bethere-turnout/`). They
+create the escrow event, deposits and check-ins through the escrow's own
+instructions, so the accounts the market reads are what the deployed
+escrow really writes.
+
+## Deployed (devnet)
+
+| | |
+|---|---|
+| Program | `6VXUr9y3LBxxUjRRALvqgvWM7WLLQLb8GMfNYbzNQzMX` |
+| Binary | SBPF v3, 44,096 bytes, sha256 `10350d018edbd7f4…`; the on-chain bytes equal the tested file |
+| Source | commit `e1c0fc35` |
+| Upgrade authority | a devnet test key made for this hackathon |
 
 ## Demo
 
 `scripts/demo.py` runs the demo one step at a time against devnet (or a
 local validator). It makes a TEST token (not USDC, no value), fresh keypairs
-for 6 attendees and 3 bettors under `~/.config/bethere-turnout/demo/`, and a
+for 6 attendees and 3 bettors under the `--out` folder, and a
 real bethere-escrow event. The payer pays for everything (about 0.21 SOL,
 measured on a local validator; 0.18 of it is handed to the 9 test wallets).
 
@@ -70,7 +86,7 @@ measured on a local validator; 0.18 of it is handed to the 9 test wallets).
 python3 -m venv /tmp/bethere-turnout-venv && /tmp/bethere-turnout-venv/bin/pip install solders
 PY=/tmp/bethere-turnout-venv/bin/python
 D=bethere-turnout/scripts/demo.py
-$PY $D setup   --minutes 12      # mint, wallets, escrow event, 6 deposits
+$PY $D setup --out ~/.config/bethere-turnout/demo-devnet/ --minutes 12   # mint, wallets, escrow event, 6 deposits
 $PY $D market                    # ">= 80% check in", bets: Yes 10, Yes 30, No 20
 $PY $D checkin                   # organizer checks in 5 of 6 (before event_end)
 $PY $D resolve                   # waits for event_end on the chain clock, then resolves
@@ -81,7 +97,8 @@ $PY $D status                    # any time
 Defaults: `--rpc https://api.devnet.solana.com`,
 `--payer ~/.config/bethere-turnout/payer.json`. It refuses mainnet URLs.
 State lives in `state.json` in the `--out` folder, so each phase can be
-re-run; a new demo needs a new `--out` folder.
+re-run; pass the same `--out` to every phase, and use a new folder for a new
+demo (the devnet run of 6 Dec used `demo-devnet/`).
 
 To rehearse locally, load both programs into a test validator on its own
 ports (another tool may already hold 8899), then pass `--rpc`:
@@ -89,9 +106,10 @@ ports (another tool may already hold 8899), then pass `--rpc`:
 ```sh
 solana-test-validator --reset --ledger /tmp/turnout-ledger --rpc-port 18899 \
   --faucet-port 19900 --gossip-port 18000 --dynamic-port-range 18001-18030 \
-  --bpf-program C6HDeZES9aPpNwe3UvS9ecmfcRhH1XeJb8PGJmLG3z3T $CARGO_TARGET_DIR/deploy/bethere_escrow.so \
-  --bpf-program 6VXUr9y3LBxxUjRRALvqgvWM7WLLQLb8GMfNYbzNQzMX $CARGO_TARGET_DIR/deploy/bethere_turnout.so
+  --bpf-program C6HDeZES9aPpNwe3UvS9ecmfcRhH1XeJb8PGJmLG3z3T ~/.cache/bethere-turnout/bethere_escrow.devnet.so \
+  --bpf-program 6VXUr9y3LBxxUjRRALvqgvWM7WLLQLb8GMfNYbzNQzMX ~/.cargo/target-turnout-v3/deploy/bethere_turnout.so
 ```
 
 Do not run `quasar dump` on the `.so` you will deploy: it rewrites the file
-in place (we saw it turn an SBPF v0 build into v1). Rebuild before deploying.
+in place (we saw it turn an SBPF v0 build into v1). Rebuild with
+`scripts/test.sh` before deploying.

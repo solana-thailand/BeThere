@@ -129,3 +129,42 @@ New this week: the market program, resolver, page. Existing: BeThere escrow (dev
   different code; the test pins the code, so it fails.)
 - Not covered by a mutant: the escrow-owner check at create_market comes from
   the same `Account<T>` type as the deposit owner check, which is covered.
+
+### 6 Dec 2026, evening: devnet deploy and first devnet demo
+
+- **Devnet now takes only SBPF v3 for new programs.** Devnet and testnet run
+  Agave 4.5.0-rc.1. New deploys of the same code were refused as v0 and v1
+  ("sbpf_version … not enabled"); a v2 build failed the CLI verifier. The
+  repo's `scripts/check_sbpf_v3_gate.sh` still prints "closed" (it only sees
+  feature keys the 3.1.10 CLI knows), so it is a false calm now. The deployed
+  v0 escrow keeps running, but it can no longer be *upgraded* on devnet
+  without a v3 rebuild (`.issues/123`; outside this branch).
+- The owner installed Agave 4.4.2 (platform-tools v1.57). Turnout moved to
+  Quasar b0de7db (the escrow's 3d6fb0d does not link for v3); code changes:
+  `cpi::Seed`, `RemainingAccount`, `zeropod` pinned to Quasar's lock. The new
+  Quasar resolves a repeated remaining account instead of rejecting it (the
+  old one returned 3016), so our ascending-order check is now the only
+  in-transaction duplicate guard; `duplicate_deposit_fails` expects our 111.
+- SVM tests moved to `bethere-turnout/svm-tests/` (own workspace and lockfile:
+  the quasar-svm that loads v3 needs solana-address >= 2.6, this Quasar
+  pins < 2.6). They load the v3 build and the **escrow binary dumped from
+  devnet** (sha256 `327738fce0d1cc4e…`). 31 tests green; mutation check: 14
+  guards removed one at a time, all 17 targeted tests failed; clippy and fmt
+  clean on both crates. Commit `e1c0fc35`.
+- **Deployed:** `6VXUr9y3LBxxUjRRALvqgvWM7WLLQLb8GMfNYbzNQzMX`, SBPF v3,
+  44,096 bytes, sha256 `10350d018edbd7f4…`, slot 530118899; the dumped
+  on-chain bytes equal the tested file. Upgrade authority = the hackathon
+  payer `CLfSRubH…` (devnet test key, funded by the owner from the faucet).
+  The two buffers left by the refused v0/v1 attempts were closed.
+- **Demo run on devnet** (`scripts/demo.py`, `--out demo-devnet/`): TEST mint
+  `7eZRUtRo…` (not USDC, no value), 9 fresh wallets, real escrow event
+  `9N6CQG9n…` (id 1796563981), 6 deposits of 15 TEST; market `3wq3x8kd…`
+  "≥ 80% check in"; bets Yes 10, Yes 30, No 20 (implied Yes 67%); 5 of 6
+  checked in; resolved **ResolvedYes, 5/6 = 83%** right after event_end
+  (tx `kMibHmVM…`); Yes bettors ended at 105 and 115 TEST (stakes 10 and 30
+  plus 5 and 15), the No bettor at 80 and their claim was refused (121); the
+  vault ended at 0. Payer spent 0.19 SOL on the demo.
+
+Open questions for the owner: is the 3-day resolve window right (it is a
+program constant; changing it means a redeploy)? Demo page local-only or
+hosted?
