@@ -69,3 +69,5 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 
 .rsvp { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; margin: .4rem 0 .8rem; background: var(--bg); }
 .rsvp p { margin: 0 0 .4rem; }
+
+.about { margin: .3rem 0 0; padding: .5rem .7rem; border-left: 3px solid var(--accent); background: var(--bg); }

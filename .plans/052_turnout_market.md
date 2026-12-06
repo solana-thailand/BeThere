@@ -270,3 +270,39 @@ the owner's sheet of 3 Oct and was not re-measured here.
 - Token: `demo.py setup --token usdc` uses Circle devnet USDC
   (4zMMC9…DncDU) so visitors get it at faucet.circle.com; amounts scaled to
   1 USDC deposits and bets of 1/3/2. Waiting on devnet USDC in the payer.
+
+### Real event for the submission: Tuesday "gm window" (7 Dec, owner: "do as recommended")
+
+Market `4929e1JfgeM7rXUD4mWFPeVF4mCiMSdqoKSSFjQGXg9v` on escrow event
+`5vasb7Li…` (Circle devnet USDC, 1 USDC RSVP), run folder
+`~/.config/bethere-turnout/gm-window-tue/`. Featured on
+https://bethere-turnout.pages.dev with its description (`featured.json`).
+
+| Bangkok time | Step | Who |
+|---|---|---|
+| now → Tue 16:00 | RSVP + bet on the page | community |
+| Tue 16:00 | `close-rsvps` (no RSVP wallets added after seeing the odds) | owner |
+| 16:00 → 18:00 | showing up = posting gm + wallet address in the chat | community |
+| before 18:30 | `checkin --attendee <addresses>` (the escrow refuses after 18:30) | owner |
+| after 18:30 | Settle & claim, then Take my deposit back | community |
+
+Owner commands (TURNOUT_RPC keeps them off the rate-limited public RPC; the
+Helius key stays in the shell):
+
+```sh
+cd ~/worktrees/event-checkin/ec-turnout
+export TURNOUT_RPC="https://devnet.helius-rpc.com/?api-key=$(rg -o '^HELIUS_API_KEY=(.*)$' -r '$1' ~/event-checkin/worker/.dev.vars | tr -d '"')"
+PY=/tmp/bethere-turnout-venv/bin/python; D=bethere-turnout/scripts/demo.py; O=~/.config/bethere-turnout/gm-window-tue/
+$PY $D rsvps       --out $O                    # any time
+$PY $D close-rsvps --out $O                    # at 16:00
+$PY $D checkin     --out $O --attendee A,B,C   # before 18:30
+$PY $D status      --out $O                    # any time
+```
+
+Tested end to end on devnet before opening it (round 6, mock visitor, public
+page): RSVP, bet, close-rsvps, check-in by address, a late RSVP refused on
+chain (EventNotActive), Settle & claim in one transaction, deposit back; the
+visitor ended with exactly the USDC it started with. Rounds 1–5 found and
+fixed: probe timing, a same-second event-id collision (now random ids), and
+the public RPC rate-limiting this machine (page now makes far fewer calls;
+scripts retry 429 and can use TURNOUT_RPC).

@@ -140,7 +140,9 @@ async function load() {
   if (!marketKey) {
     let raw = params.get("market");
     if (!raw) {
-      raw = await fetch("featured.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).then((j) => j.market).catch(() => null);
+      const f = await fetch("featured.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+      raw = f.market;
+      if (f.about) { $("about").textContent = f.about; $("about").hidden = false; }
     }
     if (!raw) {
       $("question").textContent = "Add ?market=<market address> to the URL";
