@@ -71,7 +71,7 @@ function decodePosition(d) {
   return { yes: Number(v.getBigUint64(66, true)), no: Number(v.getBigUint64(74, true)), claimed: d[82] === 1 };
 }
 
-const fmt = (n) => (n / UNIT).toLocaleString(undefined, { maximumFractionDigits: 6 });
+const fmt = (n) => (n / UNIT).toLocaleString(undefined, { maximumFractionDigits: 2 });
 const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
 
 function byteCompare(a, b) {
@@ -89,6 +89,7 @@ let chainFetchedAt = 0; // local seconds when chainNow was read
 let wallet = null;
 let account = null;
 let position = null; // this wallet's Position, if any
+let balance = 0;     // this wallet's TEST balance (base units)
 let busy = false;    // a transaction is in flight
 
 // The chain clock, advanced by local time between RPC refreshes (15 s), so
@@ -335,26 +336,88 @@ async function tokenAccount() {
 
 async function renderPosition() {
   const ta = await tokenAccount();
-  let bal = "no TEST token account";
-  if (ta) bal = `${fmt(Number((await connection.getTokenAccountBalance(ta)).value.amount))} TEST`;
-  const pos = await connection.getAccountInfo(positionPda(marketKey, me()));
-  let line = `Balance: ${bal}.`;
+  balance = ta ? Number((await connection.getTokenAccountBalance(ta)).value.amount) : 0;
+  const posKey = positionPda(marketKey, me());
+  const pos = await connection.getAccountInfo(posKey);
   position = pos ? decodePosition(pos.data) : null;
-  if (pos) {
-    const p = position;
-    line += ` Your stakes: Yes ${fmt(p.yes)}, No ${fmt(p.no)}${p.claimed ? " (claimed)" : ""}.`;
-  } else {
-    line += " No bets from this wallet yet.";
-  }
-  if (!ta) line += " TEST tokens come from the demo setup: the demo payer can mint TEST to this wallet.";
+  let line = ta ? `Balance: ${fmt(balance)} TEST.` : "This wallet has no TEST for this market yet.";
+  if (!ta) line += " Each demo run has its own TEST token; run new_demo.sh (or demo.py fund) with this wallet's address.";
   $("position").textContent = line;
+  renderStakeSummary();
+  await renderHistory(posKey);
   renderPhase();
+}
+
+// Total stake and what it would pay under each outcome at the current pools
+// (pools still move while betting is open). Same arithmetic as payoutOf().
+function renderStakeSummary() {
+  const box = $("stake-summary");
+  if (!position || (position.yes === 0 && position.no === 0)) {
+    box.textContent = "You have not bet on this market yet.";
+    return;
+  }
+  const ifYes = payoutOf({ ...market, status: 1 }, position);
+  const ifNo = payoutOf({ ...market, status: 2 }, position);
+  const open = market.status === 0;
+  box.innerHTML = `Your stake: <strong>Yes ${fmt(position.yes)}</strong> · <strong>No ${fmt(position.no)}</strong> TEST`
+    + `<br>${open ? "At the current pools, you would receive" : "Payout"}: `
+    + `<strong>${fmt(Number(ifYes))} TEST if Yes wins</strong>, <strong>${fmt(Number(ifNo))} TEST if No wins</strong>`
+    + (open ? " (changes as others bet)" : "")
+    + (position.claimed ? ". Claimed." : ".");
+}
+
+// Every transaction that touched this wallet's position account: bets and the
+// claim, read back from the chain. Rows already read are kept in `history`,
+// so a refresh only fetches new signatures, one at a time (the public devnet
+// RPC rate-limits bursts). A failed read keeps the old list and retries on the
+// next refresh; it is never shown as a refused transaction.
+const history = new Map(); // signature -> { t, what }
+
+function describe(tx) {
+  const keys = tx.transaction.message.accountKeys ?? tx.transaction.message.staticAccountKeys;
+  for (const ix of tx.transaction.message.instructions) {
+    if (!keys[ix.programIdIndex].equals(TURNOUT)) continue;
+    const data = bs58.decode(ix.data);
+    if (data[0] === 1) {
+      const amount = Number(new DataView(data.buffer, data.byteOffset).getBigUint64(2, true));
+      return `Bet ${data[1] ? "Yes" : "No"} ${fmt(amount)} TEST`;
+    }
+    if (data[0] === 4) return "Claim";
+  }
+  return null;
+}
+
+async function renderHistory(posKey) {
+  try {
+    const sigs = await connection.getSignaturesForAddress(posKey, { limit: 25 });
+    for (const s of sigs) {
+      if (history.has(s.signature) || s.err) continue;
+      const tx = await connection.getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
+      if (tx) history.set(s.signature, { t: s.blockTime, what: describe(tx) });
+    }
+  } catch (e) {
+    console.warn("history refresh failed; will retry", e);
+  }
+  drawHistory();
+}
+
+function drawHistory() {
+  const rows = [...history.entries()].filter(([, r]) => r.what)
+    .sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+  $("history").innerHTML = rows.map(([sig, r]) =>
+    `<li><span class="muted">${r.t ? new Date(r.t * 1000).toLocaleTimeString() : ""}</span> ${r.what} · `
+    + `<a href="${explorer("tx", sig)}" target="_blank" rel="noopener">${sig.slice(0, 8)}…</a></li>`).join("");
 }
 
 // ---------------------------------------------------------------- transactions
 
-function log(html) {
-  $("tx-log").innerHTML = html;
+// The latest message stays on top; the previous few stay below it so a
+// second action does not wipe out what happened before.
+const activity = [];
+function log(html, replaceLast = false) {
+  if (replaceLast && activity.length) activity[0] = html; else activity.unshift(html);
+  activity.length = Math.min(activity.length, 6);
+  $("tx-log").innerHTML = activity.map((h, i) => `<div class="${i ? "older" : ""}">${h}</div>`).join("");
 }
 
 function showError(e) {
@@ -393,16 +456,20 @@ async function send(ixs, label) {
     const [out] = await wallet.features["solana:signTransaction"].signTransaction({ account, chain: CHAIN, transaction: bytes });
     sig = await connection.sendRawTransaction(out.signedTransaction);
   }
-  log(`${label}: sent, confirming… <a href="${explorer("tx", sig)}" target="_blank" rel="noopener">${sig}</a>`);
+  log(`${label}: sent, confirming… <a href="${explorer("tx", sig)}" target="_blank" rel="noopener">${sig}</a>`, true);
   const res = await connection.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
   if (res.value.err) {
     const err = JSON.stringify(res.value.err);
     const code = res.value.err?.InstructionError?.[1]?.Custom;
     throw new Error(`${label} failed on chain: ${code !== undefined ? `custom program error: 0x${code.toString(16)}` : err} (${sig})`);
   }
-  log(`${label}: confirmed <a href="${explorer("tx", sig)}" target="_blank" rel="noopener">${sig}</a>`);
+  log(`${label}: confirmed <a href="${explorer("tx", sig)}" target="_blank" rel="noopener">${sig}</a>`, true);
   window.lastSignature = sig;
-  await load();
+  if (/^(Bet|Claim)/.test(label)) {
+    history.set(sig, { t: Math.floor(Date.now() / 1000), what: label });
+    drawHistory();
+  }
+  await load().catch((e) => console.warn("refresh after send failed; will retry", e));
   return sig;
 }
 
@@ -413,7 +480,8 @@ async function bet(side) {
   if (!Number.isInteger(whole) || whole < 1) throw new Error("enter a whole number of TEST, 1 or more");
   const amount = whole * UNIT;
   const ta = await tokenAccount();
-  if (!ta) throw new Error("this wallet has no TEST token account (see the note above)");
+  if (!ta) throw new Error("this wallet has no TEST for this market (see the note above)");
+  if (amount > balance) throw new Error(`not enough TEST: you have ${fmt(balance)}, the stake is ${fmt(amount)}`);
   const data = new Uint8Array(10);
   data[0] = 1;
   data[1] = side;

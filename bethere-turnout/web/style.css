@@ -60,3 +60,9 @@ a { color: var(--accent); }
 .phases li.now { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .phase-line { margin: .2rem 0 .8rem; font-weight: 600; }
 button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+
+.stake-summary { margin: .4rem 0; }
+.history { list-style: none; padding: 0; margin: .2rem 0 .8rem; font-size: .9rem; }
+.history li { padding: .15rem 0; border-bottom: 1px dashed var(--line); }
+.muted { color: var(--muted); }
+#tx-log .older { color: var(--muted); font-size: .85em; }
