@@ -84,6 +84,10 @@ pub fn Deposit() -> impl IntoView {
                                 && matches!(status.method, crate::api::DepositMethod::Usdc)
                                 && status.tx_signature.as_deref().is_none_or(|t| t.is_empty());
                             if is_usdc_orphan {
+                                set_payment_choice.set(types::only_method(
+                                    data.deposit_amount_thb,
+                                    data.usdc_deposits_accepted,
+                                ));
                                 set_state.set(DepositPageState::ChoosePayment(data));
                             } else {
                                 set_state.set(DepositPageState::AlreadyDeposited(data));
@@ -98,6 +102,11 @@ pub fn Deposit() -> impl IntoView {
                         if data.event_end_ms > 0 && now_ms > data.event_end_ms {
                             set_state.set(DepositPageState::Error(DepositError::EndedNoDeposit));
                         } else {
+                            // One method: open it, nothing to choose.
+                            set_payment_choice.set(types::only_method(
+                                data.deposit_amount_thb,
+                                data.usdc_deposits_accepted,
+                            ));
                             set_state.set(DepositPageState::ChoosePayment(data));
                         }
                     }

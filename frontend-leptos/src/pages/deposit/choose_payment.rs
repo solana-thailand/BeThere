@@ -246,10 +246,13 @@ pub fn choose_payment_view(
                     }.into_any(),
 
                     Some(PaymentChoice::Usdc) => view! {
-                        <button class="dep2-back"
-                            on:click=move |_| set_payment_choice.set(None)>
-                            {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.choose.change_method))}
-                        </button>
+                        // Nothing to change to when this is the only method.
+                        {(!single_card).then(|| view! {
+                            <button class="dep2-back"
+                                on:click=move |_| set_payment_choice.set(None)>
+                                {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.choose.change_method))}
+                            </button>
+                        })}
 
                         {if show_usdc {
                             view! {
@@ -322,10 +325,13 @@ pub fn choose_payment_view(
                     }.into_any(),
 
                     Some(PaymentChoice::Thb) => view! {
-                        <button class="dep2-back"
-                            on:click=move |_| set_payment_choice.set(None)>
-                            {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.choose.change_method))}
-                        </button>
+                        // Nothing to change to when this is the only method.
+                        {(!single_card).then(|| view! {
+                            <button class="dep2-back"
+                                on:click=move |_| set_payment_choice.set(None)>
+                                {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.choose.change_method))}
+                            </button>
+                        })}
                         {super::thb_payment::thb_payment_form_view(
                             &data_clone,
                             file_input_ref,
