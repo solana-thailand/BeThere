@@ -49,6 +49,18 @@ pub type DepositParamsSignal = leptos::prelude::Memo<Result<DepositParams, Param
 // Payment choice (wizard step 1)
 // ---------------------------------------------------------------------------
 
+/// The method to open straight away when it is the only one on offer, so the
+/// attendee is not asked to "choose" from one card (owner, 2026-12-06). With
+/// two methods, or none, they choose: `None`. Mirrors `choose_payment_view`'s
+/// `show_thb` (a THB amount is set) and `show_usdc` (escrow accepts USDC).
+pub fn only_method(thb_amount: u64, usdc_accepted: bool) -> Option<PaymentChoice> {
+    match (thb_amount > 0, usdc_accepted) {
+        (true, false) => Some(PaymentChoice::Thb),
+        (false, true) => Some(PaymentChoice::Usdc),
+        _ => None,
+    }
+}
+
 /// Payment method chosen in Step 1 of the 2-step wizard.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PaymentChoice {

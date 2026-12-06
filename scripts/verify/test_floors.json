@@ -95,7 +95,8 @@
     "walkin_roster_tab tests/walkin_roster_tab.rs": 4,
     "wallet_error_messages tests/wallet_error_messages.rs": 4,
     "wire tests/wire.rs": 3,
-    "wire_nullability tests/wire_nullability.rs": 4
+    "wire_nullability tests/wire_nullability.rs": 4,
+    "deposit_only_method tests/deposit_only_method.rs": 3
   },
   "workspace": {
     "a1_range_guard tests/a1_range_guard.rs": 2,
