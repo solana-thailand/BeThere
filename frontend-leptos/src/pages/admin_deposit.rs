@@ -688,7 +688,7 @@ pub fn AdminDeposits(
                                             </div>
                                             {slip_link(slip.slip_url.clone())}
                                         </div>
-                                        <div class="flex-row-gap">
+                                        <div class="flex-row-gap admin-slip-actions">
                                             <button
                                                 class="btn btn-success btn-sm"
                                                 disabled=approve_disabled
