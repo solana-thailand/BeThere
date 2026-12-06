@@ -252,3 +252,21 @@ facts file documents; identities were not listed (no names printed). RTM #1
 (16/16) and #2 (15/15) rest on the owner's hand records and were not
 re-measured. The headline 90 of 94 stands; 25 of 45 (RTM #1) also rests on
 the owner's sheet of 3 Oct and was not re-measured here.
+
+### 7 Dec 2026: public demo page (owner go: Cloudflare Pages)
+
+- Separate Cloudflare Pages project `bethere-turnout` (classic Pages, created
+  with `--force` once because wrangler 4.162 delegates Pages to Workers),
+  production https://bethere-turnout.pages.dev, preview alias
+  `preview.bethere-turnout.pages.dev`. Static files from
+  `bethere-turnout/web/`; the BeThere Worker is not involved.
+- `_headers`: CSP (self + esm.sh scripts; connect only to the public devnet
+  RPC), frame-ancestors none, nosniff; `featured.json` (no-store) names the
+  market opened when the link has no `?market=`.
+- Checked on the preview: headers served, featured market loads, mock wallet
+  connects, no console or CSP errors.
+- Deploy: `cd bethere-turnout && npx wrangler pages deploy web --project-name
+  bethere-turnout --branch main` (no `--force` after the first create).
+- Token: `demo.py setup --token usdc` uses Circle devnet USDC
+  (4zMMC9…DncDU) so visitors get it at faucet.circle.com; amounts scaled to
+  1 USDC deposits and bets of 1/3/2. Waiting on devnet USDC in the payer.
