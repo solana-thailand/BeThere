@@ -300,7 +300,7 @@ fn event_card(
         false => image_url,
     };
     let cover = view! {
-        <img class="lp-cover" src=image_url alt=image_alt loading="lazy" width="1600" height="900" />
+        <img class="lp-cover" src=image_url alt=image_alt loading="lazy" width="800" height="1000" />
     };
     let location = (!evt.location.is_empty())
         .then(|| view! { <span class="lp-meta">{evt.location.clone()}</span> });
