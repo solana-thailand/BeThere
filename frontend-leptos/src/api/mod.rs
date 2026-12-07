@@ -20,6 +20,7 @@ mod org;
 mod privacy;
 mod profile;
 mod sandbox;
+pub(crate) mod session;
 mod types;
 mod wallet;
 mod wire;

@@ -160,26 +160,23 @@ pub fn DiscoverList(set_auth_state: WriteSignal<AuthState>) -> impl IntoView {
             set_mine_past.set(past);
         }
 
+        // The list is ready; don't hold it behind the session retry below.
+        set_loaded.set(true);
+
         // `fetch::get`, not `api_get` / `get_me` — those end a 401 with
         // `redirect_to_login_expired()`, which is what sent signed-out visitors
         // to the login page from this very function (`.issues/099`). Signed out
         // is a normal state here; the header just renders its signed-out half.
-        let me_url = format!("{origin}/api/auth/me");
-        let me = match crate::api::fetch::get(&me_url, &[]).await {
-            Ok(resp) if resp.status() == 200 => crate::api::fetch::response_json::<
-                crate::api::ApiResponse<crate::api::MeResponse>,
-            >(&resp)
-            .await
-            .ok()
-            .and_then(|b| b.data),
-            _ => None,
-        };
-        match me {
-            Some(me) => set_auth_state.set(AuthState::SignedIn(me.email)),
-            None => set_auth_state.set(AuthState::NotSignedIn),
+        // A network error is not "signed out" either (`api/session.rs`).
+        match crate::api::session::check_session().await {
+            crate::api::session::SessionCheck::SignedIn(me) => {
+                set_auth_state.set(AuthState::SignedIn(me.email))
+            }
+            crate::api::session::SessionCheck::SignedOut
+            | crate::api::session::SessionCheck::Unreachable => {
+                set_auth_state.set(AuthState::NotSignedIn)
+            }
         }
-
-        set_loaded.set(true);
     });
 
     let i18n = use_i18n();
