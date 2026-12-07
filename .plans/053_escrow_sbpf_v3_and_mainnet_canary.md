@@ -64,5 +64,30 @@ for v3. The turnout program (`.plans/052`) is the worked example.
   assert only that something failed, not the error code. Follow-up: pin the
   expected error in each negative test, and a mutation check like
   `bethere-turnout/scripts/mutation_check.py`.
+- **Step 4 done (7 Dec), against a local Worker, not staging.** The
+  hackathon rule says no staging/prod Worker deploy before submission, so
+  the app flow ran through `wrangler dev --local` instead (worktree
+  `ec-escrow-e2e`, detached; its `ESCROW_PROGRAM_ID_DEVNET` const patched to
+  the test id, never committed; test-only staff identity
+  `e2e-organizer@example.test`).
+  - Test program `4RmgwUAR1R4qTrRMnRqyfZtc65LUs2GZ8zNbM4aiNbSA` (keypair in
+    `~/.config/bethere-escrow-v3-test/`), the step-1 source with only
+    `declare_id` changed, `--arch v3` (e_flags 3), 70,128 bytes, deployed in
+    slot 530344889 (sig `3AWZ1ngo…`), authority = the turnout test payer.
+    `C6HDeZES…` untouched.
+  - `test_escrow_devnet.sh`: **34/34** (create_event, deposit, check-in,
+    refund+close, deactivate, claim_forfeited filter, close_event). Deposit
+    `2xQ2bjKP…` and refund `2gf2rrFJ…` confirmed on chain to invoke
+    `4RmgwUAR…`, `err: null`.
+  - `test_rollover_devnet.sh`: first run failed at step 10 with
+    `Custom(1) RefundNotYetAllowed` and step 13 with `Custom(15)
+    VaultNotEmpty`: the script made the target event end 48 h out, then
+    refunded at once. The program was right; the script was wrong (its
+    29/29 in `.handovers/086` predates `6151b72b`, which began checking
+    `meta.err`). Fixed: `TARGET_EVENT_END_SECS` (default 360) plus a wait
+    before step 10. Rerun **36/36**: rollover `22mi3oDW…`, target refund
+    `4b2Lwao5…`, both events deactivated and closed.
+  - Local-only noise, not v3: THB slip upload says "internal error" (no
+    R2/Sheets in the minimal `.dev.vars`); the step still passes by design.
 - Pre-existing, left alone: the escrow and its tests were never rustfmt-clean
   under today's rustfmt and CI never checked it; the move is a pure rename.
