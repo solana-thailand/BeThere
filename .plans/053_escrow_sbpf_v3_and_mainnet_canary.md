@@ -64,6 +64,31 @@ for v3. The turnout program (`.plans/052`) is the worked example.
   assert only that something failed, not the error code. Follow-up: pin the
   expected error in each negative test, and a mutation check like
   `bethere-turnout/scripts/mutation_check.py`.
+  - **Done (7 Dec).** Of the 30, 14 are host-only by design (3 golden
+    vectors, 11 reference-oracle, 1 client-shape test); the other 15 now pin
+    their error via `expect_ix_err` (`svm-tests/src/tests/mod.rs`). Against
+    the wrong binary only the 14 host tests + 1 still pass.
+    `deactivate_event_wrong_organizer` gets Quasar `InvalidPda` (3002): the
+    escrow PDA is seeded by the organizer, so the address check rejects
+    before `has_one`.
+  - `bethere-escrow/scripts/mutation_check.py` (CI step "Guard mutation
+    check") finds every `constraints(...)`, `has_one(...) @` and
+    `return Err(...)` in `src/` and removes each in turn; the full suite must
+    fail. **First run: 22 of 49 guards survived**, i.e. no test noticed them
+    gone. 9 are redundant (the account address is a PDA of the same key, so
+    the address check rejects first; one is a dead helper,
+    `introspection::require_close_deposit_follows_refund`, never called) and
+    are listed in `ACCEPTED` with the reason. 12 were real gaps, now covered
+    by `svm-tests/src/tests/guard_gaps.rs` (17 tests: 5 baselines that must
+    succeed + 12 one-field changes with pinned codes): wrong mint/vault in
+    claim_forfeited, close_event, refund, rollover (source and target vault);
+    `NoForfeitedFunds`; close_event's accounting branch; create_event zero
+    deposit and end in the past. `refund.rs:120` (the sysvar length check)
+    cannot be removed: the program then has a reachable panic and does not
+    link, so it cannot ship. **Now: 49 mutants, 39 caught, 9 accepted, 1
+    does not build, 0 survivors.** Suite 67 -> 84. ~2 min locally.
+  - Cleanup candidate (not done, not essential): the dead introspection
+    helper.
 - **Step 4 done (7 Dec), against a local Worker, not staging.** The
   hackathon rule says no staging/prod Worker deploy before submission, so
   the app flow ran through `wrangler dev --local` instead (worktree

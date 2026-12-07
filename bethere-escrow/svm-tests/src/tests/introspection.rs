@@ -239,6 +239,11 @@ fn test_refund_wrong_sysvar_address_rejected() {
         result.is_err(),
         "refund with wrong sysvar address should fail"
     );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::UnsupportedSysvar,
+        "test_refund_wrong_sysvar_address_rejected",
+    );
 }
 
 #[test]
@@ -314,5 +319,10 @@ fn test_refund_without_close_deposit_rejected() {
     assert!(
         result.is_err(),
         "standalone refund without close_deposit should be rejected"
+    );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(22),
+        "test_refund_without_close_deposit_rejected",
     );
 }

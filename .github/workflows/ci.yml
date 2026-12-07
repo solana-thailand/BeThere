@@ -590,6 +590,12 @@ jobs:
         # an ELF check that the binary is v3, then svm-tests against that .so.
         run: bash scripts/test.sh
 
+      - name: Guard mutation check
+        # Removes each guard (constraints / has_one / return Err) in turn,
+        # rebuilds v3 and needs at least one SVM test to fail. A survivor not
+        # in ACCEPTED (with its reason) fails the job (plan 053).
+        run: python3 scripts/mutation_check.py
+
   deploy-scripts:
     name: shellcheck + deploy fallback tests
     runs-on: ubuntu-latest

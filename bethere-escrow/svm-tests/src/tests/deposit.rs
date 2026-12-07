@@ -145,6 +145,11 @@ fn test_deposit_event_not_active() {
         result.is_err(),
         "deposit should fail when event is not active"
     );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(7),
+        "test_deposit_event_not_active",
+    );
     println!("  DEPOSIT_NOT_ACTIVE: correctly rejected");
 }
 

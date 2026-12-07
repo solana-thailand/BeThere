@@ -160,6 +160,11 @@ fn test_claim_forfeited_before_deadline() {
         result.is_err(),
         "claim_forfeited should fail before refund deadline"
     );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(3),
+        "test_claim_forfeited_before_deadline",
+    );
     println!("  CLAIM_FORFEITED_BEFORE_DEADLINE: correctly rejected");
 }
 
@@ -231,6 +236,11 @@ fn test_claim_forfeited_nothing_to_claim() {
     assert!(
         result.is_err(),
         "claim_forfeited should fail when nothing to claim"
+    );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(4),
+        "test_claim_forfeited_nothing_to_claim",
     );
     println!("  CLAIM_FORFEITED_NOTHING: correctly rejected");
 }
@@ -306,6 +316,11 @@ fn test_claim_forfeited_checked_in_rejected() {
     assert!(
         result.raw_result.is_err(),
         "claim_forfeited should FAIL for checked-in attendee — expected AttendeeCheckedIn (0x5)"
+    );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(5),
+        "test_claim_forfeited_checked_in_rejected",
     );
     println!("  CLAIM_FORFEITED_CHECKED_IN: correctly rejected with AttendeeCheckedIn");
 }
@@ -407,6 +422,11 @@ fn test_close_event_still_active() {
         result.is_err(),
         "close_event should fail when event still active"
     );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(8),
+        "test_close_event_still_active",
+    );
     println!("  CLOSE_EVENT_STILL_ACTIVE: correctly rejected");
 }
 
@@ -456,6 +476,11 @@ fn test_close_event_vault_not_empty() {
     assert!(
         result.is_err(),
         "close_event should fail when vault still has tokens"
+    );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(15),
+        "test_close_event_vault_not_empty",
     );
     println!("  CLOSE_EVENT_VAULT_NOT_EMPTY: correctly rejected");
 }
@@ -657,6 +682,13 @@ fn test_deactivate_event_wrong_organizer() {
         result.is_err(),
         "deactivate_event should fail with wrong organizer"
     );
+    // 3002 = Quasar InvalidPda: the escrow PDA is seeded by the organizer, so the
+    // address check rejects first; `has_one @ Unauthorized` is the backstop.
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(3002),
+        "test_deactivate_event_wrong_organizer",
+    );
     println!("  DEACTIVATE_EVENT_WRONG_ORGANIZER: correctly rejected");
 }
 
@@ -701,6 +733,11 @@ fn test_deactivate_event_already_inactive() {
     assert!(
         result.is_err(),
         "deactivate_event should fail when already inactive"
+    );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(7),
+        "test_deactivate_event_already_inactive",
     );
     println!("  DEACTIVATE_EVENT_ALREADY_INACTIVE: correctly rejected");
 }
@@ -841,6 +878,11 @@ fn test_close_deposit_not_refunded() {
         result.is_err(),
         "close_deposit should fail when deposit not refunded"
     );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(17),
+        "test_close_deposit_not_refunded",
+    );
     println!("  CLOSE_DEPOSIT_NOT_REFUNDED: correctly rejected");
 }
 
@@ -902,6 +944,11 @@ fn test_close_deposit_wrong_signer() {
     assert!(
         result.is_err(),
         "close_deposit should fail when wrong signer tries to close while escrow exists"
+    );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(9),
+        "test_close_deposit_wrong_signer",
     );
     println!("  CLOSE_DEPOSIT_WRONG_SIGNER: correctly rejected");
 }

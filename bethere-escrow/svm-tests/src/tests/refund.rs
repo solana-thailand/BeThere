@@ -257,6 +257,11 @@ fn test_refund_already_refunded() {
     );
 
     assert!(result.is_err(), "refund should fail when already refunded");
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(4),
+        "test_refund_already_refunded",
+    );
     println!("  REFUND_ALREADY_REFUNDED: correctly rejected");
 }
 
