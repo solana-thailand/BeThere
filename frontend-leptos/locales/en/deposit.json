@@ -24,7 +24,10 @@
     "invalid_link": "Invalid deposit link — missing attendee ID.",
     "ended_no_deposit": "This event has ended and no deposit is on file for you — there's nothing to pay or refund.",
     "load_failed": "Failed to load deposit info: {{ error }}",
-    "reload_failed": "Failed to reload deposit status."
+    "reload_failed": "Failed to reload deposit status.",
+    "network_title": "Connection problem",
+    "network": "The connection dropped. Your registration is saved. Check your signal and try again.",
+    "retry": "Try again"
   },
   "not_enabled": {
     "title": "Deposits Not Available",

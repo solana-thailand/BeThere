@@ -104,9 +104,11 @@ pub fn Deposit() -> impl IntoView {
                 }
                 Err(e) => {
                     log::error!("[deposit] failed to get status: {e}");
-                    set_state.set(DepositPageState::Error(DepositError::LoadFailed(
-                        e.to_string(),
-                    )));
+                    let error = match e.is_network() {
+                        true => DepositError::Network,
+                        false => DepositError::LoadFailed(e.to_string()),
+                    };
+                    set_state.set(DepositPageState::Error(error));
                 }
             }
         });

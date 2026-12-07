@@ -118,6 +118,18 @@ pub struct ApiError {
     pub status: u16,
 }
 
+/// Message prefix `fetch.rs` gives a fetch that got no response at all.
+pub(crate) const NETWORK_ERROR_PREFIX: &str = "Fetch failed";
+
+impl ApiError {
+    /// The request never got a response (dropped connection, offline). Not
+    /// every `status: 0` is this: an unparsable body or a `success:false`
+    /// envelope also carry 0, and retrying those cannot help.
+    pub(crate) fn is_network(&self) -> bool {
+        self.status == 0 && self.message.starts_with(NETWORK_ERROR_PREFIX)
+    }
+}
+
 impl std::fmt::Display for ApiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "API error ({}): {}", self.status, self.message)
