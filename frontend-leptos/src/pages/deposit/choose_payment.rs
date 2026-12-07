@@ -59,6 +59,15 @@ pub fn choose_payment_view(
     let single_card = show_usdc != show_thb;
     // Degenerate case: admin set neither THB nor USDC amounts.
     let no_methods = !show_usdc && !show_thb;
+    // One method means nothing to choose: open it directly. A chooser with a
+    // single "Pay with PromptPay" button was one more click for every
+    // attendee (Klylo test, 2026-12-07).
+    if single_card && payment_choice.get_untracked().is_none() {
+        set_payment_choice.set(Some(match show_thb {
+            true => PaymentChoice::Thb,
+            false => PaymentChoice::Usdc,
+        }));
+    }
 
     // Reactive countdown for the deposit deadline banner.
     // Computes deadline from registration_date + deposit_deadline_hours, then ticks every second.
@@ -246,10 +255,13 @@ pub fn choose_payment_view(
                     }.into_any(),
 
                     Some(PaymentChoice::Usdc) => view! {
-                        <button class="dep2-back"
-                            on:click=move |_| set_payment_choice.set(None)>
-                            {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.choose.change_method))}
-                        </button>
+                        // Nothing to change to when there is one method.
+                        {(!single_card).then(|| view! {
+                            <button class="dep2-back"
+                                on:click=move |_| set_payment_choice.set(None)>
+                                {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.choose.change_method))}
+                            </button>
+                        })}
 
                         {if show_usdc {
                             view! {
@@ -322,10 +334,13 @@ pub fn choose_payment_view(
                     }.into_any(),
 
                     Some(PaymentChoice::Thb) => view! {
-                        <button class="dep2-back"
-                            on:click=move |_| set_payment_choice.set(None)>
-                            {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.choose.change_method))}
-                        </button>
+                        // Nothing to change to when there is one method.
+                        {(!single_card).then(|| view! {
+                            <button class="dep2-back"
+                                on:click=move |_| set_payment_choice.set(None)>
+                                {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.choose.change_method))}
+                            </button>
+                        })}
                         {super::thb_payment::thb_payment_form_view(
                             &data_clone,
                             file_input_ref,

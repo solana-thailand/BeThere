@@ -22,20 +22,6 @@ pub(crate) async fn fetch(
     fetch_inner(method, url, headers, body, false).await
 }
 
-/// Perform a fetch that bypasses the browser HTTP cache entirely.
-///
-/// Sets `RequestCache::NoStore` to prevent the browser from returning
-/// stale cached responses. Use for user-specific data that must always
-/// be fresh (e.g., ticket data, deposit status).
-pub(crate) async fn fetch_no_cache(
-    method: &str,
-    url: &str,
-    headers: &[(&str, &str)],
-    body: Option<String>,
-) -> Result<Response, ApiError> {
-    fetch_inner(method, url, headers, body, true).await
-}
-
 /// Shared fetch implementation with optional cache bypass.
 async fn fetch_inner(
     method: &str,
@@ -145,17 +131,44 @@ pub(crate) async fn response_array_buffer(response: &Response) -> Result<Vec<u8>
     Ok(buf)
 }
 
-/// Convenience: GET request.
-pub(crate) async fn get(url: &str, headers: &[(&str, &str)]) -> Result<Response, ApiError> {
-    fetch("GET", url, headers, None).await
+/// Waits before the 2nd and 3rd GET attempt after a network error (ms).
+const GET_RETRY_DELAYS_MS: [u32; 2] = [700, 2_000];
+
+/// GET, retried on a network error (status 0: no response at all). A GET does
+/// not change anything, so a second try is safe; one dropped packet on venue
+/// Wi-Fi used to end in a raw "Failed to fetch" stack trace on the deposit
+/// page (2026-12-07). HTTP errors (4xx/5xx) are answers and are not retried.
+async fn get_with_retry(
+    url: &str,
+    headers: &[(&str, &str)],
+    no_cache: bool,
+) -> Result<Response, ApiError> {
+    let mut result = fetch_inner("GET", url, headers, None, no_cache).await;
+    for delay in GET_RETRY_DELAYS_MS {
+        match &result {
+            Err(e) if e.status == 0 => {
+                log::warn!("[fetch] GET network error, retrying in {delay} ms: {e}");
+                gloo_timers::future::TimeoutFuture::new(delay).await;
+                result = fetch_inner("GET", url, headers, None, no_cache).await;
+            }
+            _ => break,
+        }
+    }
+    result
 }
 
-/// Convenience: GET request that bypasses browser HTTP cache.
+/// Convenience: GET request (retried on a network error).
+pub(crate) async fn get(url: &str, headers: &[(&str, &str)]) -> Result<Response, ApiError> {
+    get_with_retry(url, headers, false).await
+}
+
+/// Convenience: GET request that bypasses browser HTTP cache (retried on a
+/// network error).
 pub(crate) async fn get_no_cache(
     url: &str,
     headers: &[(&str, &str)],
 ) -> Result<Response, ApiError> {
-    fetch_no_cache("GET", url, headers, None).await
+    get_with_retry(url, headers, true).await
 }
 
 /// Convenience: POST request with optional JSON body.

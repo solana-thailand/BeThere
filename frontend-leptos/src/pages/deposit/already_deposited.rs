@@ -34,15 +34,24 @@ pub fn error_view(error: DepositError) -> AnyView {
     // An ended event with nothing on file is a normal state, not an error:
     // say so, and point at what is coming up instead of home.
     type Text = fn(crate::i18n::Locale) -> &'static str;
-    let (title, href, action): (Text, &str, Text) = match error {
+    // A network error retries the same page (the reader is still signed in).
+    let here = web_sys::window()
+        .and_then(|w| w.location().href().ok())
+        .unwrap_or_else(|| "/".to_string());
+    let (title, href, action): (Text, String, Text) = match error {
         DepositError::EndedNoDeposit => (
             |l| crate::i18n::td_string!(l, deposit.error.ended_title),
-            "/events",
+            "/events".to_string(),
             |l| crate::i18n::td_string!(l, deposit.error.see_events),
+        ),
+        DepositError::Network => (
+            |l| crate::i18n::td_string!(l, deposit.error.network_title),
+            here,
+            |l| crate::i18n::td_string!(l, deposit.error.retry),
         ),
         _ => (
             |l| crate::i18n::td_string!(l, deposit.error.title),
-            "/",
+            "/".to_string(),
             |l| crate::i18n::td_string!(l, deposit.error.go_home),
         ),
     };
@@ -55,6 +64,7 @@ pub fn error_view(error: DepositError) -> AnyView {
             view! { {t!(i18n, deposit.error.load_failed, error)} }.into_any()
         }
         DepositError::ReloadFailed => view! { {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.error.reload_failed))} }.into_any(),
+        DepositError::Network => view! { {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.error.network))} }.into_any(),
     };
     view! {
         <div class="dep2-card">
