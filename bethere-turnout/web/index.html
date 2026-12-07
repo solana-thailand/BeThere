@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeThere Turnout Markets (devnet demo)</title>
+<link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+<div class="banner">Devnet only · test tokens with no value · no real money</div>
+<main>
+  <header>
+    <h1>BeThere Turnout Markets</h1>
+    <p class="lede">A yes/no market on one BeThere event: will enough of the people who paid a deposit actually check in?</p>
+  </header>
+
+  <section class="card" id="market-card">
+    <div class="row-between">
+      <h2 id="question">Loading market…</h2>
+      <span class="pill" id="status-pill">…</span>
+    </div>
+    <p class="about" id="about" hidden></p>
+    <ol class="phases" id="phase-strip" aria-label="Market phase"></ol>
+    <p class="phase-line" id="phase-line" aria-live="polite"></p>
+    <dl class="times">
+      <div><dt>Betting closes</dt><dd id="t-close">–</dd></div>
+      <div><dt>Event ends</dt><dd id="t-end">–</dd></div>
+      <div><dt>Resolve by</dt><dd id="t-deadline">–</dd></div>
+    </dl>
+
+    <div class="compare">
+      <div class="panel">
+        <h3>Forecast</h3>
+        <p class="hint">What the pools imply, from bets</p>
+        <div class="big" id="forecast-pct">–</div>
+        <div class="bar"><div class="bar-yes" id="forecast-bar"></div></div>
+        <p class="small" id="pools">–</p>
+      </div>
+      <div class="panel">
+        <h3>Turnout</h3>
+        <p class="hint" id="turnout-hint">Live from the escrow's deposit accounts</p>
+        <div class="big" id="turnout-pct">–</div>
+        <div class="bar"><div class="bar-turnout" id="turnout-bar"><span class="threshold" id="threshold-mark"></span></div></div>
+        <p class="small" id="turnout-text">–</p>
+      </div>
+    </div>
+    <p class="small muted" id="outcome"></p>
+    <p class="small muted">The organizer sets <code>checked_in</code> on the escrow at the door, so the organizer is still the source of truth for attendance. What the chain adds: each attendee can see their own flag, and anyone can recompute the count.</p>
+  </section>
+
+  <section class="card" id="wallet-card">
+    <div class="row-between">
+      <h2>Your wallet</h2>
+      <span class="small" id="wallet-addr">not connected</span>
+    </div>
+    <div id="wallet-list" class="buttons"></div>
+    <div id="wallet-actions" hidden>
+      <div class="rsvp" id="rsvp-box" hidden>
+        <p id="rsvp-text"></p>
+        <div class="buttons">
+          <button id="rsvp" class="primary" hidden>RSVP</button>
+          <button id="refund" class="primary" hidden>Take my deposit back</button>
+        </div>
+      </div>
+      <p class="small" id="position">–</p>
+      <p class="stake-summary" id="stake-summary"></p>
+      <ol class="history" id="history" aria-label="Your bets on this market"></ol>
+      <div class="bet-row" id="bet-row">
+        <label for="amount" id="stake-label">Stake</label>
+        <input id="amount" type="number" min="1" step="1" value="5" inputmode="numeric">
+        <button id="bet-yes" class="yes">Bet Yes</button>
+        <button id="bet-no" class="no">Bet No</button>
+      </div>
+      <div class="buttons">
+        <button id="settle-claim" class="primary" hidden>Settle &amp; claim</button>
+        <button id="resolve" class="primary" hidden>Resolve now (anyone can)</button>
+        <button id="void" class="plain" hidden>Void (refund every stake)</button>
+        <button id="claim" class="primary" hidden>Claim</button>
+      </div>
+      <p class="small muted" id="wait-note"></p>
+      <p class="small" id="claim-note"></p>
+    </div>
+    <p class="small" id="tx-log" aria-live="polite"></p>
+  </section>
+
+  <section class="card context">
+    <h2>Past BeThere events</h2>
+    <p class="note">Off-chain, from BeThere records, not market data. No attendee money has gone through the escrow yet.</p>
+    <ul>
+      <li><strong>25 of 45</strong> in-person registrants came (56%) at RTM #1 (everyone who registered; some paid a deposit by hand).</li>
+      <li><strong>90 of 94</strong> in-person deposit payers came (96%) across RTM #1–#6.</li>
+    </ul>
+    <p class="small muted">Source: solana-thailand-devrel-helper, reports/phase-1/facts.yml (<code>commitment_ladder.registered</code>, <code>payers_rtm1_6</code>).</p>
+  </section>
+
+  <footer class="small muted">
+    Program <a id="link-program" target="_blank" rel="noopener">6VXUr9y3LBxxUjRRALvqgvWM7WLLQLb8GMfNYbzNQzMX</a> ·
+    escrow program <a id="link-escrow" target="_blank" rel="noopener">C6HDeZES9aPpNwe3UvS9ecmfcRhH1XeJb8PGJmLG3z3T</a> ·
+    market <a id="link-market" target="_blank" rel="noopener">–</a>
+  </footer>
+</main>
+<script type="module" src="app.js?v=12"></script>
+</body>
+</html>

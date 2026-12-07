@@ -586,6 +586,50 @@ jobs:
       - name: quasar test (build SBF program + run SVM suite)
         run: quasar test
 
+  turnout-tests:
+    name: turnout market SVM tests (SBPF v3)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # bethere-turnout (plan 052) is a standalone Quasar program like the escrow,
+    # but built as SBPF v3: devnet (Agave 4.5) accepts new deploys only as v3, so
+    # it needs Agave >= 4.4 while the escrow job keeps 3.1.10. scripts/test.sh
+    # builds v3, checks the ELF says v3, fetches the escrow binary deployed on
+    # devnet (read-only `solana program dump`) and runs the host and SVM tests
+    # against both .so files. The mutation check then removes each guard in
+    # turn and requires its test to fail, so a guard test that can no longer
+    # fail turns this job red.
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+
+      - name: Setup Rust (pinned, rust-toolchain.toml)
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable branch; SHA-pinned, so `toolchain:` must be explicit
+        with:
+          toolchain: 1.98.1
+          components: rustfmt, clippy
+
+      - name: Install Solana (Agave) toolchain 4.4.2
+        # platform-tools v1.57: the first that targets SBPF v3 for this code.
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.4.2/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: fmt + clippy (program crate and svm-tests)
+        working-directory: bethere-turnout
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cd svm-tests
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Build v3 + host tests + SVM tests
+        run: bash bethere-turnout/scripts/test.sh
+
+      - name: Guard mutation check
+        run: python3 bethere-turnout/scripts/mutation_check.py
+
   deploy-scripts:
     name: shellcheck + deploy fallback tests
     runs-on: ubuntu-latest

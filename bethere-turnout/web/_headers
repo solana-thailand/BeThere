@@ -1,0 +1,12 @@
+# Cloudflare Pages headers for the turnout demo page (static, devnet only).
+# Scripts come only from this site and esm.sh (pinned library versions);
+# the page talks only to the public devnet RPC.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://esm.sh; connect-src 'self' https://esm.sh https://api.devnet.solana.com wss://api.devnet.solana.com; img-src 'self' data:; style-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/featured.json
+  Cache-Control: no-store

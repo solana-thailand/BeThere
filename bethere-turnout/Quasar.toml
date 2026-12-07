@@ -1,0 +1,8 @@
+[project]
+name = "bethere-turnout"
+
+[toolchain]
+type = "solana"
+
+[testing]
+framework = "quasarsvm-rust"

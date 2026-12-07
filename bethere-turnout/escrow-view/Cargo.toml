@@ -1,0 +1,15 @@
+[package]
+name = "bethere-escrow-view"
+version = "0.1.0"
+edition = "2021"
+description = "Read-only view of bethere-escrow accounts: compiles the escrow's own state.rs and errors.rs unchanged"
+
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ['cfg(target_os, values("solana"))']
+
+[features]
+idl-build = ["quasar-lang/idl-build"]
+
+[dependencies]
+quasar-lang = { git = "https://github.com/blueshift-gg/quasar", rev = "b0de7db4cd271654a2dcf78807dd865e98e0b339" }
