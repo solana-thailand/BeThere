@@ -158,6 +158,8 @@ pub fn thb_payment_form_view(
                 <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
+                    // Screen readers had no name for it (axe "label", pull 339).
+                    aria-label=crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.thb.upload_title))
                     node_ref=file_input_ref
                     class="file-input-styled"
                     on:change=move |_| {
