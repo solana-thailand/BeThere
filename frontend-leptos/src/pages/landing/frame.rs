@@ -31,10 +31,10 @@ pub fn use_site_auth() -> (ReadSignal<AuthState>, ReadSignal<String>) {
                     set_auth_state.set(AuthState::SignedIn(me.email));
                     set_user_role.set(role);
                 }
-                crate::api::session::SessionCheck::SignedOut => {
+                crate::api::session::SessionCheck::SignedOut
+                | crate::api::session::SessionCheck::Unreachable => {
                     set_auth_state.set(AuthState::NotSignedIn);
                 }
-                crate::api::session::SessionCheck::Unreachable => {}
             }
         });
     });

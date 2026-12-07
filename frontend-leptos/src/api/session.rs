@@ -6,23 +6,24 @@
 //! registration test, 2026-12-07) each page turned a failed fetch into
 //! "signed out": the header said "sign in", the registration form asked a
 //! signed-in user to sign in again, and Google answered "you're signing back
-//! in" in a loop. Now the page stays on "checking sign-in" and retries.
+//! in" in a loop. Now the page stays on "checking sign-in" while it retries.
 
 use gloo_timers::future::TimeoutFuture;
 
 use super::{ApiResponse, MeResponse, fetch};
 
-/// Backoff between attempts, ms. Sums to about two minutes; after that the
-/// caller keeps its "checking" state (a page with no network can do nothing
-/// else anyway) and the task ends instead of outliving the page.
-const RETRY_DELAYS_MS: [u32; 9] = [
-    1_000, 2_000, 4_000, 8_000, 15_000, 15_000, 20_000, 25_000, 30_000,
-];
+/// Backoff between attempts, ms. Each attempt is itself up to three GETs
+/// (`fetch::get` retries a dropped connection), so this is ~15 s of trying.
+/// After that the caller shows the signed-out state: a sign-in button that
+/// works once the network is back beats a "checking" card that never ends,
+/// and for a real outage it is the honest state.
+const RETRY_DELAYS_MS: [u32; 3] = [1_500, 3_000, 6_000];
 
 pub(crate) enum SessionCheck {
     SignedIn(MeResponse),
     SignedOut,
-    /// No answer from the server after every retry.
+    /// No answer from the server after every retry; callers show the
+    /// signed-out state.
     Unreachable,
 }
 

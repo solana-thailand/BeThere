@@ -187,11 +187,25 @@ pub fn PublicEvent() -> impl IntoView {
                 log::info!("[public_event] user signed in: {}", me.email);
                 set_wallet_only.set(me.wallet_only);
                 set_auth_state.set(AuthState::SignedIn(me.email));
+                // Back from sign-in with `#reserve`: the form only renders now,
+                // after the browser's own jump to the anchor has come and gone.
+                let at_reserve = web_sys::window()
+                    .and_then(|w| w.location().hash().ok())
+                    .is_some_and(|h| h == "#reserve");
+                if at_reserve {
+                    gloo_timers::future::TimeoutFuture::new(150).await;
+                    if let Some(el) = web_sys::window()
+                        .and_then(|w| w.document())
+                        .and_then(|d| d.get_element_by_id("reserve"))
+                    {
+                        el.scroll_into_view();
+                    }
+                }
             }
-            crate::api::session::SessionCheck::SignedOut => {
+            crate::api::session::SessionCheck::SignedOut
+            | crate::api::session::SessionCheck::Unreachable => {
                 set_auth_state.set(AuthState::NotSignedIn);
             }
-            crate::api::session::SessionCheck::Unreachable => {}
         }
     });
 
@@ -678,7 +692,8 @@ fn render_loaded_event(
                                                 leptos::task::spawn_local(async move {
                                                     let window = web_sys::window().expect("no window");
                                                     let origin = window.location().origin().unwrap_or_else(|_| "http://localhost:8787".to_string());
-                                                    let redirect = format!("/e/{slug}");
+                                                    // Back to the form, not the top of the page.
+                                                    let redirect = format!("/e/{slug}#reserve");
                                                     let api_url = format!(
                                                         "{origin}/api/auth/url?redirect={}",
                                                         urlencoding::encode(&redirect)

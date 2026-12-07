@@ -69,7 +69,7 @@ async fn fetch_inner(
 
     let promise = window.fetch_with_request(&request);
     let resp_value = JsFuture::from(promise).await.map_err(|e| ApiError {
-        message: format!("Fetch failed: {e:?}"),
+        message: format!("{}: {e:?}", super::types::NETWORK_ERROR_PREFIX),
         status: 0,
     })?;
 
@@ -134,7 +134,7 @@ pub(crate) async fn response_array_buffer(response: &Response) -> Result<Vec<u8>
 /// Waits before the 2nd and 3rd GET attempt after a network error (ms).
 const GET_RETRY_DELAYS_MS: [u32; 2] = [700, 2_000];
 
-/// GET, retried on a network error (status 0: no response at all). A GET does
+/// GET, retried on a network error (no response at all; `ApiError::is_network`). A GET does
 /// not change anything, so a second try is safe; one dropped packet on venue
 /// Wi-Fi used to end in a raw "Failed to fetch" stack trace on the deposit
 /// page (2026-12-07). HTTP errors (4xx/5xx) are answers and are not retried.
@@ -146,7 +146,7 @@ async fn get_with_retry(
     let mut result = fetch_inner("GET", url, headers, None, no_cache).await;
     for delay in GET_RETRY_DELAYS_MS {
         match &result {
-            Err(e) if e.status == 0 => {
+            Err(e) if e.is_network() => {
                 log::warn!("[fetch] GET network error, retrying in {delay} ms: {e}");
                 gloo_timers::future::TimeoutFuture::new(delay).await;
                 result = fetch_inner("GET", url, headers, None, no_cache).await;
@@ -231,7 +231,7 @@ pub(crate) async fn post_raw(
 
     let promise = window.fetch_with_request(&request);
     let resp_value = JsFuture::from(promise).await.map_err(|e| ApiError {
-        message: format!("Fetch failed: {e:?}"),
+        message: format!("{}: {e:?}", super::types::NETWORK_ERROR_PREFIX),
         status: 0,
     })?;
 

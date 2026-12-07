@@ -172,10 +172,10 @@ pub fn DiscoverList(set_auth_state: WriteSignal<AuthState>) -> impl IntoView {
             crate::api::session::SessionCheck::SignedIn(me) => {
                 set_auth_state.set(AuthState::SignedIn(me.email))
             }
-            crate::api::session::SessionCheck::SignedOut => {
+            crate::api::session::SessionCheck::SignedOut
+            | crate::api::session::SessionCheck::Unreachable => {
                 set_auth_state.set(AuthState::NotSignedIn)
             }
-            crate::api::session::SessionCheck::Unreachable => {}
         }
     });
 

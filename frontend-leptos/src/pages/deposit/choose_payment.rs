@@ -62,7 +62,10 @@ pub fn choose_payment_view(
     // One method means nothing to choose: open it directly. A chooser with a
     // single "Pay with PromptPay" button was one more click for every
     // attendee (Klylo test, 2026-12-07).
-    if single_card && payment_choice.get_untracked().is_none() {
+    // Only where the form shows: past the deadline (and no reclaim) the step
+    // indicator would otherwise claim "step 2" over an empty page.
+    let form_shown = !deadline_expired || can_reclaim;
+    if single_card && form_shown && payment_choice.get_untracked().is_none() {
         set_payment_choice.set(Some(match show_thb {
             true => PaymentChoice::Thb,
             false => PaymentChoice::Usdc,
