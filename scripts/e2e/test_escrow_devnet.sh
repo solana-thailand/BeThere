@@ -124,7 +124,7 @@ info "Keypair path:     $ATTENDEE_KEYPAIR"
 
 # USDC devnet constants
 USDC_MINT="4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
-ESCROW_PROGRAM="C6HDeZES9aPpNwe3UvS9ecmfcRhH1XeJb8PGJmLG3z3T"
+ESCROW_PROGRAM="${ESCROW_PROGRAM:-C6HDeZES9aPpNwe3UvS9ecmfcRhH1XeJb8PGJmLG3z3T}"
 
 # Set only when this run builds the init TX; stays empty under --skip-setup.
 VAULT_ADDR=""
