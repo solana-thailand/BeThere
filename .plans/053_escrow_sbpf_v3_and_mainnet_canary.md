@@ -37,6 +37,30 @@ for v3. The turnout program (`.plans/052`) is the worked example.
    rotate the Helius key from `.issues/196`.
 7. Canary: one RTM, 5 USDC, ~20 seats, alongside THB.
 
+Before the mainnet deploy (step 6), from the Solana Foundation guide
+<https://solana.com/upgrades/sbpfv3-programs>, checked 2026-12-11:
+
+- **Verifiable build pin (missing).** `solana-verify` picks its build image
+  from `[workspace.metadata.cli]`. `bethere-escrow/Cargo.toml` has none. Add
+  `[workspace.metadata.cli]` with `solana = "4.4.2"` (the guide's example is
+  4.3.0; use the version CI builds with), then check that
+  `solana-verify build --cargo-build-sbf-args="--arch v3"` gives the same hash
+  as our own build before running `verify-from-repo` on the mainnet id.
+- **Quasar version.** The guide lists "Quasar v0.1.0" as the minimum for v3.
+  We pin git rev `b0de7db` (committed 2026-07-13), whose crate version is
+  `0.0.0`. The quasar repo has no tags and crates.io has only 0.0.0, so it
+  cannot be compared to v0.1.0. Our build is v3 (`llvm-readelf -h` prints
+  `Flags: 0x3`) and passes the 67 SVM tests and the devnet e2e. Ask the
+  Quasar maintainers which rev is v0.1.0, or move to their first tagged
+  release once there is one, before the mainnet build.
+
+Readings that day (Agave 4.4.2, `scripts/check_sbpf_v3_gate.sh`): SIMD-0500
+active on devnet (epoch 1224) and testnet (1097), mainnet pending until epoch
+1111. The deployed devnet escrow `C6HDeZES…`, dumped from chain, is
+`Flags: 0x0` (v0): it still runs, but can only be upgraded with the v3 build.
+The guide's own status table said "Not activated" on every cluster; the chain
+is the source of truth, not that table.
+
 ## Owner decisions still open (product)
 
 - No-shows after `refund_deadline`: the escrow lets the organizer claim them
