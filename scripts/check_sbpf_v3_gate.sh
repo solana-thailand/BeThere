@@ -11,8 +11,9 @@
 # (`.issues/197`). It now watches the SIMD-0500 key itself.
 #
 # The CLI only reports features it knows. An old CLI says "Unknown feature"
-# here, and that must never read as "still open": it exits 1. Use Agave
-# >= 4.4 (set SOLANA_BIN to its `solana` if it is not the active release).
+# here, and that must never read as "still open". So the script asks each
+# installed CLI (SOLANA_BIN, PATH, then ~/.local/share/solana releases, newest
+# first) and uses the first that knows the key; none does → exit 1.
 #
 # Exit codes: 0 every cluster still takes v0 · 10 a cluster refuses v0, or will
 # at a scheduled epoch (`.issues/123` is live work) · 1 could not tell.
@@ -24,7 +25,6 @@ set -euo pipefail
 
 # SIMD-0500 — "Disable deployment of SBPF v0, v1 and v2 programs".
 GATE="B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g"
-SOLANA="${SOLANA_BIN:-solana}"
 
 # One `solana feature status <key>` output in, one word out:
 # refuses | scheduled | accepts | unknown_key | unreadable.
@@ -83,11 +83,33 @@ if [ "${1:-}" = "--self-test" ]; then
     exit 0
 fi
 
-command -v "$SOLANA" >/dev/null 2>&1 || {
-    echo "solana CLI not found ($SOLANA): cannot read the gate" >&2
-    exit 1
+# Pick a CLI that knows the key: SOLANA_BIN if set, else the one on PATH, else
+# the newest installed Agave release that does. Asking each one (not comparing
+# version strings) keeps this right if the key moves again. Only "Unknown
+# feature" disqualifies a CLI; a network error is reported per cluster below.
+pick_cli() {
+    local c
+    {
+        [ -n "${SOLANA_BIN:-}" ] && printf '%s\n' "$SOLANA_BIN"
+        command -v solana 2>/dev/null || true
+        printf '%s\n' "$HOME"/.local/share/solana/install/releases/*/solana-release/bin/solana | sort -rV
+    } | while IFS= read -r c; do
+        [ -x "$c" ] || continue
+        if [ "$(classify "$("$c" feature status "$GATE" -u d 2>&1 || true)")" != unknown_key ]; then
+            printf '%s\n' "$c"
+            break
+        fi
+    done
 }
-echo "CLI: $("$SOLANA" --version 2>/dev/null || echo unknown)"
+
+picked=$(pick_cli)
+if [ -z "$picked" ]; then
+    echo "No installed solana CLI knows SIMD-0500 ($GATE)." >&2
+    echo "Install Agave >= 4.4 (agave-install init 4.4.2), or set SOLANA_BIN." >&2
+    exit 1
+fi
+SOLANA="$picked"
+echo "CLI: $("$SOLANA" --version 2>/dev/null || echo unknown)  ($SOLANA)"
 
 status=0
 for cluster in m d t; do
@@ -116,8 +138,7 @@ for cluster in m d t; do
             ;;
         unknown_key)
             echo "$label: THIS CLI DOES NOT KNOW SIMD-0500 ($GATE)."
-            echo "        Not 'still open': use Agave >= 4.4, e.g."
-            echo "        SOLANA_BIN=~/.local/share/solana/install/releases/4.4.2/solana-release/bin/solana"
+            echo "        Not 'still open': use Agave >= 4.4 (or set SOLANA_BIN)."
             status=1
             ;;
         *)

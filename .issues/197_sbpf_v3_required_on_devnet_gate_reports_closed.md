@@ -88,9 +88,12 @@ v0, v1 and v2 programs"). Read with Agave 4.4.2 on 2026-12-11:
 `BUwGLeF3…` is "Unknown feature" to 4.4.2 on every cluster, and 3.1.10 does
 not know `B8JJXCy5…`, so no single key works across both CLIs. The script now
 watches `B8JJXCy5…` and exits **1** on "Unknown feature", so running it with
-the old CLI fails loudly instead of saying "closed". `SOLANA_BIN` points it at
-a 4.4.2 binary when 3.1.10 is the active release (it is on PATH again for the
-escrow build). `--self-test` covers all five outcomes (refuses, scheduled,
+the old CLI fails loudly instead of saying "closed". It picks its CLI by
+asking: `SOLANA_BIN` if set, then the one on PATH, then the installed Agave
+releases newest first, and uses the first that knows the key. So a plain
+`bash scripts/check_sbpf_v3_gate.sh` works while 3.1.10 is the active release
+(it is on PATH again for the escrow build): it found 4.4.2 and exited 10. With
+no capable CLI it exits 1. `--self-test` covers all five outcomes (refuses, scheduled,
 accepts, unknown key, unreadable output) plus the old key not counting as the
 new one. Real runs: 3.1.10 → exit 1 on all three clusters; 4.4.2 → exit 10.
 
