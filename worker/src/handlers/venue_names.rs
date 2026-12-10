@@ -134,7 +134,37 @@ pub async fn set_my_legal_name(
         attendee_id = %own.id,
         "legal name saved by attendee"
     );
+    sync_legal_name_to_sheet(&state, &config, &own.id, legal_name).await;
     Ok(ApiOk::new(SetLegalNameResponse { saved: true }))
+}
+
+/// Copy a saved name into the attendee's sheet row, after the response.
+/// D1 stays the record; a sheet without a `legal_name` column, or no sheet,
+/// is skipped. Without a worker context (tests) nothing is written.
+async fn sync_legal_name_to_sheet(
+    state: &AppState,
+    config: &EventConfig,
+    attendee_id: &str,
+    legal_name: String,
+) {
+    let (Some(ctx), false) = (&state.worker_ctx, config.sheet_id.is_empty()) else {
+        return;
+    };
+    let kv = state.events_kv.as_ref();
+    let Ok(mapping) =
+        crate::sheets::get_column_mapping(state, &config.sheet_id, &config.sheet_name, kv).await
+    else {
+        return;
+    };
+    ctx.wait_until(crate::sheets::bg_sync::update_legal_name(
+        state.clone(),
+        event_checkin_domain::models::attendee::SheetRow::of(attendee_id.to_string()),
+        legal_name,
+        mapping,
+        config.sheet_id.clone(),
+        config.sheet_name.clone(),
+        kv.cloned(),
+    ));
 }
 
 #[derive(Debug, Serialize)]
@@ -236,5 +266,98 @@ pub async fn venue_names_export(
         count,
         missing,
         unconfirmed,
+    }))
+}
+
+#[derive(Debug, Serialize)]
+pub struct AttendeeExportResponse {
+    pub csv: String,
+    pub filename: String,
+    /// Rows in `csv`.
+    pub count: usize,
+}
+
+/// Deposit state in words for the export; empty when there is no deposit row.
+fn deposit_word(verified: Option<i64>, rejected: Option<i64>) -> &'static str {
+    match (verified, rejected) {
+        (_, Some(1)) => "rejected",
+        (Some(1), _) => "verified",
+        (Some(_), _) => "pending",
+        (None, _) => "",
+    }
+}
+
+/// GET /api/events/{id}/attendee-export — every registration with its real
+/// name and contact details, for the organizer's own records. Organizers
+/// only, like the venue list: door staff get 403. Audited.
+#[worker::send]
+pub async fn attendee_export(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path(event_id): Path<String>,
+) -> Result<ApiOk<AttendeeExportResponse>, crate::error::WorkerError> {
+    let event =
+        resolve_event_for_organizer(&state, &claims, Some(&event_id), "export attendees").await?;
+    let db = state
+        .d1
+        .as_deref()
+        .ok_or_else(|| AppError::Internal("D1 database not available".to_string()))?;
+    let rows = crate::db::attendee_legal_names::export_roster(db, &event.id)
+        .await
+        .map_err(AppError::Internal)?;
+
+    let mut csv = String::from(
+        "No,Ticket code,Name,Real full name,Email,Contact channel,Contact handle,Seat type,Approval,Deposit,Checked in at,Registered at\n",
+    );
+    for (i, r) in rows.iter().enumerate() {
+        let seat =
+            ParticipationType::parse(r.participation_type.as_deref().unwrap_or("")).display();
+        let cells = [
+            r.display_code.as_deref().unwrap_or(""),
+            r.name.as_deref().unwrap_or(""),
+            r.legal_name.as_deref().unwrap_or(""),
+            r.email.as_deref().unwrap_or(""),
+            r.contact_channel.as_deref().unwrap_or(""),
+            r.contact_handle.as_deref().unwrap_or(""),
+            seat,
+            r.approval_status.as_deref().unwrap_or(""),
+            deposit_word(r.verified, r.rejected),
+            r.checked_in_at.as_deref().unwrap_or(""),
+            r.created_at.as_deref().unwrap_or(""),
+        ];
+        let line = cells
+            .iter()
+            .map(|c| csv_cell(c))
+            .collect::<Vec<_>>()
+            .join(",");
+        csv.push_str(&format!("{},{line}\n", i + 1));
+    }
+    let count = rows.len();
+
+    tracing::info!(
+        event_id = %event.id,
+        count,
+        staff_fingerprint = %state.log_fingerprint(&claims.email),
+        "attendees exported"
+    );
+    if let Some(kv) = &state.events_kv {
+        let _ = crate::audit_store::append_event_audit(
+            kv,
+            &event.id,
+            crate::audit_store::create_entry(
+                &claims.email,
+                crate::audit_store::AuditAction::AttendeesExported,
+                &format!("{count} rows"),
+                "attendee list exported",
+            ),
+            state.d1.as_deref(),
+        )
+        .await;
+    }
+
+    Ok(ApiOk::new(AttendeeExportResponse {
+        csv,
+        filename: format!("attendees-{}.csv", event.slug),
+        count,
     }))
 }
