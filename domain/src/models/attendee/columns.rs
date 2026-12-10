@@ -49,6 +49,9 @@ pub enum ColumnKey {
     ConsentGiven,
     PhotoConsent,
     ConsentMarketing,
+    // Section 8: Venue entry (migration 0069). Only a sheet with this header
+    // gets it; the standard layout has no slot for it.
+    LegalName,
 }
 
 impl ColumnKey {
@@ -95,6 +98,8 @@ impl ColumnKey {
             ColumnKey::ConsentGiven,
             ColumnKey::PhotoConsent,
             ColumnKey::ConsentMarketing,
+            // Section 8: Venue entry
+            ColumnKey::LegalName,
         ]
     }
 
@@ -161,6 +166,9 @@ impl ColumnKey {
             ColumnKey::ConsentMarketing => {
                 &["consent_marketing", "marketing_consent", "marketing_opt_in"]
             }
+            // Section 8: Venue entry. No loose aliases such as "full_name":
+            // that one already means the display name (`Name`).
+            ColumnKey::LegalName => &["legal_name"],
         }
     }
 }
@@ -347,6 +355,7 @@ pub const PII_COLUMNS: &[ColumnKey] = &[
     ColumnKey::BankName,
     ColumnKey::AccountName,
     ColumnKey::RefundLink,
+    ColumnKey::LegalName,
 ];
 
 impl ColumnMapping {

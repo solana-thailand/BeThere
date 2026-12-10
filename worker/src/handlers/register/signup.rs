@@ -695,6 +695,7 @@ pub async fn register_attendee(
         let bg_name = name.to_string();
         let bg_first_name = first_name.to_string();
         let bg_last_name = last_name.to_string();
+        let bg_legal_name = legal_name.clone();
         let bg_email = email.clone();
         let bg_fingerprint = attendee_fingerprint.clone();
         let bg_claim_token = claim_token.clone();
@@ -721,6 +722,7 @@ pub async fn register_attendee(
                 bg_name.to_string(),
                 bg_first_name.clone(),
                 bg_last_name.clone(),
+                bg_legal_name,
                 bg_email.clone(),
                 bg_claim_token.clone(),
                 bg_participation_type.clone(),

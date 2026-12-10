@@ -245,6 +245,7 @@ pub async fn append_attendee_row(
     name: String,
     first_name: String,
     last_name: String,
+    legal_name: Option<String>,
     email: String,
     claim_token: String,
     participation_type: String,
@@ -274,6 +275,9 @@ pub async fn append_attendee_row(
     set(&mut row, CK::Name, name.clone());
     set(&mut row, CK::FirstName, first_name);
     set(&mut row, CK::LastName, last_name);
+    if let Some(legal_name) = legal_name {
+        set(&mut row, CK::LegalName, legal_name);
+    }
     set(&mut row, CK::Email, email.clone());
     set(
         &mut row,
@@ -352,6 +356,35 @@ pub async fn update_participation_type(
     };
 
     tracing::info!(row_index, %participation_type, "bg_sync: updated participation_type");
+}
+
+/// Write the real full name (venue entry, migration 0069) into the
+/// attendee's row. A sheet without a `legal_name` header is left alone.
+pub async fn update_legal_name(
+    state: AppState,
+    row: SheetRow,
+    legal_name: String,
+    mapping: ColumnMapping,
+    sheet_id: String,
+    sheet_name: String,
+    kv: Option<KvStore>,
+) {
+    if mapping.resolve(CK::LegalName).is_none() {
+        return;
+    }
+    let target = Target {
+        state: &state,
+        kv: kv.as_ref(),
+        sheet_id: &sheet_id,
+        sheet_name: &sheet_name,
+        mapping: &mapping,
+    };
+    let cells = vec![(CK::LegalName, legal_name)];
+    let Some(row_index) = write_row(&target, &row, cells, "update_legal_name").await else {
+        return;
+    };
+
+    tracing::info!(row_index, "bg_sync: updated legal_name");
 }
 
 /// Write bank info columns.
