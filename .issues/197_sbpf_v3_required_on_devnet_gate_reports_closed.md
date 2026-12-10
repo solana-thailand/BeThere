@@ -1,9 +1,11 @@
 # 197 — Devnet now refuses new SBPF v0 deploys, while the SBPF gate still says "closed"
 
-**Status:** open. Nothing that is running is broken; the deployed escrow
+**Status:** in progress. The gate is fixed on this branch (2026-12-11, see
+"Gate fix" below); the escrow upgrade itself is tracked in `.issues/123`.
+Nothing that is running is broken; the deployed escrow
 (SBPF v0) still executes on devnet. What is blocked is any **new deploy or
 upgrade** of the escrow on devnet, and the gate meant to warn us
-(`scripts/check_sbpf_v3_gate.sh`, `.issues/123`) does not see it.
+(`scripts/check_sbpf_v3_gate.sh`, `.issues/123`) did not see it.
 **Found:** 2026-12-06, deploying the hackathon turnout program
 (`.plans/052`, branch `feature/turnout-market`).
 **Severity:** medium. No money at risk; the next escrow fix cannot ship to
@@ -70,6 +72,31 @@ devnet until the escrow builds as v3.
    on rebuild, sha256 `10350d018edbd7f4…`). Audit the duplicate-account
    change in point 3 first.
 3. Update `.issues/123`'s Status to point here.
+
+## Gate fix (2026-12-11)
+
+The deploy-blocking feature is SIMD-0500 itself,
+`B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g` ("Disable deployment of SBPF
+v0, v1 and v2 programs"). Read with Agave 4.4.2 on 2026-12-11:
+
+| cluster | SIMD-0500 |
+|---|---|
+| devnet | active since epoch 1224 (slot 528768000) |
+| testnet | active since epoch 1097 |
+| mainnet | pending until epoch 1111 |
+
+`BUwGLeF3…` is "Unknown feature" to 4.4.2 on every cluster, and 3.1.10 does
+not know `B8JJXCy5…`, so no single key works across both CLIs. The script now
+watches `B8JJXCy5…` and exits **1** on "Unknown feature", so running it with
+the old CLI fails loudly instead of saying "closed". `SOLANA_BIN` points it at
+a 4.4.2 binary when 3.1.10 is the active release (it is on PATH again for the
+escrow build). `--self-test` covers all five outcomes (refuses, scheduled,
+accepts, unknown key, unreadable output) plus the old key not counting as the
+new one. Real runs: 3.1.10 → exit 1 on all three clusters; 4.4.2 → exit 10.
+
+Step 1's `cluster-version` comparison was not built: reading the SIMD-0500
+key directly answers the question it was a proxy for. The deploy probe stays
+the ground truth if the key is ever renamed again.
 
 ## How to reproduce
 

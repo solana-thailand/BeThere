@@ -1,6 +1,14 @@
 # 123 — The escrow program is SBPFv0, so after SIMD-0500 it can no longer be deployed or upgraded
 
-**Status:** open. **2026-12-06: devnet now refuses new v0 deploys while the gate still says "closed"; see `.issues/197`. The text below predates that.** Previously: open, and **further off than this issue first said** — see
+**Status:** open, and **live**. SIMD-0500 (`B8JJXCy5…`) is active on devnet
+since epoch 1224 and on testnet since epoch 1097, and is scheduled on mainnet
+for epoch 1111 (read 2026-12-11 with Agave 4.4.2). A v0 escrow can no longer
+be deployed or upgraded on devnet, and soon not on mainnet either. The v3
+rebuild is done on `feature/escrow-sbpf-v3` (`.plans/053` steps 1-4); see
+"Where it stands" below. `scripts/check_sbpf_v3_gate.sh` now watches the
+SIMD-0500 key; the old `BUwGLeF3…` key was a false calm (`.issues/197`).
+**Everything from "What the clusters actually say" down to the gate watch log
+is the 2026-09-19 reading and is superseded.** Previously: open, and **further off than this issue first said** — see
 "What the clusters actually say" below. The door SIMD-0500 will close is one the
 network has not opened yet: SBPFv3 deployment is disabled on mainnet, devnet
 **and** testnet, so a v3 build today is an artifact no cluster would accept.
@@ -64,9 +72,32 @@ Each line is an actual run of the script, not a restatement of the one above it.
 |---|---|---|---|
 | 2026-09-19 | closed | closed | closed |
 | 2026-09-22 | closed | closed | closed |
+| 2026-12-11 (new script, SIMD-0500 key, Agave 4.4.2) | pending until epoch 1111 | **refuses v0** (epoch 1224) | **refuses v0** (epoch 1097) |
 
-Until a row reads anything but "closed", the migration plan below stays parked
-and there is nothing to do.
+The 2026-09-19/22 rows watched `BUwGLeF3…`. Agave 3.1.10 still lists that key
+as inactive, and 4.4.2 says "Unknown feature", so those rows (and any later
+"closed" from the old script) said nothing about what the clusters accept.
+The script exits 1 now when the CLI does not know the SIMD-0500 key.
+
+## Where it stands (2026-12-11)
+
+| plan step | state |
+|---|---|
+| 0. check the gate | done: devnet and testnet refuse v0, mainnet at epoch 1111 |
+| 1. toolchain (Agave 4.4.2, platform-tools v1.57) | done on the machine; escrow CI moved to 4.4.2 on `feature/escrow-sbpf-v3` |
+| 2. build `--arch v3` | done: Quasar `b0de7db`, 70,128-byte v3 binary (`.plans/053` step 1) |
+| 3. `e_flags == 3` | done on the branch (`.plans/053`) |
+| 4. SVM tests + devnet e2e | done: 67/67 SVM tests on the v3 `.so`; devnet e2e 34/34 and 36/36 on a **throwaway** v3 program id |
+| 5. deploy | **not done.** Upgrading `C6HDeZES…` waits until judging ends (15 Dec 2026, owner guardrail in `.plans/053`). Mainnet waits on the audit decision and the owner steps in `.plans/053` |
+| 6. behaviour changes | the escrow's own source has no `unsafe` (`rg`, 2026-12-11); Quasar's internals were not reviewed for the null-pointer change. The duplicate remaining-account change does not apply (the escrow uses no remaining accounts, `.plans/053`) |
+
+What the mainnet activation changes for BeThere: nothing that runs.
+`ESCROW_PROGRAM_ID_MAINNET` is still empty, so there is no mainnet program to
+upgrade. It only means the first mainnet escrow deploy must be the v3 build,
+which `.plans/053` already assumes.
+
+Next: merge `feature/escrow-sbpf-v3` (owner's call), then after 15 Dec upgrade
+`C6HDeZES…` to the v3 build and re-run the devnet e2e against it.
 
 ## Why it matters
 
