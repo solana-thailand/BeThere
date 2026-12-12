@@ -57,3 +57,14 @@ a waiver added after their registration.
    ticket after one refresh; the admin comp of a no-slip attendee succeeds and
    puts nothing in the refund queue; an attendee NOT on the list still sees the
    deposit page (the waiver must not leak).
+
+## Related: the staff/comp waiver trusts a typed email (found 2026-12-11)
+
+`signup.rs:196-209` decides `staff_waived` from `email`, which for a wallet
+session is the email typed in the request body, not a proven one. Anyone who
+knows an address on the comp list, the staff list or the super-admin list can
+type it and skip the deposit. The regular rule right below already requires a
+proven email ("a typed email must not ride someone else's record"). Fix with
+the rest of this issue: apply the same proven-email gate to `staff_waived`,
+and add a test that a wallet session typing a comp-listed email still gets a
+deposit. Low risk for 12 Dec: the lists are not public.
