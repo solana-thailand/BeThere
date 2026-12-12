@@ -200,7 +200,7 @@
     "possible_duplicates tests/possible_duplicates.rs": 7,
     "poster_upload_kind tests/poster_upload_kind.rs": 5,
     "postponed_note tests/postponed_note.rs": 8,
-    "precompressed_asset tests/precompressed_asset.rs": 5,
+    "precompressed_asset tests/precompressed_asset.rs": 6,
     "privacy_erase_guard tests/privacy_erase_guard.rs": 1,
     "profile_prefill_guards tests/profile_prefill_guards.rs": 4,
     "public_cache_policy tests/public_cache_policy.rs": 5,
