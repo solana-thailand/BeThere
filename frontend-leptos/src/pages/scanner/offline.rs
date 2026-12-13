@@ -82,16 +82,23 @@ impl Door {
             pending: RwSignal::new(load_queue().len()),
             refused: RwSignal::new(Vec::new()),
         };
+        // Snapshot at once when an event is selected or changed: the phone
+        // may lose its connection seconds after the scanner opens.
+        Effect::new(move |_| {
+            if let Some(event_id) = active_event_id.get().filter(|e| !e.is_empty()) {
+                leptos::task::spawn_local(async move {
+                    refresh_snapshot(&event_id).await;
+                });
+            }
+        });
         leptos::task::spawn_local(async move {
-            let mut tick = 0u32;
-            let mut snapshot_event = String::new();
+            let mut tick = 1u32;
             // `try_get_untracked` is `None` once the page is gone.
             while let Some(event_id) = active_event_id.try_get_untracked() {
                 door.flush(set_toast).await;
                 let event_id = event_id.unwrap_or_default();
-                let due = tick.is_multiple_of(SNAPSHOT_EVERY_TICKS) || event_id != snapshot_event;
-                if due && !event_id.is_empty() && refresh_snapshot(&event_id).await {
-                    snapshot_event = event_id;
+                if tick.is_multiple_of(SNAPSHOT_EVERY_TICKS) && !event_id.is_empty() {
+                    refresh_snapshot(&event_id).await;
                 }
                 tick = tick.wrapping_add(1);
                 gloo_timers::future::TimeoutFuture::new(TICK_MS).await;
@@ -213,18 +220,14 @@ fn saved_toast(name: &str) -> String {
     format!("{name}: saved on this phone. It is recorded when the connection is back.")
 }
 
-/// Fetch the roster and store its snapshot. False when it could not be fetched.
-async fn refresh_snapshot(event_id: &str) -> bool {
+/// Fetch the roster and store its snapshot. A failed fetch keeps the old one.
+async fn refresh_snapshot(event_id: &str) {
     match api::get_all_attendees(Some(event_id)).await {
         Ok(data) => {
             let snapshot = Snapshot::from_roster(event_id, js_sys::Date::now(), &data.attendees);
             save(SNAPSHOT_KEY, &snapshot);
-            true
         }
-        Err(e) => {
-            log::warn!("[door] roster snapshot not refreshed: {e}");
-            false
-        }
+        Err(e) => log::warn!("[door] roster snapshot not refreshed: {e}"),
     }
 }
 
