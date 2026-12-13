@@ -71,6 +71,24 @@ async fn lookup_and_classify(
     }
 }
 
+/// Stop a scan whose ticket QR was issued by the other deployment and say
+/// which one, instead of looking it up here and reporting "not found".
+/// Returns true when the scan was stopped.
+pub(super) fn reject_other_system(text: &str, set_state: WriteSignal<CheckInState>) -> bool {
+    use event_checkin_domain::deploy_env::{qr_host, scan_mismatch};
+    let here = crate::env_banner::current_host();
+    let (Some(ticket_env), Some(ticket_host)) = (scan_mismatch(text, &here), qr_host(text)) else {
+        return false;
+    };
+    log::warn!("[scanner] ticket from {ticket_env:?} ({ticket_host}) scanned on {here}");
+    feedback_error_js();
+    set_state.set(CheckInState::WrongSystem {
+        ticket_env,
+        ticket_host: ticket_host.to_string(),
+    });
+    true
+}
+
 /// What staff typed into the manual box (.issues/178).
 pub(super) enum ManualEntry {
     /// A ticket's booking code (`Nº 7KQ2XM`, any case, spaces/dashes ok).
