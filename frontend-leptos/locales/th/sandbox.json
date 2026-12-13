@@ -45,5 +45,11 @@
   "faucet_sol": "SOL: faucet.solana.com",
   "faucet_usdc": "USDC: faucet.circle.com (เลือก Solana Devnet)",
   "notice_own": "คุณกำลังใช้กระเป๋าของคุณเองบน Solana devnet ใช้แค่โทเคนทดสอบ ไม่มีเงินจริงเคลื่อนไหว",
-  "wallet_label_own": "กระเป๋าของคุณ"
+  "wallet_label_own": "กระเป๋าของคุณ",
+  "faucet_only_title": "USDC ทดสอบสำหรับงาน BeThere",
+  "faucet_only_body": "ไปงานที่เก็บมัดจำบน devnet ใช่ไหม ตั้งกระเป๋าเงินเป็น Devnet แล้ววาง address ที่นี่ faucet จะส่ง USDC ทดสอบ 1 เหรียญ พร้อม SOL ทดสอบเล็กน้อยไว้จ่ายค่าธรรมเนียม ไม่ต้องเซ็นอะไร ไม่ใช่เงินจริง",
+  "faucet_only_placeholder": "address กระเป๋าเงิน Solana ของคุณ",
+  "faucet_only_button": "ส่ง USDC ทดสอบเข้ากระเป๋านี้",
+  "faucet_only_sent": "ส่งแล้ว เปิดกระเป๋าบน Devnet ดูได้เลย อาจใช้เวลาไม่กี่วินาที",
+  "faucet_only_bad_address": "ดูไม่เหมือน address ของ Solana คัดลอกจากกระเป๋าเงินแล้ววางที่นี่"
 }
