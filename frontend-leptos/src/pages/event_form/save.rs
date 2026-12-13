@@ -237,6 +237,7 @@ pub(super) fn save_event(ctx: FormCtx, on_done: OnDone) {
             organizer_emails: parse_emails(&current_form.organizer_emails),
             staff_emails: parse_emails(&current_form.staff_emails),
             deposit_enabled: current_form.deposit_enabled,
+            no_deposit: !current_form.deposit_enabled,
             deposit_amount_usdc: parse_usdc_atomic(&current_form.deposit_amount_usdc).unwrap_or(0),
             deposit_amount_thb: current_form.deposit_amount_thb.parse::<u64>().unwrap_or(0),
             promptpay_id: current_form.promptpay_id.trim().to_string(),

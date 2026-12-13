@@ -176,6 +176,8 @@ pub async fn duplicate_event(
         staff_emails: source.staff_emails.clone(),
         claim_base_url: source.claim_base_url.clone(),
         deposit_enabled: source.deposit_enabled,
+        // A copy of a free in-person event stays free.
+        no_deposit: !source.deposit_enabled,
         deposit_amount_usdc: source.deposit_amount_usdc,
         deposit_amount_thb: source.deposit_amount_thb,
         promptpay_id: source.promptpay_id.clone(),
