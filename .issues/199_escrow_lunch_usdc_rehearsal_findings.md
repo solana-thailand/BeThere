@@ -108,6 +108,16 @@ mobile wallet. Those are the owner's run.
   both shells and their assets are served with the right types, and
   `/api/health` reports the build.
 
+- **Escrow initialized by the owner, 2026-12-14,** from the Edit Event panel,
+  signed with the owner's own wallet `AqdrF1bMEayzZC72R7SxsC2KFqybT5rHPYswkFWe5Mkn`
+  (no other key). Escrow `Hv33PKkcRtbANTcM5ttMsBb2cNntGjhNK2WvCFPUVq2v`, vault
+  `8E6HJNWiC1cJ3wsH45btoA4VS3pNXwDYfYMBpYGWAA7y`. Read back from devnet and
+  matched against the event config: organizer, on-chain event id, mint
+  `4zMMC9sr…` (Circle devnet USDC), deposit 1000000, `event_end` 1797661800
+  (19 Dec 13:30 +07), `refund_deadline` +3600 s (14:30), active, totals 0,
+  vault owned by the escrow PDA with 0 USDC. `/api/escrow/health` says
+  consistent. The event was already public with 0 registrants.
+
 ## Reopen trigger
 
 The escrow v3 upgrade (`.issues/123`) is the point where items 2–4 can be
