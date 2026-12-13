@@ -28,6 +28,7 @@ pub fn deposit_section(data: &PublicEventData) -> AnyView {
     let refund_hours = data.refund_deadline_hours;
 
     let show_usdc = data.deposit_amount_usdc > 0 && !escrow_closed;
+    let test_network = test_network_label(data.escrow_cluster.as_deref());
     let show_thb = data.deposit_amount_thb > 0;
 
     view! {
@@ -55,15 +56,27 @@ pub fn deposit_section(data: &PublicEventData) -> AnyView {
                 }}
                 {if show_usdc {
                     let usdc = usdc_display.clone();
+                    let badge = match test_network {
+                        Some(network) => format!("{network} USDC"),
+                        None => "Solana USDC".to_string(),
+                    };
+                    let subtext = match test_network {
+                        Some(network) => view! {
+                            {t!(i18n, event.usdc_subtext_test, network)}
+                            " "
+                            <a class="pe-faucet-link" href="/sandbox">
+                                {crate::locale::tr(|l| crate::i18n::td_string!(l, event.usdc_get_test))}
+                            </a>
+                        }.into_any(),
+                        None => crate::locale::tr(|l| crate::i18n::td_string!(l, event.usdc_subtext)).into_any(),
+                    };
                     view! {
                         <div class="pe-method-card pe-method-card--solana">
                             <div class="pe-method-header">
-                                <span class="pe-method-badge pe-method-badge--solana">"Solana USDC"</span>
+                                <span class="pe-method-badge pe-method-badge--solana">{badge}</span>
                                 <span class="pe-method-amount-val">{usdc}</span>
                             </div>
-                            <div class="pe-method-subtext">
-                                {crate::locale::tr(|l| crate::i18n::td_string!(l, event.usdc_subtext))}
-                            </div>
+                            <div class="pe-method-subtext">{subtext}</div>
                         </div>
                     }.into_any()
                 } else if data.deposit_amount_usdc > 0 && escrow_closed {

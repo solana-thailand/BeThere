@@ -85,6 +85,14 @@
     line-height: 1.4 !important;
 }
 
+/* Faucet link on a test-network deposit card (.issues/199). */
+.pe-faucet-link {
+    color: var(--accent, #a78bfa);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    white-space: nowrap;
+}
+
 /* ==========================================================================
    Social Account Linking Styling (Developer Profile)
    ========================================================================== */

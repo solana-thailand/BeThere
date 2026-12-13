@@ -265,6 +265,12 @@ pub async fn get_public_event(
     })?;
     // Inserted here, not in `json!` above: that literal is at the macro recursion limit.
     response_fields.insert("checked_in_count".to_string(), json!(checked_in_count));
+    // The network the USDC escrow runs on, so the deposit card can say
+    // "devnet test token" before anyone registers (.issues/199).
+    response_fields.insert(
+        "escrow_cluster".to_string(),
+        json!(crate::solana_escrow::cluster()),
+    );
     // A completed-event gateway links only to the canonical Genesis archive.
     // `link` remains the organizer-configured external URL for ordinary event
     // pages; it is never trusted as an archive by default.

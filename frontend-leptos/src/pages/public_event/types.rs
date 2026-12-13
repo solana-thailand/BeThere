@@ -272,6 +272,10 @@ pub struct PublicEventData {
 
     // Escrow
     pub escrow_status: Option<String>,
+    /// The Solana cluster the escrow runs on (`devnet`, `mainnet-beta`).
+    /// Absent from older Workers; treated as unknown, not as mainnet.
+    #[serde(default)]
+    pub escrow_cluster: Option<String>,
 
     // Developer profile (Issue #049)
     #[serde(default)]
@@ -575,11 +579,25 @@ pub fn format_countdown(ms: i64, locale: Locale) -> String {
     }
 }
 
+/// The display name of a Solana test network, or `None` for mainnet and for
+/// a Worker too old to say. The deposit card names the network and links the
+/// faucet only when this is `Some` (.issues/199: the card said "Solana USDC"
+/// for a devnet escrow, so a reader could think it meant real money).
+pub fn test_network_label(cluster: Option<&str>) -> Option<&'static str> {
+    match cluster? {
+        "devnet" => Some("Devnet"),
+        "testnet" => Some("Testnet"),
+        "localnet" => Some("Localnet"),
+        _ => None,
+    }
+}
+
 pub fn format_refund_deadline(hours: u32, locale: Locale) -> String {
     let unit_hours = td_string!(locale, event.refund_hours);
     let unit_days = td_string!(locale, event.refund_days);
     let one_day = td_string!(locale, event.refund_one_day);
     match hours {
+        1 => td_string!(locale, event.refund_one_hour).to_string(),
         0..=23 => format!("{hours} {unit_hours}"),
         24 => one_day.to_string(),
         25..=47 => format!("{one_day} {} {unit_hours}", hours % 24),
