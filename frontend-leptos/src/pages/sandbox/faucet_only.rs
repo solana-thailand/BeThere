@@ -74,7 +74,7 @@ pub fn FaucetOnly(explorer_tx: fn(&str) -> String) -> impl IntoView {
                 }}
             </button>
             {move || sent.get().map(|signature| view! {
-                <p class="sandbox-note sandbox-faucet-sent">
+                <p class="sandbox-note">
                     {tr(|l| td_string!(l, sandbox.faucet_only_sent))}
                     " "
                     <a class="sandbox-tx" href=explorer_tx(&signature) target="_blank" rel="noopener">
