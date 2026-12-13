@@ -876,7 +876,7 @@ fn render_loaded_event(
             view! {
                 <div class="pe-card">
                     <h2 class="pe-section-title">{crate::locale::tr(|l| crate::i18n::td_string!(l, event.about_title))}</h2>
-                    <p class="pe-description">{desc}</p>
+                    <p class="pe-description">{crate::utils::linkify::linkified(&desc)}</p>
                 </div>
             }.into_any()
         } else {

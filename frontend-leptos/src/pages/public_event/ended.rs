@@ -62,7 +62,7 @@ pub(super) fn completed_event_gateway(
             view! {
                 <div class="pe-card">
                     <h2 class="pe-section-title">{crate::locale::tr(|l| crate::i18n::td_string!(l, event.about_title))}</h2>
-                    <p class="pe-description">{description}</p>
+                    <p class="pe-description">{crate::utils::linkify::linkified(&description)}</p>
                 </div>
             }.into_any()
         } else {

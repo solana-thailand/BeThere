@@ -40,6 +40,7 @@
     "deposit_card_network tests/deposit_card_network.rs": 5,
     "deposit_consent_names_currency tests/deposit_consent_names_currency.rs": 4,
     "deposit_promise_has_one_home tests/deposit_promise_has_one_home.rs": 4,
+    "description_links tests/description_links.rs": 4,
     "doc-tests event_checkin_frontend": 0,
     "door_offline tests/door_offline.rs": 7,
     "door_search tests/door_search.rs": 5,
