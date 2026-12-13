@@ -141,9 +141,11 @@ pub(crate) async fn cached_get(path: &str) -> Result<String, ApiError> {
             error: Some("Request failed".to_string()),
             correlation_id: None,
         });
+        // The real status, so callers can tell a missing record from a
+        // server failure (the door scanner shows them differently).
         return Err(ApiError {
             message: body.error.unwrap_or_default(),
-            status: 0,
+            status: response.status(),
         });
     }
 

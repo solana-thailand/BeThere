@@ -4,7 +4,7 @@ use leptos::prelude::*;
 
 use event_checkin_domain::models::attendee::DisplayCode;
 
-use crate::api::{self};
+use crate::api::{self, LookupFailure};
 use crate::components::{self, ToastType};
 use crate::i18n::{Locale, td_string};
 
@@ -64,10 +64,22 @@ async fn lookup_and_classify(
         }
         Err(err) => {
             log::warn!("[scanner] attendee lookup failed for id={attendee_id}: {err}");
-            feedback_error_js(); // Not found — error tone
-            set_state.set(CheckInState::NotFound);
-            components::show_toast(&set_toast, "Attendee not found", ToastType::Error);
+            feedback_error_js();
+            let failure = err.lookup_failure();
+            set_state.set(CheckInState::NotFound(failure));
+            components::show_toast(&set_toast, lookup_failure_toast(failure), ToastType::Error);
         }
+    }
+}
+
+/// One-line toast for a failed lookup; the result card has the detail.
+pub(super) fn lookup_failure_toast(failure: LookupFailure) -> &'static str {
+    match failure {
+        LookupFailure::NotFound => "Attendee not found",
+        LookupFailure::SignedOut => "Session expired: log in again",
+        LookupFailure::NoAccess => "No access to this event",
+        LookupFailure::Offline => "No connection: try again",
+        LookupFailure::Server(_) => "Server error: try again",
     }
 }
 
@@ -139,12 +151,13 @@ pub(super) fn process_display_code(
             Err(err) => {
                 log::warn!("[scanner] ticket code lookup failed: {err}");
                 feedback_error_js();
-                set_state.set(CheckInState::NotFound);
-                components::show_toast(
-                    &set_toast,
-                    td_string!(locale, ticket.code.scanner_not_found),
-                    ToastType::Error,
-                );
+                let failure = err.lookup_failure();
+                set_state.set(CheckInState::NotFound(failure));
+                let text = match failure {
+                    LookupFailure::NotFound => td_string!(locale, ticket.code.scanner_not_found),
+                    other => lookup_failure_toast(other),
+                };
+                components::show_toast(&set_toast, text, ToastType::Error);
             }
         }
     });
