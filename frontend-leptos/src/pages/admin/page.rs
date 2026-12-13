@@ -949,6 +949,9 @@ pub fn Admin() -> impl IntoView {
                 <Show when=move || active_section.get() == AdminSection::Cancellation fallback=|| view! { <div></div> }>
                     <crate::pages::admin_cancel::AdminCancel set_toast=set_toast active_event_id=active_event_id />
                 </Show>
+                <Show when=move || active_section.get() == AdminSection::CloseOut fallback=|| view! { <div></div> }>
+                    <crate::pages::close_out::CloseOut attendees=attendees active_event_id=active_event_id set_toast=set_toast set_refresh_counter=set_refresh_counter />
+                </Show>
 
                 // Quiz section
                 <Show when=move || active_section.get() == AdminSection::Quiz fallback=|| view! { <div></div> }>
