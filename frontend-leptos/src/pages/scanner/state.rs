@@ -21,6 +21,14 @@ pub(super) enum CheckInState {
     NotInPerson(Box<AttendeeData>),
     /// Attendee not found by api_id.
     NotFound,
+    /// The QR is a ticket issued by the other deployment (a production ticket
+    /// on the staging scanner, or the reverse). Its database is not this one,
+    /// so a lookup could only say "not found" (12 Dec 2026).
+    WrongSystem {
+        ticket_env: event_checkin_domain::deploy_env::DeployEnv,
+        /// The host that issued the ticket, for a link to its scanner.
+        ticket_host: String,
+    },
     /// Performing the check-in POST request.
     CheckingIn { name: String, _id: String },
     /// Check-in succeeded.

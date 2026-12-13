@@ -237,6 +237,42 @@ where
             </div>
         }
         .into_any(),
+        CheckInState::WrongSystem {
+            ticket_env,
+            ticket_host,
+        } => {
+            let ticket_label = ticket_env.label();
+            let here_label = crate::env_banner::current_env().label();
+            let scanner_url = format!("https://{ticket_host}/staff");
+            view! {
+                <div>
+                    <div class="result-error">
+                        <h2>"Wrong system"</h2>
+                        <div class="result-details">
+                            <p>
+                                "This ticket is from "<strong>{ticket_label}</strong>
+                                ", but this scanner is "<strong>{here_label}</strong>"."
+                            </p>
+                            <p>
+                                "ตั๋วนี้มาจากระบบ "<strong>{ticket_label}</strong>
+                                " แต่สแกนเนอร์นี้เป็น "<strong>{here_label}</strong>
+                                " ให้เปิดสแกนเนอร์ของระบบที่ถูกต้อง"
+                            </p>
+                        </div>
+                    </div>
+                    <a class="btn btn-primary btn-block scanner-mt-1" href=scanner_url>
+                        "Open the " {ticket_label} " scanner"
+                    </a>
+                    <button
+                        class="btn btn-outline btn-block scanner-mt-half"
+                        on:click=on_reset
+                    >
+                        "Scan Another"
+                    </button>
+                </div>
+            }
+            .into_any()
+        }
         CheckInState::CheckingIn { name, .. } => view! {
             <div class="scanner-state-loading">
                 <div class="page-loading">

@@ -148,6 +148,9 @@ pub fn Scanner() -> impl IntoView {
                     // Check for QR detection results
                     if let Some(qr_data) = check_qr_result_js() {
                         log::info!("[scanner] QR code detected: {qr_data}");
+                        if reject_other_system(&qr_data, set_state) {
+                            break;
+                        }
                         match extract_attendee_id(&qr_data) {
                             Some(id) => process_attendee_id(
                                 &id,
@@ -205,6 +208,9 @@ pub fn Scanner() -> impl IntoView {
                 "Please enter an attendee ID",
                 ToastType::Warning,
             );
+            return;
+        }
+        if reject_other_system(&value, set_check_in_state) {
             return;
         }
         match classify_manual_entry(&value) {
