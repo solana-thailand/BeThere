@@ -74,6 +74,15 @@ mobile wallet. Those are the owner's run.
    the THB amount is above 0, so leaving the PromptPay id on the event is
    harmless. Not a bug; noted because it was asked.
 
+9. **An event with `refund_deadline_hours = 0` shows no refund deadline,
+   while the chain enforces 7 days.** The init handler falls back to
+   `event_end + 7 days` when the hours are 0
+   (`handlers/deposit/escrow/handlers.rs:99`), but the deposit status and the
+   deposit page only show a deadline when the hours are above 0. Events made
+   through the API without the field (a staging check on 2026-12-13 had 0)
+   tell a no-show nothing about the 7-day limit. Read the real event's value
+   before Initialize; setting 168 then matches what the chain will hold.
+
 ## Reopen trigger
 
 The escrow v3 upgrade (`.issues/123`) is the point where items 2–4 can be
