@@ -1,4 +1,4 @@
-use axum::{Extension, Json, extract::State};
+use axum::{Extension, Json};
 use chrono::Utc;
 use event_checkin_domain::image_kind::ImageKind;
 use event_checkin_domain::models::auth::Claims;
@@ -7,7 +7,6 @@ use event_checkin_domain::models::error::AppError;
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
-use crate::state::AppState;
 use event_checkin_domain::models::attendee::SheetRow;
 
 // ---------------------------------------------------------------------------
@@ -113,7 +112,7 @@ pub struct ThbSlipUploadRequest {
 /// This creates a THB deposit record in KV for admin verification.
 #[worker::send]
 pub async fn upload_thb_slip_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<ThbSlipUploadRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {

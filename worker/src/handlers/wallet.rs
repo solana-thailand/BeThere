@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::error::ApiOk;
@@ -53,7 +53,7 @@ pub struct LeaderboardResponse {
 /// Fetch all compressed NFTs owned by a wallet address.
 #[worker::send]
 pub async fn get_wallet_nfts(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(address): Path<String>,
 ) -> Result<ApiOk<WalletNftsResponse>, crate::error::WorkerError> {
     // Validate wallet address format
@@ -150,7 +150,7 @@ const MAX_LEADERBOARD_ENTRIES: usize = 50;
 /// via Helius DAS, computes weighted scores, and caches in KV with 5-min TTL.
 #[worker::send]
 pub async fn get_leaderboard(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
 ) -> Result<ApiOk<LeaderboardResponse>, crate::error::WorkerError> {
     // 1. Try KV cache first
     if let Some(ref kv) = state.events_kv

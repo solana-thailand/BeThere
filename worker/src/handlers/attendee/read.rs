@@ -3,7 +3,7 @@
 
 use axum::{
     Extension,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     http::HeaderMap,
 };
 use serde_json::json;
@@ -27,7 +27,7 @@ use crate::state::AppState;
 /// Returns full attendee details including check-in status and QR code URL.
 #[worker::send]
 pub async fn get_attendee(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Query(query): Query<EventIdQuery>,
@@ -111,7 +111,7 @@ pub async fn get_attendee(
 /// Masks email for privacy (e.g. "j***@example.com").
 #[worker::send]
 pub async fn get_public_ticket(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(id): Path<String>,
     Query(query): Query<EventIdQuery>,
     headers: HeaderMap,

@@ -3,7 +3,7 @@
 
 use axum::{
     Extension,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use serde_json::json;
 
@@ -13,7 +13,6 @@ use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 
 use crate::handlers::ext::{EventIdQuery, resolve_event_with_access};
-use crate::state::AppState;
 
 /// Request body. `answer: null` clears a recorded answer.
 #[derive(serde::Deserialize)]
@@ -27,7 +26,7 @@ pub(crate) struct AttendanceAnswerBody {
 /// information for this round of asking, so it is not mirrored to the Sheet.
 #[worker::send]
 pub async fn set_attendance_answer(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Query(query): Query<EventIdQuery>,

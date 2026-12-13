@@ -32,7 +32,7 @@
 
 use axum::{
     Extension, Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use chrono::Utc;
 use event_checkin_domain::models::auth::Claims;
@@ -43,7 +43,6 @@ use serde::{Deserialize, Serialize};
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
 use crate::handlers::ext::EventIdQuery;
-use crate::state::AppState;
 
 // ---------------------------------------------------------------------------
 // GET /api/refund/held (admin)
@@ -62,7 +61,7 @@ pub struct HeldListResponse {
 /// Used by the admin "Held as Credit" sub-tab in the deposit dashboard.
 #[worker::send]
 pub async fn held_list_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<HeldListResponse>, WorkerError> {
@@ -123,7 +122,7 @@ pub struct AdminHoldRequest {
 /// preserved — see the module-level doc.
 #[worker::send]
 pub async fn admin_hold_deposit_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(attendee_id): Path<String>,
     Json(body): Json<AdminHoldRequest>,
@@ -331,7 +330,7 @@ pub async fn admin_hold_deposit_handler(
 /// unavailable so the deposits view always renders.
 #[worker::send]
 pub async fn credit_liability_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<crate::db::contacts::CreditLiability>, WorkerError> {
     tracing::info!(admin_fingerprint = %state.log_fingerprint(&claims.email), "credit liability requested");
@@ -384,7 +383,7 @@ pub struct AdminApplyCreditRequest {
 /// event's deposit, and is idempotent per `(event, email)`.
 #[worker::send]
 pub async fn admin_apply_credit_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(attendee_id): Path<String>,
     Json(body): Json<AdminApplyCreditRequest>,

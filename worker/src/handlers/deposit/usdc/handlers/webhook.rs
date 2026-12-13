@@ -1,11 +1,10 @@
 //! POST /api/deposit/usdc/webhook — Helius webhook for TX confirmation
 
-use axum::{Json, extract::State, http::HeaderMap};
+use axum::{Json, http::HeaderMap};
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
 use crate::handlers::deposit::usdc::{UpdateDepositSignatureRequest, verify_and_confirm_deposit};
-use crate::state::AppState;
 
 /// Dual-purpose endpoint for recording USDC deposit TX signatures.
 ///
@@ -18,7 +17,7 @@ use crate::state::AppState;
 /// token doesn't parse as a valid JWT (VULN-001 remediation).
 #[worker::send]
 pub async fn deposit_webhook_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     headers: HeaderMap,
     Json(body): Json<UpdateDepositSignatureRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {

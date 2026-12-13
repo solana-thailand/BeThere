@@ -10,12 +10,11 @@
 //! event has no campaign lets the frontend cache layer treat it as a clean miss
 //! and the `SeriesNav` component hide itself without a null-check dance.
 
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use serde_json::{Value, json};
 
 use crate::db::campaigns;
 use crate::error::ApiOk;
-use crate::state::AppState;
 use event_checkin_domain::models::error::AppError;
 
 /// `GET /api/public/event-series/{event_id}`
@@ -26,7 +25,7 @@ use event_checkin_domain::models::error::AppError;
 /// ticket page and (later) a public playlist page.
 #[worker::send]
 pub async fn get_event_series(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(event_id): Path<String>,
 ) -> Result<ApiOk<Value>, crate::error::WorkerError> {
     let d1 = state

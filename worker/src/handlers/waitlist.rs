@@ -4,7 +4,7 @@
 //! Saves email + timestamp to a dedicated Google Sheets tab.
 //! Deduplicates by checking existing emails before appending.
 
-use axum::{Json, extract::State};
+use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -29,7 +29,7 @@ pub struct WaitlistRequest {
 /// to the "waitlist" sheet tab with columns: A = email, B = timestamp (ISO 8601).
 #[worker::send]
 pub async fn join_waitlist(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     headers: axum::http::HeaderMap,
     Json(body): Json<WaitlistRequest>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {

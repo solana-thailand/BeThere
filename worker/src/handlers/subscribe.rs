@@ -9,15 +9,11 @@
 //! in every mail (RFC 8058 posts here) and the button on `/unsubscribe/…`.
 //! The same answer for a known, unknown or already used token.
 
-use axum::{
-    Json,
-    extract::{Path, State},
-};
+use axum::{Json, extract::Path};
 use serde::Deserialize;
 use serde_json::json;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 use event_checkin_domain::models::error::AppError;
 
 /// The mail's language: the page's, when they asked.
@@ -47,7 +43,7 @@ pub struct SubscribeRequest {
 
 #[worker::send]
 pub async fn subscribe(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     headers: axum::http::HeaderMap,
     Json(body): Json<SubscribeRequest>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
@@ -69,7 +65,7 @@ pub async fn subscribe(
 
 #[worker::send]
 pub async fn unsubscribe(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(token): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
     if crate::subscribers::db::is_token(&token)

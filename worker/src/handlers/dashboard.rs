@@ -7,14 +7,10 @@
 //! All endpoints require staff auth (registered under the `protected` route
 //! group in `handlers::routes`).
 
-use axum::{
-    Extension,
-    extract::{Query, State},
-};
+use axum::{Extension, extract::Query};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{ApiOk, WorkerError};
-use crate::state::AppState;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 
@@ -101,7 +97,7 @@ pub struct LiveDashboardResponse {
 ///   3. `404 NotFound` if neither is available
 #[worker::send]
 pub async fn live_dashboard(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<LiveDashboardQuery>,
 ) -> Result<ApiOk<LiveDashboardResponse>, WorkerError> {

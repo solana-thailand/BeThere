@@ -10,7 +10,7 @@
 
 use axum::{
     Extension,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
     response::Json,
 };
 
@@ -25,7 +25,6 @@ use event_checkin_domain::models::error::AppError;
 use super::ext::{EventIdQuery, resolve_event, resolve_event_with_access};
 use crate::error::{ApiOk, WorkerError};
 use crate::quiz;
-use crate::state::AppState;
 
 /// GET /api/quiz
 /// Fetch quiz questions for the frontend.
@@ -34,7 +33,7 @@ use crate::state::AppState;
 /// If no quiz is configured, returns an empty response with `configured: false`.
 #[worker::send]
 pub async fn get_quiz(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
     // Resolve event (uses events_kv if available, falls back to global config)
@@ -87,7 +86,7 @@ pub async fn get_quiz(
 /// doesn't break grading.
 #[worker::send]
 pub async fn submit_quiz(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(token): Path<String>,
     Query(query): Query<EventIdQuery>,
     Json(body): Json<QuizSubmitRequest>,
@@ -222,7 +221,7 @@ pub async fn submit_quiz(
 /// Returns attempts used, best score, and whether passed.
 #[worker::send]
 pub async fn get_quiz_status(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(token): Path<String>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -307,7 +306,7 @@ pub async fn get_quiz_status(
 /// Unlike the public GET /api/quiz, this includes `correct_index` fields.
 #[worker::send]
 pub async fn get_admin_quiz(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -351,7 +350,7 @@ pub async fn get_admin_quiz(
 /// Organizers call this before the event to set up the quiz.
 #[worker::send]
 pub async fn put_quiz(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
     Json(body): Json<QuizConfig>,
@@ -396,7 +395,7 @@ pub async fn put_quiz(
 /// Delete the entire quiz configuration for an event.
 #[worker::send]
 pub async fn delete_admin_quiz(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -424,7 +423,7 @@ pub async fn delete_admin_quiz(
 /// Add a single question to the quiz.
 #[worker::send]
 pub async fn add_quiz_question(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
     Json(body): Json<QuizQuestion>,
@@ -471,7 +470,7 @@ pub async fn add_quiz_question(
 /// Update a single question by ID.
 #[worker::send]
 pub async fn update_quiz_question(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(question_id): Path<String>,
     Query(query): Query<EventIdQuery>,
@@ -516,7 +515,7 @@ pub async fn update_quiz_question(
 /// Delete a single question by ID.
 #[worker::send]
 pub async fn delete_quiz_question(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(question_id): Path<String>,
     Query(query): Query<EventIdQuery>,
@@ -546,7 +545,7 @@ pub async fn delete_quiz_question(
 /// Toggle the enabled state of a single question.
 #[worker::send]
 pub async fn toggle_quiz_question(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(question_id): Path<String>,
     Query(query): Query<EventIdQuery>,

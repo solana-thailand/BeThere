@@ -1,10 +1,9 @@
 use axum::Extension;
-use axum::extract::{Query, State};
+use axum::extract::Query;
 use serde::Deserialize;
 use serde_json::json;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
@@ -76,7 +75,7 @@ fn page_range<T>(
 /// Returns events sorted by creation date (newest first).
 #[worker::send]
 pub async fn list_events(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<ListEventsQuery>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {

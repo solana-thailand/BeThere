@@ -6,7 +6,7 @@
 
 use axum::{
     Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use serde::Deserialize;
 
@@ -17,7 +17,6 @@ use event_checkin_domain::models::error::AppError;
 
 use super::ext::EventIdQuery;
 use crate::solana::validate_wallet_address;
-use crate::state::AppState;
 
 /// Request body for POST /api/claim/{token}.
 ///
@@ -39,7 +38,7 @@ pub struct ClaimRequest {
 /// The claim token is generated during check-in (column L in the sheet).
 #[worker::send]
 pub async fn get_claim(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(token): Path<String>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<ClaimLookupResponse>, crate::error::WorkerError> {
@@ -80,7 +79,7 @@ pub async fn get_claim(
 /// The attendee must be checked in and not already claimed.
 #[worker::send]
 pub async fn post_claim(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(token): Path<String>,
     Query(query): Query<EventIdQuery>,
     Json(body): Json<ClaimRequest>,

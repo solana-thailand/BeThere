@@ -15,10 +15,7 @@
 //! log with who made it. Unlinking is refused while either side has spent or
 //! locked credit the other side holds (`db::person::UNLINK_SQL`).
 
-use axum::{
-    Extension, Json,
-    extract::{Query, State},
-};
+use axum::{Extension, Json, extract::Query};
 use serde::Deserialize;
 use serde_json::json;
 use worker::D1Database;
@@ -117,7 +114,7 @@ async fn audit(
 /// the email itself when it is not linked.
 #[worker::send]
 pub async fn list_person_emails(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<PersonEmailsQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -132,7 +129,7 @@ pub async fn list_person_emails(
 /// `POST /api/admin/person-emails/link` — make two emails one person.
 #[worker::send]
 pub async fn link_person_emails(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<AdminLinkRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -187,7 +184,7 @@ pub async fn link_person_emails(
 /// again. Refused while the split would leave either side owing credit.
 #[worker::send]
 pub async fn unlink_person_email(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<AdminUnlinkRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {

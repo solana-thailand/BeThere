@@ -1,13 +1,12 @@
 //! GET /api/deposit/usdc/confirm — Poll for deposit TX confirmation
 
-use axum::extract::{Query, State};
+use axum::extract::Query;
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
 use crate::handlers::deposit::usdc::{
     ConfirmDepositQuery, ConfirmDepositResponse, recover_and_verify_deposit,
 };
-use crate::state::AppState;
 
 /// Check if a USDC deposit has been confirmed on-chain.
 ///
@@ -31,7 +30,7 @@ use crate::state::AppState;
 /// cooldown, which this endpoint — the one actually being polled — never had.
 #[worker::send]
 pub async fn confirm_deposit_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Query(query): Query<ConfirmDepositQuery>,
 ) -> Result<ApiOk<ConfirmDepositResponse>, WorkerError> {
     let kv = state.events_kv.as_ref();

@@ -10,7 +10,7 @@
 //! events and validates `until_ms > now_ms` when a deadline is supplied.
 
 use axum::Extension;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
@@ -18,7 +18,6 @@ use serde_json::json;
 use crate::audit_store::{AuditAction, append_event_audit, create_entry_with_meta};
 use crate::db::events::set_post_event_registration;
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use super::common::{enforce_organizer, load_event};
 
@@ -44,7 +43,7 @@ pub struct PutPostEventRegistrationRequest {
 /// flag + deadline onto the KV EventConfig + event index and appends an audit entry.
 #[worker::send]
 pub async fn put_post_event_registration(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     axum::Json(req): axum::Json<PutPostEventRegistrationRequest>,
