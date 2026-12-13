@@ -83,6 +83,31 @@ mobile wallet. Those are the owner's run.
    tell a no-show nothing about the 7-day limit. Read the real event's value
    before Initialize; setting 168 then matches what the chain will hold.
 
+## Prod changes, 2026-12-13
+
+- **Event amounts set through the API, not D1.** One
+  `PUT /api/events/{id}` with an admin token, body
+  `{"deposit_amount_usdc":1000000,"deposit_amount_thb":0,"refund_deadline_hours":1}`,
+  then read back until three reads in a row agreed. Fields that changed:
+  `deposit_amount_usdc` 0 → 1000000 and `deposit_amount_thb` 1 → 0.
+  `refund_deadline_hours` was already 1, the owner's choice ("คืนเงินภายใน
+  1 ชั่วโมง"), so item 9 does not apply to this event. Name, time, place,
+  `in_person_capacity` 30, visibility (private) and `escrow_status` (none)
+  did not change.
+- **What 1 hour means on chain** (`bethere-escrow/src/kani.rs`
+  `refund_window_exclusive`): Initialize will store
+  `refund_deadline = event_end + 3600` (14:30 on the 19th). An attendee
+  marked checked in on chain can refund at any time after 13:30, with no
+  deadline. A no-show can refund only from 13:30 to 14:30; after that the
+  organizer can call `claim_forfeited` on that deposit. No one should press
+  it, because the owner's rule is that nothing is forfeited (item 4). KV deposit
+  status is kept for 90 days after the deadline (`cleanup.rs`), so a late
+  checked-in refund still finds its record.
+- **Release deployed before the rehearsal:** main `8d03f3af` (pull 365),
+  Worker version `e32cd30e`, D1 backup taken first. Read-only checks pass:
+  both shells and their assets are served with the right types, and
+  `/api/health` reports the build.
+
 ## Reopen trigger
 
 The escrow v3 upgrade (`.issues/123`) is the point where items 2–4 can be
