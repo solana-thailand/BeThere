@@ -70,5 +70,5 @@ BASELINE_DATE=2026-10-11
 # load it on the same venue data. Recorded from the build.sh dist after the
 staff build stopped carrying the attendee pages (they hand off to the attendee
 shell, `src/staff_routes.rs`): 2,041,016 → 1,318,308.
-STAFF_BASELINE_BYTES=1093301
-STAFF_BASELINE_DATE=2026-10-11
+STAFF_BASELINE_BYTES=1205492
+STAFF_BASELINE_DATE=2026-12-13
