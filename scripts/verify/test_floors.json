@@ -266,6 +266,7 @@
     "virtual_checkin_guard tests/virtual_checkin_guard.rs": 5,
     "notifications_gmail tests/notifications_gmail.rs": 6,
     "deploy_env tests/deploy_env.rs": 6,
-    "request_state_guard tests/request_state_guard.rs": 2
+    "request_state_guard tests/request_state_guard.rs": 2,
+    "sheet_absent_ids tests/sheet_absent_ids.rs": 6
   }
 }
