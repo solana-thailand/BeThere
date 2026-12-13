@@ -11,7 +11,7 @@
 
 use axum::{
     Extension, Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use serde::Deserialize;
 use serde_json::json;
@@ -66,7 +66,6 @@ use event_checkin_domain::models::error::AppError;
 use super::ext::{EventIdQuery, resolve_event, resolve_event_with_access, resolve_kv};
 use crate::adventure;
 use crate::error::WorkerError;
-use crate::state::AppState;
 
 /// Request body for quest-complete check-in.
 #[derive(Debug, Deserialize)]
@@ -79,7 +78,7 @@ pub struct QuestCompleteRequest {
 /// Used by the adventure page in casual (no-token) mode to determine quest requirements.
 #[worker::send]
 pub async fn get_public_adventure_config(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
     let event = resolve_event(&state, query.event_id.as_deref()).await?;
@@ -109,7 +108,7 @@ pub async fn get_public_adventure_config(
 /// Get adventure status for a claim token.
 #[worker::send]
 pub async fn get_adventure_status(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(token): Path<String>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -140,7 +139,7 @@ pub async fn get_adventure_status(
 /// before saving progress. Mirrors the quiz handler's validation pattern.
 #[worker::send]
 pub async fn save_adventure_progress(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(token): Path<String>,
     Query(query): Query<EventIdQuery>,
     Json(body): Json<AdventureSaveRequest>,
@@ -227,7 +226,7 @@ pub async fn save_adventure_progress(
 /// Get adventure configuration (admin only).
 #[worker::send]
 pub async fn get_admin_adventure(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -257,7 +256,7 @@ pub async fn get_admin_adventure(
 /// Create or update adventure configuration (admin only).
 #[worker::send]
 pub async fn put_admin_adventure(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
     Json(body): Json<AdventureConfig>,
@@ -292,7 +291,7 @@ pub async fn put_admin_adventure(
 /// and the required levels are completed in D1, then sets checked_in_at.
 #[worker::send]
 pub async fn quest_complete_checkin(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<QuestCompleteRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {

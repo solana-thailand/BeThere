@@ -13,16 +13,11 @@
 //!   PUT    /api/orgs/{id}      — update organization      (super admin)
 //!   DELETE /api/orgs/{id}      — delete organization      (super admin)
 
-use axum::{
-    Extension,
-    extract::{Path, State},
-    response::Json,
-};
+use axum::{Extension, extract::Path, response::Json};
 use serde::Serialize;
 use serde_json::json;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
@@ -39,7 +34,7 @@ pub struct OrgListResponse {
 
 #[worker::send]
 pub async fn list_orgs(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<OrgListResponse>, crate::error::WorkerError> {
     // Read access is intentionally open to any authenticated admin/organizer
@@ -75,7 +70,7 @@ pub struct CreateOrgResponse {
 
 #[worker::send]
 pub async fn create_org(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(req): Json<CreateOrgRequest>,
 ) -> Result<ApiOk<CreateOrgResponse>, crate::error::WorkerError> {
@@ -120,7 +115,7 @@ pub struct OrgDetailResponse {
 
 #[worker::send]
 pub async fn get_org(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<OrgDetailResponse>, crate::error::WorkerError> {
@@ -154,7 +149,7 @@ pub struct UpdateOrgResponse {
 
 #[worker::send]
 pub async fn update_org(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Json(req): Json<UpdateOrgRequest>,
@@ -196,7 +191,7 @@ pub async fn update_org(
 
 #[worker::send]
 pub async fn delete_org(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {

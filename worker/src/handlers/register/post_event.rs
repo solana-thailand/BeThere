@@ -6,10 +6,7 @@
 //! `post_event_registered` attendee row + a `contacts` / `developer_profiles`
 //! entry for future outreach.
 
-use axum::{
-    Extension, Json,
-    extract::{Path, State},
-};
+use axum::{Extension, Json, extract::Path};
 use uuid::Uuid;
 
 use event_checkin_domain::models::attendee::ParticipationType;
@@ -17,7 +14,6 @@ use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use super::contact::write_developer_data;
 use super::types::{DeveloperData, PostEventRegisterRequest};
@@ -32,7 +28,7 @@ use super::types::{DeveloperData, PostEventRegisterRequest};
 /// link and its course.
 #[worker::send]
 pub async fn register_post_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(slug): Path<String>,
     Json(body): Json<PostEventRegisterRequest>,

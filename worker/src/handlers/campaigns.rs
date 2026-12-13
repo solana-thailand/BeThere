@@ -17,10 +17,7 @@
 //!   GET    /api/campaigns/my-progress        — current user's campaign progress
 //!   POST   /api/campaigns/{id}/claim-reward  — claim completion certificate NFT
 
-use axum::{
-    Extension, Json,
-    extract::{Path, State},
-};
+use axum::{Extension, Json, extract::Path};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{ApiOk, WorkerError};
@@ -278,7 +275,7 @@ async fn campaign_org(d1: &worker::D1Database, id: &str) -> Result<String, Worke
 /// GET /api/campaigns
 #[worker::send]
 pub async fn list_campaigns(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     axum::extract::Query(params): axum::extract::Query<ListCampaignsParams>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -310,7 +307,7 @@ pub async fn list_campaigns(
 /// POST /api/campaigns
 #[worker::send]
 pub async fn create_campaign(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     axum::Json(body): axum::Json<CreateCampaignRequest>,
 ) -> Result<ApiOk<CampaignDetail>, WorkerError> {
@@ -365,7 +362,7 @@ pub async fn create_campaign(
 /// it replaces.
 #[worker::send]
 pub async fn campaign_id_exists(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(_claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -383,7 +380,7 @@ pub async fn campaign_id_exists(
 /// GET /api/campaigns/{id}
 #[worker::send]
 pub async fn get_campaign(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -418,7 +415,7 @@ pub async fn get_campaign(
 /// PUT /api/campaigns/{id}
 #[worker::send]
 pub async fn update_campaign(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     axum::Json(body): axum::Json<UpdateCampaignRequest>,
@@ -463,7 +460,7 @@ pub async fn update_campaign(
 /// DELETE /api/campaigns/{id}
 #[worker::send]
 pub async fn delete_campaign(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -500,7 +497,7 @@ pub async fn delete_campaign(
 /// PATCH /api/campaigns/{id}/status
 #[worker::send]
 pub async fn update_campaign_status(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     axum::Json(body): axum::Json<UpdateStatusRequest>,
@@ -541,7 +538,7 @@ pub async fn update_campaign_status(
 /// GET /api/campaigns/{id}/events
 #[worker::send]
 pub async fn list_campaign_events(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -574,7 +571,7 @@ pub async fn list_campaign_events(
 /// Full replace: sets the ordered list of events for a campaign.
 #[worker::send]
 pub async fn set_campaign_events(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     axum::Json(body): axum::Json<SetCampaignEventsRequest>,
@@ -626,7 +623,7 @@ pub async fn set_campaign_events(
 /// GET /api/campaigns/{id}/progress
 #[worker::send]
 pub async fn list_campaign_progress(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -690,7 +687,7 @@ pub async fn list_campaign_progress(
 /// GET /api/campaigns/{id}/stats
 #[worker::send]
 pub async fn campaign_stats(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<CampaignStatsResponse>, WorkerError> {
@@ -732,7 +729,7 @@ pub async fn campaign_stats(
 /// Returns the current user's progress across all campaigns they're enrolled in.
 #[worker::send]
 pub async fn my_campaign_progress(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
     let d1 = require_d1(&state)?;
@@ -763,7 +760,7 @@ pub async fn my_campaign_progress(
 /// Mints a campaign completion cNFT and marks the reward as claimed.
 #[worker::send]
 pub async fn claim_campaign_reward(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Json(body): Json<ClaimRewardRequest>,

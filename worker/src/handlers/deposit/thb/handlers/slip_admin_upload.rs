@@ -31,7 +31,7 @@
 //! - Deposit deadline/reclaim flow mirrored exactly from attendee endpoint
 //! - All actions audited via `AuditAction::SlipRecordedByAdmin`
 
-use axum::{Extension, Json, extract::State};
+use axum::{Extension, Json};
 use chrono::Utc;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::deposit::{DepositMethod, DepositStatus, ThbDeposit};
@@ -40,7 +40,6 @@ use event_checkin_domain::models::error::AppError;
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
 use crate::handlers::ext::resolve_event_for_money;
-use crate::state::AppState;
 use event_checkin_domain::models::attendee::SheetRow;
 
 // ---------------------------------------------------------------------------
@@ -95,7 +94,7 @@ fn default_auto_verify() -> bool {
 /// actor and a note indicating whether auto-verify was applied.
 #[worker::send]
 pub async fn admin_upload_thb_slip_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<AdminSlipUploadRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {

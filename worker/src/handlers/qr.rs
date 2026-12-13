@@ -4,10 +4,7 @@
 //! `crate::sheets` (worker::Fetch) and `crate::auth` (SubtleCrypto JWT)
 //! instead of `reqwest` + `jsonwebtoken`.
 
-use axum::{
-    Extension,
-    extract::{Query, State},
-};
+use axum::{Extension, extract::Query};
 use serde::Deserialize;
 
 use crate::error::ApiOk;
@@ -23,7 +20,6 @@ use event_checkin_domain::qr;
 use super::ext::{resolve_event_with_access, resolve_kv};
 use crate::error::WorkerError;
 use crate::sheets;
-use crate::state::AppState;
 
 #[derive(Debug, Deserialize)]
 pub struct GenerateQrQuery {
@@ -48,7 +44,7 @@ pub struct GenerateQrQuery {
 /// - `force`: if true, regenerates QR URLs for all approved attendees (even those with existing URLs)
 #[worker::send]
 pub async fn generate_qrs(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<GenerateQrQuery>,
 ) -> Result<ApiOk<GenerateQrResponse>, WorkerError> {

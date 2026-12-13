@@ -2,7 +2,7 @@
 
 use axum::{
     Extension,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use event_checkin_domain::models::attendee::SheetRow;
 use serde_json::json;
@@ -14,7 +14,6 @@ use event_checkin_domain::models::error::AppError;
 
 use crate::handlers::ext::{EventIdQuery, resolve_event_with_access, resolve_kv};
 use crate::sheets;
-use crate::state::AppState;
 
 /// Normalize a manual participation_type override into its canonical form.
 ///
@@ -69,7 +68,7 @@ pub(crate) struct UpdateParticipationTypeBody {
 /// An unreadable Sheet degrades to a D1-only update instead of a 500.
 #[worker::send]
 pub async fn update_participation_type(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Query(query): Query<EventIdQuery>,

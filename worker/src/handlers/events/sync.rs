@@ -7,7 +7,7 @@
 //! for identity + registration + lifecycle state.
 
 use axum::Extension;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use serde::Serialize;
 
 use event_checkin_domain::models::attendee::Attendee;
@@ -16,7 +16,6 @@ use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 // ---------------------------------------------------------------------------
 // Response types
@@ -50,7 +49,7 @@ pub struct SheetSyncResponse {
 /// Requires staff auth (admin/organizer).
 #[worker::send]
 pub async fn sync_sheet_to_d1(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(event_id): Path<String>,
 ) -> Result<ApiOk<SheetSyncResponse>, crate::error::WorkerError> {

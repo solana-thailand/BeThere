@@ -20,10 +20,7 @@
 //! and admins to inspect survey results, sentiment metrics, and CSV exports,
 //! including cross-event and series-level aggregation.
 
-use axum::{
-    Extension,
-    extract::{Query, State},
-};
+use axum::{Extension, extract::Query};
 use event_checkin_domain::models::{api::AdminFeedbackResponse, auth::Claims, error::AppError};
 use serde::{Deserialize, Serialize};
 
@@ -31,7 +28,6 @@ use crate::{
     db::d1_safe::safe_all_rows,
     error::{ApiOk, WorkerError},
     handlers::ext::resolve_event_with_access,
-    state::AppState,
 };
 
 /// Query parameters for admin feedback dashboard.
@@ -119,7 +115,7 @@ pub struct FeedbackEvent {
 
 #[worker::send]
 pub async fn my_feedback_events(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<Vec<FeedbackEvent>>, WorkerError> {
     // Same gate as the inbox: the survey is addressed to a verified identity,
@@ -161,7 +157,7 @@ pub async fn my_feedback_events(
 /// a multi-part series, or across all events.
 #[worker::send]
 pub async fn admin_feedback_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<AdminFeedbackQuery>,
 ) -> Result<ApiOk<AdminFeedbackResponse>, WorkerError> {

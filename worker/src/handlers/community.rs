@@ -3,11 +3,10 @@
 //! Provides aggregated developer profile data for organizer dashboards.
 //! All endpoints require staff auth.
 
-use axum::{Extension, extract::State};
+use axum::Extension;
 use serde::Serialize;
 
 use crate::error::{ApiOk, WorkerError};
-use crate::state::AppState;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 
@@ -59,7 +58,7 @@ pub struct DeveloperSummary {
 /// Returns aggregated community insights for the organizer dashboard.
 #[worker::send]
 pub async fn get_community_insights(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<CommunityInsightsResponse>, WorkerError> {
     crate::auth::require_super_admin(&claims.email, &state, "view community insights").await?;
@@ -118,7 +117,7 @@ pub async fn get_community_insights(
 /// Returns a paginated list of developer profiles.
 #[worker::send]
 pub async fn list_developers(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     axum::extract::Query(params): axum::extract::Query<DeveloperListParams>,
 ) -> Result<ApiOk<DeveloperListResponse>, WorkerError> {

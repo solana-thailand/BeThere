@@ -169,7 +169,7 @@ fn service_unavailable(e: &str) -> axum::http::Response<axum::body::Body> {
 async fn fetch(
     req: HttpRequest,
     env: Env,
-    _ctx: Context,
+    ctx: Context,
 ) -> Result<axum::http::Response<axum::body::Body>> {
     // Initialize logger + panic hook once per isolate, not per request.
     // tracing-wasm sends tracing events to console.log (visible in wrangler tail).
@@ -231,19 +231,50 @@ async fn fetch(
         crawl::RouteKind::Worker => {}
     }
 
-    // API routes require AppState (bindings + config + secrets).
-    // Build state; on failure return 503 instead of propagating via `?`
-    // (which would surface as opaque Cloudflare error 1101 on every request).
-    let state = match state::AppState::from_env(&env) {
-        Ok(s) => s.with_ctx(_ctx),
+    // The API router is built once per isolate and cloned per request
+    // (`api_router`); this request's `Context` rides in the extensions and
+    // `state::RequestState` hands it to handlers.
+    let mut api_routes = match api_router(&env) {
+        Ok(router) => router,
         Err(e) => {
             tracing::error!(error = %e, "AppState::from_env failed");
             return Ok(service_unavailable(&e));
         }
     };
+    let mut req = req;
+    req.extensions_mut()
+        .insert(state::RequestCtx(std::sync::Arc::new(ctx)));
 
-    // Build the API router with middleware stack.
-    let mut api_routes = handlers::routes(state.clone())
+    // Dispatch to the API router. Router::call's error type is Infallible
+    // (axum always produces a response), so the Err branch is unreachable —
+    // `match e {}` exhausts the Infallible enum.
+    match api_routes.call(req).await {
+        Ok(resp) => Ok(resp),
+        Err(e) => match e {},
+    }
+}
+
+thread_local! {
+    /// The API router for this isolate. Workers run one thread per isolate,
+    /// so a thread-local is an isolate-local.
+    static API_ROUTER: std::cell::OnceCell<axum::Router> = const { std::cell::OnceCell::new() };
+}
+
+/// The API router with its middleware stack, built on this isolate's first
+/// API request and cloned (cheap: it is reference-counted) after that.
+///
+/// Building it cost about 4.7 ms of CPU per request in the deployed wasm
+/// (staging A/B, 2026-12-13), half of a typical API request and of the free
+/// plan's 10 ms cap. The router's `AppState` carries no request context; see
+/// `state::RequestState`. Config and bindings were already cached per isolate
+/// (`AppState::from_env`), so the state it holds is the same one every
+/// request used to rebuild.
+fn api_router(env: &Env) -> std::result::Result<axum::Router, String> {
+    if let Some(router) = API_ROUTER.with(|cell| cell.get().cloned()) {
+        return Ok(router);
+    }
+    let state = state::AppState::from_env(env)?;
+    let router = handlers::routes(state.clone())
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             middleware::rate_limit_layer,
@@ -258,14 +289,10 @@ async fn fetch(
         .layer(axum::middleware::from_fn(
             middleware::security_headers_layer,
         ));
-
-    // Dispatch to the API router. Router::call's error type is Infallible
-    // (axum always produces a response), so the Err branch is unreachable —
-    // `match e {}` exhausts the Infallible enum.
-    match api_routes.call(req).await {
-        Ok(resp) => Ok(resp),
-        Err(e) => match e {},
-    }
+    API_ROUTER.with(|cell| {
+        let _ = cell.set(router.clone());
+    });
+    Ok(router)
 }
 
 /// Scheduled jobs, one hourly trigger (`schedule.rs`): the 03:xx UTC tick

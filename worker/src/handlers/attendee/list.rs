@@ -1,9 +1,6 @@
 //! `GET /api/attendees` — list attendees with pagination + statistics.
 
-use axum::{
-    Extension,
-    extract::{Query, State},
-};
+use axum::{Extension, extract::Query};
 use serde_json::json;
 
 use crate::error::ApiOk;
@@ -16,7 +13,6 @@ use event_checkin_domain::models::error::AppError;
 
 use crate::handlers::ext::{AttendeesQuery, resolve_event_with_access, resolve_kv};
 use crate::sheets;
-use crate::state::AppState;
 
 // Walk-in attendees are now stored in D1 directly, so no KV→Attendee conversion is needed.
 
@@ -28,7 +24,7 @@ use crate::state::AppState;
 /// offset returned as `next_cursor`; `limit` is the page size (max 200).
 #[worker::send]
 pub async fn list_attendees(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<AttendeesQuery>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {

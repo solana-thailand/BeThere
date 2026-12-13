@@ -20,7 +20,6 @@
 
 use axum::{
     Extension,
-    extract::State,
     http::HeaderMap,
     response::{IntoResponse, Redirect, Response},
 };
@@ -45,7 +44,7 @@ fn to_profile(result: &str) -> Response {
 /// GET /api/auth/email-link — start adding a second email.
 #[worker::send]
 pub async fn start(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Response {
     // A wallet session proves a wallet, not an email; linking needs Google proof.
@@ -131,7 +130,7 @@ pub async fn finish(
 /// GET /api/auth/linked-emails — every email of the signed-in person.
 #[worker::send]
 pub async fn linked_emails(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> ApiOk<serde_json::Value> {
     let emails = match (state.d1.as_deref(), claims.email.starts_with("wallet:")) {

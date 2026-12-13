@@ -1,9 +1,8 @@
 use axum::Extension;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, Query};
 use serde_json::json;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
@@ -13,7 +12,7 @@ use event_checkin_domain::models::error::AppError;
 /// Only works on non-archived events. Requires SuperAdmin or Organizer role.
 #[worker::send]
 pub async fn archive_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
@@ -133,7 +132,7 @@ pub async fn archive_event(
 /// Requires SuperAdmin or Organizer role for this event.
 #[worker::send]
 pub async fn restore_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
@@ -247,7 +246,7 @@ pub async fn restore_event(
 /// Only works on Archived events. This is irreversible and frees the slug.
 #[worker::send]
 pub async fn hard_delete_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Query(params): Query<std::collections::HashMap<String, String>>,

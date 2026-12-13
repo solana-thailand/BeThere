@@ -1,13 +1,12 @@
-use axum::extract::State;
 use axum::response::Json;
 use serde_json::{Value, json};
-
-use crate::state::AppState;
 
 /// Health check endpoint.
 /// Returns service status, explicit Solana network roles, and D1 connectivity.
 #[worker::send]
-pub async fn health_check(State(state): State<AppState>) -> Json<Value> {
+pub async fn health_check(
+    crate::state::RequestState(state): crate::state::RequestState,
+) -> Json<Value> {
     // The escrow's own RPC (by cluster), not HELIUS_RPC_URL: badges may read
     // another cluster, and that is not a mismatch.
     let escrow_rpc = crate::solana_escrow::rpc_url(&state.config.solana);

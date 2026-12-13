@@ -1,10 +1,8 @@
 use axum::Extension;
-use axum::extract::State;
 use axum::response::Json;
 use serde_json::json;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
@@ -12,7 +10,7 @@ use event_checkin_domain::models::event::CreateEventRequest;
 
 #[worker::send]
 pub async fn create_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<CreateEventRequest>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {

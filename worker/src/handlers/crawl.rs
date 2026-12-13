@@ -1,7 +1,6 @@
 //! `GET /robots.txt`, `/sitemap.xml`, `/llms.txt` (`crate::crawl` renders
 //! them). The open events are the same list `GET /api/public/events` serves.
 
-use axum::extract::State;
 use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, FixedOffset};
@@ -65,7 +64,7 @@ async fn open_events(state: &AppState) -> Vec<OpenEvent> {
 }
 
 #[worker::send]
-pub async fn robots(State(state): State<AppState>) -> Response {
+pub async fn robots(crate::state::RequestState(state): crate::state::RequestState) -> Response {
     text(
         robots_txt(&state.config.server.url),
         "text/plain; charset=utf-8",
@@ -73,7 +72,7 @@ pub async fn robots(State(state): State<AppState>) -> Response {
 }
 
 #[worker::send]
-pub async fn sitemap(State(state): State<AppState>) -> Response {
+pub async fn sitemap(crate::state::RequestState(state): crate::state::RequestState) -> Response {
     let events = open_events(&state).await;
     text(
         sitemap_xml(&state.config.server.url, &events),
@@ -82,7 +81,7 @@ pub async fn sitemap(State(state): State<AppState>) -> Response {
 }
 
 #[worker::send]
-pub async fn llms(State(state): State<AppState>) -> Response {
+pub async fn llms(crate::state::RequestState(state): crate::state::RequestState) -> Response {
     let events = open_events(&state).await;
     text(
         llms_txt(&state.config.server.url, &events),

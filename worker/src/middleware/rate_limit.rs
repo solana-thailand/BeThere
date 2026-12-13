@@ -1,11 +1,6 @@
 //! Rate limiting middleware (Issue #039).
 
-use axum::{
-    extract::{Request, State},
-    http::HeaderMap,
-    middleware::Next,
-    response::Response,
-};
+use axum::{extract::Request, http::HeaderMap, middleware::Next, response::Response};
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
@@ -200,7 +195,7 @@ fn rate_limit_for_path(path: &str) -> Option<(&'static RateLimitConfig, LimiterK
 /// Routes not in the rate limit config pass through without any overhead.
 /// Falls back to the isolate-local IP limiter when the binding is unavailable.
 pub async fn rate_limit_layer(
-    State(state): State<crate::state::AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     req: Request,
     next: Next,
 ) -> Response {
