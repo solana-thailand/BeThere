@@ -118,13 +118,16 @@ pub fn CloseOut(
             }
             set_failed.set(errors);
             set_adding.set(false);
+            // The roster is cached client-side; without this the reload
+            // returns the list from before the walk-ins.
+            api::invalidate_attendee_cache();
             set_refresh_counter.update(|c| *c += 1);
         });
     };
 
     view! {
         <div class="admin-escrow">
-            <div class="admin-section-header">
+            <div class="admin-section-header close-out-header">
                 <h3>"Close out"</h3>
                 <p class="admin-section-subtitle">
                     "What is left after the event: deposits to return or keep, slips nobody checked, and people on the paper sheet who are not in the system. Nothing here changes a deposit; it tells you where to go."
