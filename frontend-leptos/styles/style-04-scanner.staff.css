@@ -520,3 +520,36 @@
     background: rgba(168, 85, 247, 0.2);
     border-color: rgba(168, 85, 247, 0.5);
 }
+
+/* Scanner: roster rows matching a name typed in the manual box. */
+.scanner-name-matches {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.scanner-name-match {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.6rem 0.75rem;
+    text-align: left;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.scanner-name-match-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.scanner-name-match-meta {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
