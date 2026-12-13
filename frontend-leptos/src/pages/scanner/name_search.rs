@@ -5,7 +5,7 @@ use leptos::prelude::*;
 
 use crate::api;
 use crate::components::{self, ToastType};
-use crate::pages::door_search::{DoorMatch, is_name_query, search_roster};
+use crate::pages::door_search::{DepositNote, DoorMatch, is_name_query, search_roster};
 
 /// Whether an empty result is worth a toast.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -46,6 +46,25 @@ pub(super) fn start_name_search(
             }
             Err(e) => {
                 log::warn!("[scanner] name search failed: {e}");
+                // No connection: search the roster saved on this phone.
+                let saved = super::offline::unreachable(&e)
+                    .then(|| super::offline::search_snapshot(&event_id, &query))
+                    .flatten()
+                    .filter(|rows| !rows.is_empty());
+                if let Some(rows) = saved {
+                    set_matches.set(
+                        rows.into_iter()
+                            .map(|(api_id, name, checked_in)| DoorMatch {
+                                api_id,
+                                name,
+                                email: String::new(),
+                                checked_in,
+                                deposit: DepositNote::SavedList,
+                            })
+                            .collect(),
+                    );
+                    return;
+                }
                 set_matches.set(Vec::new());
                 components::show_toast(
                     &set_toast,

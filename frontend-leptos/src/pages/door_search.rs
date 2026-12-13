@@ -52,6 +52,9 @@ pub enum DepositNote {
     Nothing,
     /// A walk-in never had one.
     WalkIn,
+    /// The row came from the list saved on the phone, which keeps no
+    /// deposit state.
+    SavedList,
 }
 
 impl DepositNote {
@@ -61,6 +64,7 @@ impl DepositNote {
             DepositNote::SlipUnchecked => "slip not checked",
             DepositNote::Nothing => "no deposit",
             DepositNote::WalkIn => "walk-in",
+            DepositNote::SavedList => "from the saved list (no connection)",
         }
     }
 }
