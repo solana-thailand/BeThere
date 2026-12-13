@@ -155,7 +155,10 @@ impl Door {
             api::invalidate_attendee_cache();
             components::show_toast(
                 &set_toast,
-                &format!("{sent} offline check-ins recorded"),
+                &match sent {
+                    1 => "1 offline check-in recorded".to_string(),
+                    n => format!("{n} offline check-ins recorded"),
+                },
                 ToastType::Success,
             );
         }
@@ -250,7 +253,10 @@ pub(super) fn pending_pill(door: Door) -> impl IntoView {
     view! {
         <Show when=has_pending fallback=|| ()>
             <p class="scanner-offline-pill">
-                {move || format!("{} check-ins saved on this phone, waiting for a connection", door.pending.get())}
+                {move || match door.pending.get() {
+                    1 => "1 check-in saved on this phone, waiting for a connection".to_string(),
+                    n => format!("{n} check-ins saved on this phone, waiting for a connection"),
+                }}
             </p>
         </Show>
         {move || door
@@ -276,38 +282,43 @@ where
         let CheckInState::Offline(card) = check_in_state.get() else {
             return ().into_any();
         };
-        let (class, title, name, detail) = match card.verdict.clone() {
+        let (class, title, name, detail, detail_th) = match card.verdict.clone() {
             Verdict::LetIn { name } => (
                 "result-warning",
                 "No connection: on the list",
                 name,
                 "You can let them in. The check-in is saved on this phone and recorded when the connection is back.",
+                "เน็ตหลุด แต่มีชื่อในรายชื่อ ให้เข้าได้ ระบบจะบันทึกเมื่อเน็ตกลับมา",
             ),
             Verdict::AlreadyIn { name } => (
                 "result-warning",
                 "No connection: already checked in",
                 name,
                 "The saved list had this ticket checked in already.",
+                "รายชื่อที่บันทึกไว้ระบุว่าบัตรนี้เช็กอินแล้ว",
             ),
             Verdict::AlreadyQueued { name } => (
                 "result-warning",
                 "Already let in on this phone",
                 name,
                 "This ticket was let in here while offline and is waiting to be recorded.",
+                "บัตรนี้ให้เข้าจากเครื่องนี้แล้ว รอบันทึกเมื่อเน็ตกลับมา",
             ),
             Verdict::NotApproved { name } => (
                 "result-error",
                 "No connection: not approved",
                 name,
                 "The saved list has this registration as not approved.",
+                "รายชื่อที่บันทึกไว้ระบุว่ายังไม่อนุมัติ",
             ),
             Verdict::NotOnSite { name } => (
                 "result-error",
                 "No connection: online ticket",
                 name,
                 "The saved list has this person registered for the online track.",
+                "รายชื่อที่บันทึกไว้ระบุว่าลงทะเบียนแบบออนไลน์",
             ),
-            Verdict::Unknown => ("result-error", "No connection", String::new(), ""),
+            Verdict::Unknown => ("result-error", "No connection", String::new(), "", ""),
         };
         let age = match (card.stale, card.age_min) {
             (true, m) => format!(
@@ -332,6 +343,7 @@ where
                     <div class="result-details">
                         <p class="scanner-attendee-name">{name}</p>
                         <p>{detail}</p>
+                        <p>{detail_th}</p>
                         <p>{age}</p>
                     </div>
                 </div>
