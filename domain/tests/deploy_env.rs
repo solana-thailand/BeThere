@@ -20,7 +20,7 @@ fn the_real_hosts_are_told_apart() {
 fn production_never_shows_the_banner() {
     assert!(!DeployEnv::Production.shows_banner());
     assert!(DeployEnv::Staging.shows_banner());
-    assert!(DeployEnv::Local.shows_banner());
+    assert!(!DeployEnv::Local.shows_banner());
     // Unknown hosts (a future custom domain) are production, not staging.
     assert_eq!(
         DeployEnv::from_host("bethere.example.org"),

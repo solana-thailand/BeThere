@@ -1,7 +1,7 @@
-//! "This is not the real system" banner on staging and local servers.
+//! "This is not the real system" banner on staging.
 //!
 //! On 12 Dec 2026 staff scanned production tickets with the staging scanner
-//! and nothing on screen said which system it was. Every non-production page
+//! and nothing on screen said which system it was. Every staging page
 //! now carries a striped strip at the top and a `[STAGING]` tab title. The
 //! decision is made from the page's own host (`DeployEnv::from_host`), so a
 //! production page can never show it: an unknown host counts as production.

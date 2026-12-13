@@ -42,8 +42,12 @@ impl DeployEnv {
     }
 
     /// True when pages should carry the "not the real system" banner.
+    ///
+    /// Staging only. A local server is plainly not production to whoever
+    /// started it, and the e2e suite runs on localhost against pixel
+    /// baselines that a banner would shift.
     pub fn shows_banner(self) -> bool {
-        !matches!(self, Self::Production)
+        matches!(self, Self::Staging)
     }
 
     /// Short upper-case label for the banner and the tab title.

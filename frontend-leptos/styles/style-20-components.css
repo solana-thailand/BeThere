@@ -697,7 +697,7 @@ body:has(.privacy-notice) {
     margin: 0.25rem 0 0;
 }
 
-/* Staging / local banner (env_banner.rs). Production never renders it. */
+/* Staging banner (env_banner.rs). Production never renders it. */
 .env-banner {
     position: sticky;
     top: 0;
