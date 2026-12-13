@@ -19,8 +19,8 @@ pub(super) enum CheckInState {
     NotApproved(Box<AttendeeData>),
     /// Attendee is not In-Person (e.g. Online/Virtual).
     NotInPerson(Box<AttendeeData>),
-    /// Attendee not found by api_id.
-    NotFound,
+    /// The lookup failed; the reason decides what staff are told.
+    NotFound(crate::api::LookupFailure),
     /// The QR is a ticket issued by the other deployment (a production ticket
     /// on the staging scanner, or the reverse). Its database is not this one,
     /// so a lookup could only say "not found" (12 Dec 2026).
