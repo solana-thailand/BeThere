@@ -8,7 +8,7 @@ const SAVE: &str = include_str!("../src/pages/event_form/save.rs");
 
 #[test]
 fn a_free_event_stays_free_between_in_person_and_hybrid() {
-    use EventFormat::{Hybrid, InPerson, Online};
+    use EventFormat::{Hybrid, InPerson};
     assert!(!InPerson.deposit_after_change(&Hybrid, false));
     assert!(!Hybrid.deposit_after_change(&InPerson, false));
     assert!(InPerson.deposit_after_change(&Hybrid, true));
