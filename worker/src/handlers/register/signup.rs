@@ -193,7 +193,13 @@ pub async fn register_attendee(
     // deposit entirely (they run the event, won't no-show). This replaces the old
     // workaround of uploading a fake slip to get past the deposit step, and marks
     // the record as a comp so it is never treated as a cash deposit to refund.
-    let staff_waived = crate::event_store::has_event_access(&config, &email)
+    //
+    // Only for an email the caller has proven (`credit_identity_ok`, the gate
+    // the regular rule and credit already use). A wallet session types its
+    // email; without this, typing an address on any of these lists skipped
+    // the deposit (.issues/198). A listed person on an unproven wallet session
+    // takes the normal deposit path, which tells them to sign in with Google.
+    let waiver_listed = crate::event_store::has_event_access(&config, &email)
         || state.is_staff(&email)
         || state
             .config
@@ -207,6 +213,13 @@ pub async fn register_attendee(
         // The list is stored already lowercased and trimmed by `apply_update`,
         // so this is a plain membership test.
         || config.comp_emails.contains(&email.to_lowercase());
+    let staff_waived = waiver_listed && credit_identity_ok;
+    if waiver_listed && !staff_waived {
+        tracing::warn!(
+            attendee_fingerprint = %attendee_fingerprint, wallet_fingerprint = ?session_wallet_fingerprint,
+            "deposit waiver not applied: listed email typed by an unproven wallet session"
+        );
+    }
 
     // A regular (Super GOAT SG1b): the event's opt-in rule, evaluated with the
     // person's door record (`door_history`). Only for an email the caller has
