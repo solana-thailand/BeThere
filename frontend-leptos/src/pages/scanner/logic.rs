@@ -64,6 +64,12 @@ async fn lookup_and_classify(
         }
         Err(err) => {
             log::warn!("[scanner] attendee lookup failed for id={attendee_id}: {err}");
+            // Server unreachable: answer from the roster saved on this phone.
+            if super::offline::unreachable(&err)
+                && super::offline::Door::fall_back(&attendee_id, event_id.as_deref(), set_state)
+            {
+                return;
+            }
             feedback_error_js();
             let failure = err.lookup_failure();
             set_state.set(CheckInState::NotFound(failure));
@@ -107,14 +113,19 @@ pub(super) enum ManualEntry {
     Code(DisplayCode),
     /// An attendee id or a scanned-QR URL.
     AttendeeId(String),
+    /// A name (or part of one) to search the roster for.
+    Name(String),
 }
 
-/// Read the manual box: a well-formed booking code wins; anything else goes
-/// down the attendee-id path as before. Ids are UUIDs or `gst-…`, which never
+/// Read the manual box: a well-formed booking code wins, then a name; anything
+/// else goes down the attendee-id path as before. Ids are UUIDs or `gst-…`, which never
 /// parse as a 6-character code from the code alphabet.
 pub(super) fn classify_manual_entry(text: &str) -> Option<ManualEntry> {
     match DisplayCode::parse(text) {
         Ok(code) => Some(ManualEntry::Code(code)),
+        Err(_) if crate::pages::door_search::is_name_query(text) => {
+            Some(ManualEntry::Name(text.trim().to_string()))
+        }
         Err(_) => extract_attendee_id(text).map(ManualEntry::AttendeeId),
     }
 }
