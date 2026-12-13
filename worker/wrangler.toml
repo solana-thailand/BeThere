@@ -64,9 +64,10 @@ run_worker_first = ["/", "/api/*", "/event-checkin-frontend-*_bg.wasm", "/jsqr-*
 # real directory bundled an OLD wasm with no error (staging 2026-10-09). Both
 # now use TD: CARGO_TARGET_DIR when set, else ../target, passed explicitly.
 #
-# The shim.mjs is rewritten after wasm-bindgen runs to create a proper
-# ES Module entry point. Workers imports WASM as a WebAssembly.Module,
-# so we must instantiate it manually before calling __wbg_set_wasm.
+# The entry point is js/shim.mjs, copied into build/worker after wasm-bindgen
+# runs. It instantiates the wasm (Workers imports it as a WebAssembly.Module)
+# and serves the brotli frontend wasm and jsQR in JS, off the Rust side, so a
+# burst of first loads cannot exceed the free plan's CPU limit (see the file).
 [build]
 command = """
   TD="${CARGO_TARGET_DIR:-../target}" && \
@@ -78,18 +79,7 @@ command = """
     --remove-name-section \
     "$TD/wasm32-unknown-unknown/release/event_checkin_worker.wasm" \
     --out-dir build/worker && \
-  cat > build/worker/shim.mjs << 'SHIM'
-import * as imports from "./event_checkin_worker_bg.js";
-import wasmModule from "./event_checkin_worker_bg.wasm";
-
-const instance = new WebAssembly.Instance(wasmModule, {
-  "./event_checkin_worker_bg.js": imports,
-});
-imports.__wbg_set_wasm(instance.exports);
-
-export default imports;
-export { EventDurableObject } from "./event_checkin_worker_bg.js";
-SHIM
+  cp js/shim.mjs build/worker/shim.mjs
 """
 
 # Environment variables (non-secret config)
