@@ -29,6 +29,9 @@ pub(super) enum CheckInState {
         /// The host that issued the ticket, for a link to its scanner.
         ticket_host: String,
     },
+    /// The server could not be reached; the scan was judged from the roster
+    /// snapshot kept on this phone.
+    Offline(super::offline::OfflineCard),
     /// Performing the check-in POST request.
     CheckingIn { name: String, _id: String },
     /// Check-in succeeded.

@@ -56,6 +56,7 @@ pub fn Scanner() -> impl IntoView {
     // Event selector state — signals declared early because handlers below reference active_event_id.
     let (events_list, set_events_list) = signal(Vec::<api::EventMeta>::new());
     let (active_event_id, set_active_event_id) = signal(None::<String>);
+    let door = super::offline::Door::start(active_event_id, set_toast);
     let (escrow_enabled, set_escrow_enabled) = signal(false);
     let (events_loading, set_events_loading) = signal(false);
 
@@ -282,6 +283,16 @@ pub fn Scanner() -> impl IntoView {
                     }
                     Err(err) => {
                         log::error!("[scanner] check-in failed: {err}");
+                        if door.keep_failed_check_in(
+                            &err,
+                            eid.as_deref(),
+                            &id,
+                            &name,
+                            set_state,
+                            set_t,
+                        ) {
+                            return;
+                        }
                         feedback_error_js(); // Check-in failed — error tone
                         set_state.set(CheckInState::Error);
                         components::show_toast(
@@ -807,6 +818,7 @@ pub fn Scanner() -> impl IntoView {
                             active_event_id,
                             handle_reset,
                         )}
+                        {super::offline::offline_overlay(check_in_state, door, set_toast, handle_reset)}
                         // Non-walk-in states: delegate to render_check_in_state
                         <Show
                             when=move || !matches!(
@@ -864,6 +876,7 @@ pub fn Scanner() -> impl IntoView {
                                     }
                                 }}
                             </div>
+                            {super::offline::pending_pill(door)}
                         </div>
                         <div class="scanner-session-actions">
                             <button

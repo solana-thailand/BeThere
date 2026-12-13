@@ -591,6 +591,8 @@ where
             .into_any()
         }
         // Walk-in states are rendered directly in the view; these arms should not be reached.
+        // Rendered by `offline::offline_overlay`.
+        CheckInState::Offline(_) => view! { <div></div> }.into_any(),
         CheckInState::WalkinForm => view! { <div></div> }.into_any(),
         CheckInState::WalkinRegistering => view! { <div></div> }.into_any(),
         CheckInState::WalkinSuccess { .. } => view! { <div></div> }.into_any(),

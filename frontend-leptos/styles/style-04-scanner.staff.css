@@ -553,3 +553,14 @@
     font-size: 0.75rem;
     color: var(--text-secondary);
 }
+
+/* Scanner: check-ins made offline that are waiting to be sent. */
+.scanner-offline-pill {
+    margin: 0.25rem 0 0;
+    font-size: 0.75rem;
+    color: var(--warning);
+}
+
+.scanner-offline-refused {
+    color: var(--danger);
+}

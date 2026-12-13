@@ -64,6 +64,12 @@ async fn lookup_and_classify(
         }
         Err(err) => {
             log::warn!("[scanner] attendee lookup failed for id={attendee_id}: {err}");
+            // Server unreachable: answer from the roster saved on this phone.
+            if super::offline::unreachable(&err)
+                && super::offline::Door::fall_back(&attendee_id, event_id.as_deref(), set_state)
+            {
+                return;
+            }
             feedback_error_js();
             let failure = err.lookup_failure();
             set_state.set(CheckInState::NotFound(failure));
