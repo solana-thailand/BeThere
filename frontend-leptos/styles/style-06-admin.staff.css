@@ -541,7 +541,7 @@
 }
 
 /* Close out (admin): the lists of what is left after an event. */
-.close-out-header {
+.admin-section-header.close-out-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.25rem;
