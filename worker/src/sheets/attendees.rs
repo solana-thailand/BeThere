@@ -243,8 +243,9 @@ pub async fn get_attendee_by_id_from_d1(
     }
 }
 
-/// The Sheets half of [`get_attendee_by_id`]: reads the whole sheet, so every
-/// call costs a Google API request.
+/// The Sheets half of [`get_attendee_by_id`]: reads the whole sheet (two
+/// Google API requests), unless this isolate read the tab within the last
+/// minute and the id was not in it.
 pub async fn get_attendee_by_id_from_sheets(
     api_id: &str,
     state: &AppState,
@@ -252,7 +253,22 @@ pub async fn get_attendee_by_id_from_sheets(
     sheet_name: &str,
     kv: Option<&KvStore>,
 ) -> Result<Option<Attendee>, String> {
+    use crate::sheet_absent_ids::ABSENT_IDS;
+    // An id this tab did not have a moment ago is not read for again
+    // (`sheet_absent_ids.rs`): each read is two Google API calls.
+    let now_ms = js_sys::Date::now();
+    if ABSENT_IDS.with(|memo| {
+        memo.borrow()
+            .known_absent(sheet_id, sheet_name, api_id, now_ms)
+    }) {
+        tracing::debug!(attendee_id = %api_id, "Sheets fallback skipped: id absent at the last read");
+        return Ok(None);
+    }
     let map = get_attendees_map(state, sheet_id, sheet_name, kv).await?;
+    ABSENT_IDS.with(|memo| {
+        memo.borrow_mut()
+            .record(sheet_id, sheet_name, map.keys().cloned(), now_ms)
+    });
     Ok(map.get(api_id).cloned())
 }
 

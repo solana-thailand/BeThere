@@ -36,6 +36,7 @@ pub mod isolate_cache;
 mod middleware;
 pub mod notifications;
 mod org_store;
+pub mod sheet_absent_ids;
 // Public so `worker/tests/precompressed_asset.rs` can drive the pure helpers.
 /// Crawler documents and the 404 rule; public for `tests/crawl_routes.rs`.
 pub mod crawl;
