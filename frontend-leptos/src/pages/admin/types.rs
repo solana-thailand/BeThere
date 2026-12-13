@@ -15,6 +15,8 @@ pub(super) enum AdminSection {
     Deposits,
     Escrow,
     Cancellation,
+    /// After the event: money still held, unchecked slips, paper-sheet walk-ins.
+    CloseOut,
     Feedback,
     Quiz,
     FormBuilder,

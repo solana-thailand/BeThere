@@ -328,6 +328,14 @@ pub(super) fn admin_sidebar(state: SidebarState) -> impl IntoView {
                     "Cancellation"
                     <span class="admin-sidebar-kbd">"Alt+0"</span>
                 </button>
+                <button
+                    class="admin-sidebar-item"
+                    class:active=move || active_section.get() == AdminSection::CloseOut
+                    on:click=move |_| set_active_section.set(AdminSection::CloseOut)
+                >
+                    <span class="admin-sidebar-icon"><Icon icon=IconName::Check class="icon-sm"/></span>
+                    "Close out"
+                </button>
             </div>
             </Show>
 

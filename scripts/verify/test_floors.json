@@ -27,6 +27,7 @@
     "boot_prefetch tests/boot_prefetch.rs": 5,
     "breakpoint_set tests/breakpoint_set.rs": 4,
     "claim_mint_retry tests/claim_mint_retry.rs": 3,
+    "close_out tests/close_out.rs": 7,
     "cluster_networks tests/cluster_networks.rs": 5,
     "copy_markup tests/copy_markup.rs": 6,
     "credit_payout_form tests/credit_payout_form.rs": 9,
@@ -76,6 +77,7 @@
     "refund_date_line tests/refund_date_line.rs": 3,
     "refund_queue_checked_in tests/refund_queue_checked_in.rs": 2,
     "scanner_event_scope tests/scanner_event_scope.rs": 2,
+    "scanner_lookup_failure tests/scanner_lookup_failure.rs": 3,
     "scanner_scan_wakeup tests/scanner_scan_wakeup.rs": 3,
     "scanner_single_detail_fetch tests/scanner_single_detail_fetch.rs": 2,
     "self_hosted_fonts tests/self_hosted_fonts.rs": 3,
@@ -95,8 +97,7 @@
     "walkin_roster_tab tests/walkin_roster_tab.rs": 4,
     "wallet_error_messages tests/wallet_error_messages.rs": 4,
     "wire tests/wire.rs": 3,
-    "wire_nullability tests/wire_nullability.rs": 4,
-    "scanner_lookup_failure tests/scanner_lookup_failure.rs": 3
+    "wire_nullability tests/wire_nullability.rs": 4
   },
   "workspace": {
     "a1_range_guard tests/a1_range_guard.rs": 2,
