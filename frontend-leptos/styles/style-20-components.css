@@ -697,6 +697,34 @@ body:has(.privacy-notice) {
     margin: 0.25rem 0 0;
 }
 
+/* /sandbox#faucet: test USDC to a pasted address (.issues/199). */
+.sandbox-faucet-only {
+    margin-top: 1.25rem;
+    padding: 1rem;
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.sandbox-faucet-only .sandbox-note {
+    margin: 0;
+}
+
+.sandbox-faucet-input {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.9rem;
+}
+
 /* Staging banner (env_banner.rs). Production never renders it. */
 .env-banner {
     position: sticky;

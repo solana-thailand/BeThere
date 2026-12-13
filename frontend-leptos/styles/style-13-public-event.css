@@ -880,3 +880,11 @@ a.pe-sponsor:focus-visible {
     font-size: 0.85rem;
     line-height: 1.45;
 }
+
+/* Links in the description (utils/linkify.rs): long URLs wrap on phones. */
+.pe-description a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    overflow-wrap: anywhere;
+}
