@@ -1,13 +1,12 @@
 //! NFT metadata and badge endpoints.
 
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Json, Response};
 use serde_json::json;
 
 use crate::error::WorkerError;
 use crate::event_store;
-use crate::state::AppState;
 
 /// GET /api/metadata/{event_id}
 ///
@@ -18,7 +17,7 @@ use crate::state::AppState;
 /// when the event is not found or a field is empty.
 #[worker::send]
 pub async fn get_metadata(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(event_id): Path<String>,
 ) -> Result<Json<serde_json::Value>, WorkerError> {
     tracing::info!(event_id = %event_id, "metadata requested");

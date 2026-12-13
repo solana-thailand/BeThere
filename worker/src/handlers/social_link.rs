@@ -15,14 +15,13 @@
 
 use axum::{
     Extension,
-    extract::{Query, State},
+    extract::Query,
     response::{IntoResponse, Redirect, Response},
 };
 use serde::Deserialize;
 use serde_json::json;
 
 use crate::error::{ApiOk, WorkerError};
-use crate::state::AppState;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 
@@ -34,7 +33,7 @@ use event_checkin_domain::models::error::AppError;
 /// Redirects authenticated user to GitHub OAuth authorization URL.
 #[worker::send]
 pub async fn github_link_start(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Response {
     let client_id = &state.config.github_client_id;
@@ -214,7 +213,7 @@ async fn exchange_github_code(
 /// back here from an external domain. The email is recovered from the OAuth state param.
 #[worker::send]
 pub async fn github_link_callback(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Query(query): Query<GithubCallbackQuery>,
 ) -> Response {
     if let Some(ref err) = query.error {
@@ -357,7 +356,9 @@ pub struct TelegramVerifyRequest {
 /// Public. Tells the frontend whether the Telegram Login Widget can be shown
 /// and which bot to render it for. Never exposes the bot token.
 #[worker::send]
-pub async fn telegram_config(State(state): State<AppState>) -> Response {
+pub async fn telegram_config(
+    crate::state::RequestState(state): crate::state::RequestState,
+) -> Response {
     let username = state.config.telegram_bot_username.trim();
     // Require BOTH the username (for the widget) and the token (for verification)
     // before advertising the widget as usable.
@@ -378,7 +379,7 @@ pub async fn telegram_config(State(state): State<AppState>) -> Response {
 /// callback recovers the email from this token, so it needs no session cookie.
 #[worker::send]
 pub async fn telegram_state(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Response {
     let expires = (js_sys::Date::now() / 1000.0) as i64 + GITHUB_STATE_TTL_SECS;
@@ -412,7 +413,7 @@ pub async fn telegram_state(
 /// the Telegram handle and ID to the developer profile.
 #[worker::send]
 pub async fn telegram_verify(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     axum::Json(body): axum::Json<TelegramVerifyRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -527,7 +528,7 @@ pub struct TelegramCallbackQuery {
 /// browser drops SameSite cookies on the hop back.
 #[worker::send]
 pub async fn telegram_callback(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Query(q): Query<TelegramCallbackQuery>,
 ) -> Response {
     let bot_token = &state.config.telegram_bot_token;
@@ -605,7 +606,7 @@ pub struct UnlinkRequest {
 
 #[worker::send]
 pub async fn social_unlink(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     axum::Json(body): axum::Json<UnlinkRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {

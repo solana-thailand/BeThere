@@ -12,10 +12,7 @@
 //! Online attendees are never asked. The name never appears on the public
 //! ticket payload; the ticket only learns whether one is still needed.
 
-use axum::{
-    Extension, Json,
-    extract::{Path, State},
-};
+use axum::{Extension, Json, extract::Path};
 use serde::{Deserialize, Serialize};
 
 use event_checkin_domain::models::attendee::{ParticipationType, normalize_legal_name};
@@ -86,7 +83,7 @@ pub struct SetLegalNameResponse {
 /// with Google.
 #[worker::send]
 pub async fn set_my_legal_name(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(slug): Path<String>,
     Json(body): Json<SetLegalNameRequest>,
@@ -200,7 +197,7 @@ fn csv_cell(s: &str) -> String {
 /// organizer deals with the venue).
 #[worker::send]
 pub async fn venue_names_export(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(event_id): Path<String>,
 ) -> Result<ApiOk<VenueNamesResponse>, crate::error::WorkerError> {
@@ -292,7 +289,7 @@ fn deposit_word(verified: Option<i64>, rejected: Option<i64>) -> &'static str {
 /// only, like the venue list: door staff get 403. Audited.
 #[worker::send]
 pub async fn attendee_export(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(event_id): Path<String>,
 ) -> Result<ApiOk<AttendeeExportResponse>, crate::error::WorkerError> {

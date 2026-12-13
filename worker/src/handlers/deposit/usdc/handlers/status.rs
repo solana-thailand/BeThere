@@ -1,19 +1,18 @@
 //! GET /api/deposit/status/{attendee_id}
 
-use axum::{extract::Path, extract::Query, extract::State, http::HeaderMap};
+use axum::{extract::Path, extract::Query, http::HeaderMap};
 use event_checkin_domain::models::deposit::DepositStatusResponse;
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
 use crate::handlers::deposit::usdc::{check_and_switch_deadline, recover_and_verify_deposit};
 use crate::handlers::ext::{EventIdQuery, get_attendee_for_public};
-use crate::state::AppState;
 
 /// Check deposit status for an attendee.
 /// Public endpoint — attendee can check their own status.
 #[worker::send]
 pub async fn get_deposit_status_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(attendee_id): Path<String>,
     Query(query): Query<EventIdQuery>,
     headers: HeaderMap,

@@ -6,7 +6,7 @@
 
 use axum::{
     Extension,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 
 use axum::http::StatusCode;
@@ -24,7 +24,6 @@ use event_checkin_domain::models::error::AppError;
 
 use super::ext::{resolve_event_with_access, resolve_kv};
 use crate::sheets;
-use crate::state::AppState;
 use event_checkin_domain::models::attendee::SheetRow;
 
 /// Query parameters for check-in.
@@ -49,7 +48,7 @@ pub struct CheckInQuery {
 /// 6. Returns the check-in confirmation with claim URL
 #[worker::send]
 pub async fn check_in(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Query(query): Query<CheckInQuery>,
@@ -323,7 +322,7 @@ pub struct UndoCheckInQuery {
 /// - No time-window restriction on server side (frontend enforces 30s UX)
 #[worker::send]
 pub async fn undo_check_in(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Query(query): Query<UndoCheckInQuery>,
@@ -493,7 +492,7 @@ pub struct NfcCheckinRes {
 /// working check-in path.
 #[worker::send]
 pub async fn nfc_verify(
-    State(_state): State<AppState>,
+    crate::state::RequestState(_state): crate::state::RequestState,
     axum::Json(payload): axum::Json<NfcCheckinReq>,
 ) -> Result<ApiOk<NfcCheckinRes>, crate::error::WorkerError> {
     tracing::warn!(event = %payload.event_slug, "nfc checkin attempted — feature not implemented");

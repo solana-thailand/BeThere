@@ -11,10 +11,7 @@
 //! - `POST /api/courses/{course}/enrol`
 //! - `POST /api/courses/{course}/watched` `{ episode }`
 
-use axum::{
-    Extension, Json,
-    extract::{Path, State},
-};
+use axum::{Extension, Json, extract::Path};
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::course::is_course_id;
 use event_checkin_domain::models::error::AppError;
@@ -37,7 +34,9 @@ fn course(slug: &str) -> Result<(), AppError> {
 }
 
 #[worker::send]
-pub async fn list(State(state): State<AppState>) -> Result<ApiOk<Value>, WorkerError> {
+pub async fn list(
+    crate::state::RequestState(state): crate::state::RequestState,
+) -> Result<ApiOk<Value>, WorkerError> {
     let now_ms = chrono::Utc::now().timestamp_millis();
     let courses = crate::courses::courses(d1(&state)?, now_ms)
         .await
@@ -47,7 +46,7 @@ pub async fn list(State(state): State<AppState>) -> Result<ApiOk<Value>, WorkerE
 
 #[worker::send]
 pub async fn detail(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(slug): Path<String>,
 ) -> Result<ApiOk<Value>, WorkerError> {
     course(&slug)?;
@@ -69,7 +68,7 @@ fn d1(state: &AppState) -> Result<&worker::D1Database, AppError> {
 
 #[worker::send]
 pub async fn progress(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(slug): Path<String>,
 ) -> Result<ApiOk<Value>, WorkerError> {
@@ -85,7 +84,7 @@ pub async fn progress(
 
 #[worker::send]
 pub async fn enrol(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(slug): Path<String>,
 ) -> Result<ApiOk<Value>, WorkerError> {
@@ -106,7 +105,7 @@ pub async fn enrol(
 
 #[worker::send]
 pub async fn watched(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(slug): Path<String>,
     Json(body): Json<WatchedRequest>,

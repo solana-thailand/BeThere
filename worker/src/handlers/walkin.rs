@@ -5,10 +5,7 @@
 //! records are auto-synced to Google Sheets (best-effort) via `wait_until()`.
 //! The separate `/walkin/sync` endpoint can retry any failed syncs.
 
-use axum::{
-    Extension, Json,
-    extract::{Query, State},
-};
+use axum::{Extension, Json, extract::Query};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -200,7 +197,7 @@ pub struct WalkinRegisterResponse {
 /// 6. Auto-sync to Google Sheet (best-effort; falls back to /walkin/sync on failure)
 #[worker::send]
 pub async fn register_walkin(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     axum::Json(body): axum::Json<WalkinRegisterRequest>,
 ) -> Result<ApiOk<WalkinRegisterResponse>, crate::error::WorkerError> {
@@ -437,7 +434,7 @@ pub struct WalkinListResponse {
 /// GET /api/walkin/list?event_id=xxx — list all walk-in attendees for an event.
 #[worker::send]
 pub async fn list_walkin_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<WalkinListResponse>, crate::error::WorkerError> {
@@ -492,7 +489,7 @@ fn escape_csv(s: &str) -> String {
 /// GET /api/walkin/export?event_id=xxx — export all walk-in attendees as CSV.
 #[worker::send]
 pub async fn walkin_export_csv_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<WalkinExportResponse>, crate::error::WorkerError> {
@@ -586,7 +583,7 @@ pub struct WalkinSyncResponse {
 /// POST /api/walkin/sync — sync walk-in attendees to Google Sheet.
 #[worker::send]
 pub async fn walkin_sync_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<WalkinSyncRequest>,
 ) -> Result<ApiOk<WalkinSyncResponse>, crate::error::WorkerError> {

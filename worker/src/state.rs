@@ -519,3 +519,41 @@ fn get_var(env: &Env, key: &str) -> Result<String, String> {
         .map(|v| v.to_string())
         .map_err(|e| format!("var '{key}' not configured: {e}"))
 }
+
+// ---------------------------------------------------------------------------
+// Per-request context on a per-isolate router
+// ---------------------------------------------------------------------------
+
+/// This request's Workers `Context`, carried in the request's extensions.
+///
+/// The API router is built once per isolate (`lib.rs`): building its ~200
+/// routes cost about 4.7 ms of CPU per request on the 10 ms free plan
+/// (measured on staging 2026-12-13). Its stored `AppState` therefore has no
+/// `worker_ctx`; `fetch` inserts the live one here on every request.
+#[derive(Clone)]
+pub struct RequestCtx(pub Arc<Context>);
+
+/// The app state for this request: the router's shared state plus this
+/// request's `worker_ctx` (for `wait_until`).
+///
+/// Every handler and middleware takes this instead of `State<AppState>`.
+/// `State<AppState>` would hand back the cached router's state, whose
+/// `worker_ctx` is `None`, and every background write (Sheets sync, edge
+/// cache store, alerts) would be skipped or run inline.
+/// `tests/request_state_guard.rs` keeps `State<AppState>` out of `src/`.
+pub struct RequestState(pub AppState);
+
+impl axum::extract::FromRequestParts<AppState> for RequestState {
+    type Rejection = std::convert::Infallible;
+
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let mut state = state.clone();
+        if let Some(RequestCtx(ctx)) = parts.extensions.get::<RequestCtx>() {
+            state.worker_ctx = Some(Arc::clone(ctx));
+        }
+        Ok(Self(state))
+    }
+}

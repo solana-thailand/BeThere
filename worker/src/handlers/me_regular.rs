@@ -3,20 +3,18 @@
 //! the path names only the event.
 
 use axum::Extension;
-use axum::extract::State;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 
 use crate::error::{ApiOk, WorkerError};
-use crate::state::AppState;
 
 /// `GET /api/me/regular/{slug}` (Super GOAT SG1b): the event's regular rule,
 /// if any, and where the signed-in person stands. What the register form says;
 /// the waiver itself is decided again at registration.
 #[worker::send]
 pub async fn my_regular(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     axum::extract::Path(slug): axum::extract::Path<String>,
 ) -> Result<ApiOk<event_checkin_domain::models::record::RegularStanding>, WorkerError> {

@@ -1,4 +1,4 @@
-use axum::{Extension, Json, extract::State};
+use axum::{Extension, Json};
 use chrono::Utc;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::deposit::DepositMethod;
@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
-use crate::state::AppState;
 
 // ---------------------------------------------------------------------------
 // POST /api/deposit/hold
@@ -30,7 +29,7 @@ pub struct HoldDepositResponse {
 /// Increments their rolling deposit credit in the Master Contacts Sheet.
 #[worker::send]
 pub async fn hold_deposit_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<HoldDepositRequest>,
 ) -> Result<ApiOk<HoldDepositResponse>, WorkerError> {
@@ -274,7 +273,7 @@ pub struct CreditBalanceResponse {
 /// Returns the authenticated user's deposit credit balance.
 #[worker::send]
 pub async fn credit_balance_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<CreditBalanceResponse>, WorkerError> {
     // Source of truth is the org-scoped credit ledger. There is no event context

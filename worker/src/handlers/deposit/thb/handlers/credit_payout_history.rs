@@ -2,7 +2,7 @@
 //! recorded, newest first — who was paid, how much, by whom, and the slip.
 //! Organizers only, org-scoped like the queue (`crate::credit_payout_history`).
 
-use axum::{Extension, extract::State};
+use axum::Extension;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 use serde::Serialize;
@@ -11,7 +11,6 @@ use super::credit_payout::{payout_scope, require_payout_operator};
 use crate::audit_store::AuditAction;
 use crate::credit_payout_history::{HISTORY_LIMIT, PayoutRecord, record_of, visible};
 use crate::error::{ApiOk, WorkerError};
-use crate::state::AppState;
 
 #[derive(Debug, Serialize)]
 pub struct CreditPayoutHistoryResponse {
@@ -20,7 +19,7 @@ pub struct CreditPayoutHistoryResponse {
 
 #[worker::send]
 pub async fn credit_payout_history_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<CreditPayoutHistoryResponse>, WorkerError> {
     let scope = payout_scope(&state, &claims.email).await?;

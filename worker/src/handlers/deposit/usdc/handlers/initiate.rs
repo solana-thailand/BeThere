@@ -1,6 +1,6 @@
 //! POST /api/deposit/usdc
 
-use axum::{Json, extract::State};
+use axum::Json;
 use chrono::Utc;
 use event_checkin_domain::models::deposit::{
     DepositMethod, DepositStatus, UsdcDepositRequest, UsdcDepositResponse,
@@ -9,7 +9,6 @@ use event_checkin_domain::models::deposit::{
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
 use crate::handlers::capacity::has_in_person_room;
-use crate::state::AppState;
 use event_checkin_domain::models::attendee::SheetRow;
 
 /// Initiate a USDC deposit by building a Solana Pay Transaction Request.
@@ -25,7 +24,7 @@ use event_checkin_domain::models::attendee::SheetRow;
 /// - Callback returns a serialized transaction for the wallet to sign and send
 #[worker::send]
 pub async fn deposit_usdc_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Json(body): Json<UsdcDepositRequest>,
 ) -> Result<ApiOk<UsdcDepositResponse>, WorkerError> {
     let kv = state.events_kv.as_ref();

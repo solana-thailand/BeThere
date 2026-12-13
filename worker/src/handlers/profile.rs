@@ -3,11 +3,10 @@
 //! GET /api/my-profile — read own profile (attendee-authed)
 //! PUT /api/my-profile — update own profile (attendee-authed)
 
-use axum::{Extension, extract::State};
+use axum::Extension;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{ApiOk, WorkerError};
-use crate::state::AppState;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 
@@ -97,7 +96,7 @@ fn parse_json_array(raw: &str) -> Vec<String> {
 /// Creates an empty profile row if one doesn't exist yet.
 #[worker::send]
 pub async fn get_my_profile(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<MyProfileResponse>, WorkerError> {
     let d1 = state
@@ -206,7 +205,7 @@ pub async fn get_my_profile(
 /// Creates a new profile if one doesn't exist.
 #[worker::send]
 pub async fn update_my_profile(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     axum::Json(body): axum::Json<UpdateProfileRequest>,
 ) -> Result<ApiOk<MyProfileResponse>, WorkerError> {

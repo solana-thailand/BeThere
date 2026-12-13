@@ -5,11 +5,7 @@
 //!   POST /api/escrow/sync             — Manual sync trigger (admin, polls RPC)
 //!   GET  /api/escrow/events/{event_id} — Query indexed on-chain events
 
-use axum::{
-    Extension, Json,
-    extract::{Path, State},
-    http::HeaderMap,
-};
+use axum::{Extension, Json, extract::Path, http::HeaderMap};
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 
@@ -17,7 +13,6 @@ use crate::error::{ApiOk, WorkerError};
 use crate::escrow_indexer::{
     self, EscrowInstruction, HeliusEnhancedTransaction, IndexSummary, OnChainEvent,
 };
-use crate::state::AppState;
 use worker::KvStore;
 
 // ---------------------------------------------------------------------------
@@ -222,7 +217,7 @@ pub struct OnchainWebhookRequest {
 /// against the `WEBHOOK_SECRET` env var. Missing configuration fails closed.
 #[worker::send]
 pub async fn onchain_webhook_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     headers: HeaderMap,
     Json(body): Json<OnchainWebhookRequest>,
 ) -> Result<ApiOk<IndexSummary>, WorkerError> {
@@ -379,7 +374,7 @@ pub struct EscrowSyncRequest {
 /// **Requires**: SuperAdmin or organizer role.
 #[worker::send]
 pub async fn escrow_sync_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<EscrowSyncRequest>,
 ) -> Result<ApiOk<IndexSummary>, WorkerError> {
@@ -489,7 +484,7 @@ pub struct OnchainEventsResponse {
 /// **Requires**: Staff auth (organizer or super admin).
 #[worker::send]
 pub async fn get_onchain_events_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(event_id): Path<String>,
 ) -> Result<ApiOk<OnchainEventsResponse>, WorkerError> {

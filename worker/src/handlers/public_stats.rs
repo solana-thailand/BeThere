@@ -4,16 +4,14 @@
 //! go through the 30 s edge cache, so a landing burst reads D1 once per cache
 //! node; `measured_at` is the stored copy's own time.
 
-use axum::extract::State;
 use event_checkin_domain::models::error::AppError;
 use event_checkin_domain::models::public_stats::PublicStats;
 
 use crate::error::{ApiOk, WorkerError};
-use crate::state::AppState;
 
 #[worker::send]
 pub async fn get_public_stats(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
 ) -> Result<ApiOk<PublicStats>, WorkerError> {
     let db = state
         .d1

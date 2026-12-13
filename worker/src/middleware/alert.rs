@@ -8,16 +8,11 @@
 //! Security spikes (bursts of 401s with credentials, or of 429s) are detected
 //! by `crate::spike`, per isolate; see that module for what counts and why.
 
-use axum::{
-    extract::{Request, State},
-    middleware::Next,
-    response::Response,
-};
+use axum::{extract::Request, middleware::Next, response::Response};
 
 use std::sync::{LazyLock, Mutex};
 
 use crate::spike::{SecuritySignal, SpikeCounter, classify};
-use crate::state::AppState;
 
 /// Per-isolate spike counters, one per [`SecuritySignal`].
 static SPIKES: LazyLock<Mutex<[SpikeCounter; 2]>> = LazyLock::new(|| {
@@ -36,7 +31,7 @@ fn record_spike(signal: SecuritySignal) -> Option<u32> {
 /// On a 5xx response, post a best-effort Slack alert with the method, path, and
 /// correlation id. Disabled (pass-through) when no webhook is configured.
 pub async fn slack_alert_layer(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     req: Request,
     next: Next,
 ) -> Response {

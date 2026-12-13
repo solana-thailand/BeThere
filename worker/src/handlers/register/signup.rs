@@ -1,6 +1,6 @@
 //! `register_attendee` — the public self-registration handler.
 
-use axum::{Extension, Json, extract::State, http::HeaderMap};
+use axum::{Extension, Json, http::HeaderMap};
 use uuid::Uuid;
 
 use event_checkin_domain::models::attendee::{ParticipationType, SheetRow, TrackCounts};
@@ -24,7 +24,7 @@ use super::types::{DeveloperData, NextStep, RegisterRequest, RegisterResponse};
 /// Flow: validate → resolve event → check status → dedup email → append to sheet → return next step.
 #[worker::send]
 pub async fn register_attendee(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     headers: HeaderMap,
     Json(body): Json<RegisterRequest>,

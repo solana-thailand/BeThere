@@ -2,7 +2,7 @@
 
 use axum::{
     Extension,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use serde_json::json;
 
@@ -12,7 +12,6 @@ use event_checkin_domain::models::error::AppError;
 
 use crate::handlers::ext::{EventIdQuery, resolve_event_with_access, resolve_kv};
 use crate::sheets;
-use crate::state::AppState;
 
 // ---------------------------------------------------------------------------
 // DELETE /api/attendee/{id} — delete attendee from system + sheet
@@ -27,7 +26,7 @@ use crate::state::AppState;
 /// - QR image cache
 #[worker::send]
 pub async fn delete_attendee(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Query(query): Query<EventIdQuery>,

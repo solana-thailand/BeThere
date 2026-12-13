@@ -3,10 +3,8 @@
 //! body is read as bytes and parsed here. Unknown names are refused; nothing
 //! about the caller is read or stored. The answer is always 204.
 
-use axum::{body::Bytes, extract::State, http::StatusCode};
+use axum::{body::Bytes, http::StatusCode};
 use serde::Deserialize;
-
-use crate::state::AppState;
 
 #[derive(Debug, Deserialize)]
 struct Click {
@@ -15,7 +13,10 @@ struct Click {
 }
 
 #[worker::send]
-pub async fn click(State(state): State<AppState>, body: Bytes) -> StatusCode {
+pub async fn click(
+    crate::state::RequestState(state): crate::state::RequestState,
+    body: Bytes,
+) -> StatusCode {
     let Ok(click) = serde_json::from_slice::<Click>(&body) else {
         return StatusCode::NO_CONTENT;
     };

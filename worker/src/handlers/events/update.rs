@@ -1,10 +1,9 @@
 use axum::Extension;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use axum::response::Json;
 use serde_json::json;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
@@ -13,7 +12,7 @@ use event_checkin_domain::models::event::UpdateEventRequest;
 
 #[worker::send]
 pub async fn update_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Json(body): Json<UpdateEventRequest>,

@@ -1,7 +1,4 @@
-use axum::{
-    Extension, Json,
-    extract::{Path, State},
-};
+use axum::{Extension, Json, extract::Path};
 use chrono::Utc;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::deposit::{ManualRefundRequest, MarkRefundRequest};
@@ -9,7 +6,6 @@ use event_checkin_domain::models::error::AppError;
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
-use crate::state::AppState;
 use event_checkin_domain::models::attendee::SheetRow;
 
 /// A refund proof is required on every cash refund, single or batch.
@@ -40,7 +36,7 @@ fn validate_refund_proof(proof: &str) -> Result<(), AppError> {
 /// Mark a THB refund as completed.
 #[worker::send]
 pub async fn mark_refund_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(attendee_id): Path<String>,
     Json(body): Json<MarkRefundRequest>,
@@ -278,7 +274,7 @@ pub struct BatchThbRefundRequest {
 /// same proof and D1 attendee write as the single refund (`mark_refund_handler`).
 #[worker::send]
 pub async fn batch_thb_refund_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<BatchThbRefundRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -478,7 +474,7 @@ pub async fn batch_thb_refund_handler(
 /// Writes refund_status and optionally refund_link to the Google Sheet.
 #[worker::send]
 pub async fn mark_manual_refund_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(attendee_id): Path<String>,
     Json(body): Json<ManualRefundRequest>,

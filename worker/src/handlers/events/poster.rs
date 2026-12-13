@@ -27,7 +27,7 @@
 
 use axum::Extension;
 use axum::body::{Bytes, to_bytes};
-use axum::extract::{Path, Query, Request, State};
+use axum::extract::{Path, Query, Request};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -74,7 +74,7 @@ pub struct UploadQuery {
 /// to avoid R2 orphans, then writes the new one.
 #[worker::send]
 pub async fn upload_poster(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(event_id): Path<String>,
     Query(query): Query<UploadQuery>,
@@ -190,7 +190,7 @@ pub async fn upload_poster(
 /// in R2 across the known extensions.
 #[worker::send]
 pub async fn delete_poster(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(event_id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {

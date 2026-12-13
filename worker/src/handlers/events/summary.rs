@@ -6,7 +6,7 @@
 //! `POST /summary/freeze` is a manual trigger that forces the freeze.
 
 use axum::Extension;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use chrono::Utc;
 use serde_json::json;
 
@@ -31,7 +31,7 @@ use event_checkin_domain::models::event::{EventConfig, EventStatus};
 ///   6. Else (event still running) → return live preview; `frozen: false`.
 #[worker::send]
 pub async fn get_event_summary(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
@@ -90,7 +90,7 @@ pub async fn get_event_summary(
 /// reject with 400 in that case.
 #[worker::send]
 pub async fn freeze_event_summary(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {

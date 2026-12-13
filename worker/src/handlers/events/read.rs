@@ -1,9 +1,8 @@
 use axum::Extension;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use serde_json::json;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
@@ -16,7 +15,7 @@ use event_checkin_domain::models::error::AppError;
 /// - **Organizer/Staff**: can only view events they are assigned to
 #[worker::send]
 pub async fn get_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
