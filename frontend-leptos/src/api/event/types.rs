@@ -292,6 +292,9 @@ pub struct CreateEventBody {
     pub claim_base_url: String,
     #[serde(default)]
     pub deposit_enabled: bool,
+    /// A free event with an in-person track (the server turns deposits on
+    /// for in-person formats unless told this).
+    pub no_deposit: bool,
     #[serde(default)]
     pub deposit_amount_usdc: u64,
     #[serde(default)]

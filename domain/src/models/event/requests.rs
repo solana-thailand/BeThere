@@ -84,6 +84,12 @@ pub struct CreateEventRequest {
     /// Whether deposit is required for this event.
     #[serde(default)]
     pub deposit_enabled: bool,
+    /// A free event with an in-person track: no deposit, even though
+    /// in-person formats turn one on by default. A separate flag because
+    /// `deposit_enabled: false` is also what a caller that never heard of
+    /// deposits sends.
+    #[serde(default)]
+    pub no_deposit: bool,
     /// Deposit amount in USDC smallest unit (6 decimals).
     #[serde(default)]
     pub deposit_amount_usdc: u64,
