@@ -13,6 +13,7 @@
 mod event_bar;
 mod interop;
 mod logic;
+mod name_search;
 mod page;
 mod state;
 mod views;

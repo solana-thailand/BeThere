@@ -9,7 +9,11 @@ const LOGIC: &str = include_str!("../src/pages/scanner/logic.rs");
 #[test]
 fn every_scanner_lookup_passes_the_selected_event() {
     let calls: Vec<&str> = PAGE.split("process_attendee_id(").skip(1).collect();
-    assert_eq!(calls.len(), 3, "camera, ?scan= and manual entry");
+    assert_eq!(
+        calls.len(),
+        4,
+        "camera, ?scan=, manual entry and a picked name match"
+    );
     for call in calls {
         let args = call.split(')').next().unwrap_or_default();
         assert!(

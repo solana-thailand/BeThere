@@ -10,6 +10,7 @@ use crate::icons::{Icon, IconName};
 use super::event_bar::event_bar;
 use super::interop::*;
 use super::logic::*;
+use super::name_search::{OnEmpty, name_matches_view, search_code_shaped_name, start_name_search};
 use super::state::*;
 use super::views::*;
 use super::walk_in::*;
@@ -41,6 +42,8 @@ pub fn Scanner() -> impl IntoView {
     // Reactive state
     let (manual_mode, set_manual_mode) = signal(false);
     let (manual_input, set_manual_input) = signal(String::new());
+    let (name_matches, set_name_matches) =
+        signal(Vec::<crate::pages::door_search::DoorMatch>::new());
     let (check_in_state, set_check_in_state) = signal(CheckInState::Idle);
     let (toast, set_toast) = signal(None::<components::ToastMessage>);
     let (camera_error, set_camera_error) = signal(None::<String>);
@@ -213,6 +216,13 @@ pub fn Scanner() -> impl IntoView {
         if reject_other_system(&value, set_check_in_state) {
             return;
         }
+        set_name_matches.set(Vec::new());
+        search_code_shaped_name(
+            &value,
+            active_event_id.get_untracked(),
+            set_name_matches,
+            set_toast,
+        );
         match classify_manual_entry(&value) {
             Some(ManualEntry::Code(code)) => process_display_code(
                 code,
@@ -221,6 +231,13 @@ pub fn Scanner() -> impl IntoView {
                 set_check_in_state,
                 set_toast,
                 set_session_total,
+            ),
+            Some(ManualEntry::Name(query)) => start_name_search(
+                query,
+                OnEmpty::Tell,
+                active_event_id.get_untracked(),
+                set_name_matches,
+                set_toast,
             ),
             Some(ManualEntry::AttendeeId(id)) => process_attendee_id(
                 &id,
@@ -949,6 +966,10 @@ pub fn Scanner() -> impl IntoView {
                                     </button>
                                 </div>
                             </form>
+                            {name_matches_view(name_matches, move |id: String| {
+                                set_name_matches.set(Vec::new());
+                                process_attendee_id(&id, active_event_id.get_untracked(), set_check_in_state, set_toast, set_session_total);
+                            })}
                         </div>
                     </Show>
                     // Register Walk-in button
