@@ -38,10 +38,30 @@ fn the_card_links_the_faucet_only_through_the_test_network_branch() {
     )
     .expect("deposit_section.rs");
     assert!(src.contains("test_network_label(data.escrow_cluster.as_deref())"));
-    assert!(src.contains("href=\"/sandbox\""));
+    assert!(src.contains("href=\"/sandbox#faucet\""));
     assert_eq!(
         src.matches("\"Solana USDC\"").count(),
         1,
         "the plain label is only the mainnet fallback"
+    );
+}
+
+#[test]
+fn the_faucet_panel_takes_only_solana_shaped_addresses() {
+    use event_checkin_frontend::pages::sandbox::faucet_only::{FAUCET_ANCHOR, looks_like_address};
+    assert!(looks_like_address(
+        "AqdrF1bMEayzZC72R7SxsC2KFqybT5rHPYswkFWe5Mkn"
+    ));
+    assert!(looks_like_address(
+        "  4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU \n"
+    ));
+    assert!(!looks_like_address(""));
+    assert!(!looks_like_address("0xAbC123")); // an EVM address
+    assert!(!looks_like_address(
+        "AqdrF1bMEayzZC72R7SxsC2KFqybT5rHPYswkFWe5Mk0"
+    )); // 0 is not base58
+    assert_eq!(
+        FAUCET_ANCHOR, "faucet",
+        "the event card links /sandbox#faucet"
     );
 }

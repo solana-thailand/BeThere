@@ -37,7 +37,7 @@
     "css_tokens_defined tests/css_tokens_defined.rs": 2,
     "dashboard_poll_policy tests/dashboard_poll_policy.rs": 6,
     "date_formatting_has_one_home tests/date_formatting_has_one_home.rs": 1,
-    "deposit_card_network tests/deposit_card_network.rs": 4,
+    "deposit_card_network tests/deposit_card_network.rs": 5,
     "deposit_consent_names_currency tests/deposit_consent_names_currency.rs": 4,
     "deposit_promise_has_one_home tests/deposit_promise_has_one_home.rs": 4,
     "doc-tests event_checkin_frontend": 0,
