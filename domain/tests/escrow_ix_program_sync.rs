@@ -79,7 +79,7 @@ fn declared(src: &str) -> Vec<DeclaredIx> {
 #[test]
 fn parser_reads_the_program() {
     let ixs = declared(PROGRAM_LIB);
-    assert_eq!(ixs.len(), 9, "expected 9 escrow instructions: {ixs:?}");
+    assert_eq!(ixs.len(), 11, "expected 11 escrow instructions: {ixs:?}");
     assert_eq!(
         ixs[0],
         DeclaredIx {

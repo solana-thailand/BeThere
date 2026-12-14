@@ -33,6 +33,7 @@ pub mod dev_profile;
 pub mod door_offline;
 pub mod door_search;
 pub mod escrow_init;
+pub mod escrow_schedule_panel;
 pub mod event_form;
 pub mod event_summary;
 pub mod events_page;

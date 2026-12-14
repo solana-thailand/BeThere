@@ -1012,6 +1012,8 @@ pub fn AdminEscrow(
                         " Deactivate first. Claim Forfeited is optional (skip if no deposits). "
                         "Close reclaims rent and permanently closes the escrow account."
                     </div>
+                    // Postpone / cancel on chain (.issues/199).
+                    <crate::pages::escrow_schedule_panel::EscrowSchedulePanel event_id=active_event_id wallet_name escrow_status set_toast />
                     </Show>
                 </Show>
             </Show>

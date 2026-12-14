@@ -412,7 +412,8 @@ pub async fn escrow_health_handler(
         (EscrowStatus::Closed, false) => (true, "healthy: escrow closed on server and account gone from chain".to_string()),
         (EscrowStatus::Closed, true) => (false, "DRIFT: server says Closed but escrow still exists on-chain. Close TX may have failed. DO NOT re-initialize until on-chain escrow is fully closed.".to_string()),
         (EscrowStatus::Cancelled, false) => (true, "healthy: escrow cancelled on server and account gone from chain".to_string()),
-        (EscrowStatus::Cancelled, true) => (false, "DRIFT: server says Cancelled but escrow still exists on-chain.".to_string()),
+        // cancel_event keeps the account open while attendees refund (.issues/199).
+        (EscrowStatus::Cancelled, true) => (true, "healthy: escrow cancelled on chain; refunds open, close it once the vault is empty".to_string()),
     };
 
     tracing::info!(

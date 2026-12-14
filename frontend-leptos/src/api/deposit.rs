@@ -881,6 +881,53 @@ pub async fn deactivate_event(
     api_post_json("/escrow/deactivate-event", body).await
 }
 
+/// POST /api/escrow/reschedule-event and /escrow/cancel-event: an unsigned TX.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct ScheduleTxResponse {
+    pub transaction: String,
+    pub new_event_end: Option<i64>,
+    pub new_refund_deadline: Option<i64>,
+}
+
+/// The event after a postpone or cancel was confirmed on chain.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct ScheduleConfirmed {
+    pub event_start_ms: i64,
+    pub event_end_ms: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct RescheduleRequest {
+    pub event_id: String,
+    pub new_start_ms: i64,
+    pub new_end_ms: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct EventOnly {
+    pub event_id: String,
+}
+
+/// Postpone (.issues/199): build the reschedule_event TX.
+pub async fn reschedule_event(body: &RescheduleRequest) -> Result<ScheduleTxResponse, ApiError> {
+    api_post_json("/escrow/reschedule-event", body).await
+}
+
+/// Postpone: once the TX landed, move the event times (the Worker reads the chain).
+pub async fn confirm_reschedule(body: &RescheduleRequest) -> Result<ScheduleConfirmed, ApiError> {
+    api_post_json("/escrow/confirm-reschedule", body).await
+}
+
+/// Cancel (.issues/199): build the cancel_event TX.
+pub async fn cancel_event(body: &EventOnly) -> Result<ScheduleTxResponse, ApiError> {
+    api_post_json("/escrow/cancel-event", body).await
+}
+
+/// Cancel: once the TX landed, mark the event cancelled (the Worker reads the chain).
+pub async fn confirm_cancel(body: &EventOnly) -> Result<ScheduleConfirmed, ApiError> {
+    api_post_json("/escrow/confirm-cancel", body).await
+}
+
 /// POST /api/escrow/close-event — build close_event TX
 pub async fn close_event(body: &CloseEventRequest) -> Result<CloseEventResponse, ApiError> {
     api_post_json("/escrow/close-event", body).await

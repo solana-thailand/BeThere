@@ -301,6 +301,11 @@ pub fn apply_update(config: &mut EventConfig, req: &UpdateEventRequest) -> Resul
             (EscrowStatus::None, EscrowStatus::Initialized)
                 | (EscrowStatus::Initialized, EscrowStatus::Deactivated)
                 | (EscrowStatus::Deactivated, EscrowStatus::Closed)
+                // cancel_event (.issues/199): only via /escrow/confirm-cancel,
+                // which reads the chain; PUT /api/events refuses Cancelled.
+                | (EscrowStatus::Initialized, EscrowStatus::Cancelled)
+                | (EscrowStatus::Deactivated, EscrowStatus::Cancelled)
+                | (EscrowStatus::Cancelled, EscrowStatus::Closed)
                 | (EscrowStatus::Closed, EscrowStatus::None)
                 | (EscrowStatus::Cancelled, EscrowStatus::None)
         );

@@ -554,7 +554,11 @@ impl EventConfig {
 
     /// Is the refund deadline still in the future?
     /// Deadline = event_end_ms + refund_deadline_hours * 3600_000 ms.
+    /// A cancelled escrow has no deadline (`cancel_event`, .issues/199).
     pub fn is_refund_eligible(&self, now_ms: i64) -> bool {
+        if self.escrow_status == EscrowStatus::Cancelled {
+            return true;
+        }
         let deadline = self.event_end_ms + (self.refund_deadline_hours as i64 * 3_600_000);
         now_ms <= deadline
     }

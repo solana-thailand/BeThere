@@ -37,7 +37,8 @@ pub mod store;
 pub mod webhook;
 
 use event_checkin_domain::onchain::{
-    CREATE_EVENT_DISCRIMINATOR, EventIx, ROLLOVER_DEPOSIT_DISCRIMINATOR,
+    CREATE_EVENT_DISCRIMINATOR, EventIx, RESCHEDULE_EVENT_DISCRIMINATOR,
+    ROLLOVER_DEPOSIT_DISCRIMINATOR,
 };
 use serde::{Deserialize, Serialize};
 use worker::KvStore;
@@ -70,6 +71,8 @@ pub enum EscrowInstruction {
     DeactivateEvent,
     CloseDeposit,
     RolloverDeposit,
+    RescheduleEvent,
+    CancelEvent,
     Unknown,
 }
 
@@ -80,6 +83,7 @@ impl From<u8> for EscrowInstruction {
         match disc {
             CREATE_EVENT_DISCRIMINATOR => Self::CreateEvent,
             ROLLOVER_DEPOSIT_DISCRIMINATOR => Self::RolloverDeposit,
+            RESCHEDULE_EVENT_DISCRIMINATOR => Self::RescheduleEvent,
             other => EventIx::from_discriminator(other).map_or(Self::Unknown, Self::from),
         }
     }
@@ -95,6 +99,7 @@ impl From<EventIx> for EscrowInstruction {
             EventIx::CloseEvent => Self::CloseEvent,
             EventIx::DeactivateEvent => Self::DeactivateEvent,
             EventIx::CloseDeposit => Self::CloseDeposit,
+            EventIx::CancelEvent => Self::CancelEvent,
         }
     }
 }
@@ -150,9 +155,10 @@ impl EscrowInstruction {
                 let organizer = accounts.first().cloned();
                 (organizer, None, None, None)
             }
-            // deactivate_event(6): [organizer, event_escrow]
+            // deactivate_event(6), cancel_event(10): [organizer, event_escrow]
             // data: disc(1) + event_id(8)
-            Self::DeactivateEvent => {
+            // reschedule_event(9): same accounts; data adds two i64 times.
+            Self::DeactivateEvent | Self::CancelEvent | Self::RescheduleEvent => {
                 let organizer = accounts.first().cloned();
                 (organizer, None, None, None)
             }
@@ -330,7 +336,7 @@ mod tests {
                 assert_eq!(amount, case["args"][1].as_u64(), "deposit_amount in {hex}");
             }
         }
-        for disc in 9u8..=u8::MAX {
+        for disc in 11u8..=u8::MAX {
             assert_eq!(EscrowInstruction::from(disc), EscrowInstruction::Unknown);
         }
     }

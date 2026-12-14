@@ -59,6 +59,18 @@ pub async fn update_event(
         .into());
     }
 
+    // Cancelled means "cancel_event landed on chain" (.issues/199); only
+    // /escrow/confirm-cancel, which reads the chain, may record it.
+    if body.escrow_status == Some(event_checkin_domain::models::event::EscrowStatus::Cancelled)
+        && existing_event.escrow_status
+            != event_checkin_domain::models::event::EscrowStatus::Cancelled
+    {
+        return Err(AppError::Validation(
+            "cancel an escrow event with the Cancel event button; it is confirmed on chain".into(),
+        )
+        .into());
+    }
+
     if crate::event_store::changes_organization(
         &existing_event.organization_id,
         body.organization_id.as_deref(),
