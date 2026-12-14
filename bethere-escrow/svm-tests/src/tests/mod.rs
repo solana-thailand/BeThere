@@ -52,7 +52,8 @@ fn expect_ix_err<T: core::fmt::Debug>(
 
 fn setup() -> QuasarSvm {
     // ESCROW_SO: the build under test (scripts set it); default: quasar's output.
-    let path = std::env::var("ESCROW_SO").unwrap_or_else(|_| "../target/deploy/bethere_escrow.so".into());
+    let path =
+        std::env::var("ESCROW_SO").unwrap_or_else(|_| "../target/deploy/bethere_escrow.so".into());
     let elf = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     QuasarSvm::new()
         .with_program(&crate::ID, &elf)
@@ -265,6 +266,7 @@ mod guard_gaps;
 mod introspection;
 mod reference_oracle;
 mod refund;
+mod reschedule_cancel;
 mod rollover;
 mod rollover_flow;
 
