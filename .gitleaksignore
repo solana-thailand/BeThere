@@ -13,3 +13,6 @@ a3cf555f17c6c42a73b9424bed09891acb41e477:worker/src/crypto.rs:private-key:399
 0348be3a9dafb79272cbd4ce20d701a86b1756e6:domain/tests/fixtures/golden_vectors.json:jwt:97
 # Synthetic UUIDv7 claim token in a column-mapping test — never a real token.
 31c5d469c184f62a8792129f63a0dfcb9898f4b5:domain/tests/unmapped_column_aliasing.rs:generic-api-key:74
+# badge app (pull 378): the Live fixture's PUBLIC key and the example X-Badge-Key id from solana-os LUA_API.md
+4c1d858bf211c75d344bac3724af4804e22e3b4b:worker/tests/fixtures/badge_live.json:generic-api-key:2
+4c1d858bf211c75d344bac3724af4804e22e3b4b:worker/tests/badge_wire.rs:generic-api-key:267
