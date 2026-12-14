@@ -169,6 +169,8 @@ fn row(id: &str, slug: &str, pt: &str, start_ms: i64) -> TicketRow {
         time_tba: false,
         place: "Shabu Lab Samyan".into(),
         participation_type: pt.into(),
+        escrow_pda: String::new(),
+        escrow_status: String::new(),
     }
 }
 
@@ -185,7 +187,13 @@ fn tickets_are_in_person_upcoming_one_per_event_at_most_four() {
         row("c", "e3", "in_person", DEC_19_1130_BKK + 3),
         row("d", "e4", "in_person", DEC_19_1130_BKK + 4),
     ];
-    let answer = tickets_answer(&rows, "https://bethere.example/", now, Some("K".into()));
+    let answer = tickets_answer(
+        &rows,
+        "https://bethere.example/",
+        "devnet",
+        now,
+        Some("K".into()),
+    );
     let slugs: Vec<&str> = answer.tickets.iter().map(|t| t.tag.as_str()).collect();
     assert_eq!(slugs, ["lunch", "walk", "e2", "e3"]);
     let first = &answer.tickets[0];
@@ -209,7 +217,11 @@ fn the_answer_is_cut_to_fit() {
         place: "y".repeat(40),
         scan_url: format!("https://h/staff/?scan={}", "z".repeat(900)),
         status: "approved".into(),
+        starts: 1_797_654_600,
+        ends: 1_797_661_800,
         tag: "t".into(),
+        escrow: None,
+        cluster: None,
     };
     let answer = wire::fit_tickets(
         wire::TicketsAnswer {
@@ -376,4 +388,64 @@ fn errors_carry_no_scheme_text() {
     ] {
         assert!(!e.message().contains("://"));
     }
+}
+
+#[test]
+fn tags_are_short_stable_and_distinct() {
+    assert_eq!(wire::event_tag("shabu-1912"), "shabu-1912");
+    let long = wire::event_tag("solana-developer-thailand-shabu-lunch-dec-2026");
+    assert!(long.len() <= wire::TAG_MAX, "{long}");
+    assert!(long.starts_with("solana-"), "{long}");
+    assert_eq!(
+        long,
+        wire::event_tag("solana-developer-thailand-shabu-lunch-dec-2026")
+    );
+    assert_ne!(
+        long,
+        wire::event_tag("solana-developer-thailand-shabu-lunch-jan-2027")
+    );
+    assert!(wire::event_tag("ชาบู").starts_with("ev-"));
+    for slug in ["a", "road-to-mainnet-5-bangkok-copy-2", "x_y"] {
+        let tag = wire::event_tag(slug);
+        assert!(
+            tag.len() <= wire::TAG_MAX && tag.is_ascii(),
+            "{slug} -> {tag}"
+        );
+    }
+}
+
+#[test]
+fn a_ticket_carries_its_window_and_escrow() {
+    let now = DEC_19_1130_BKK - 86_400_000;
+    let mut onchain = row("a1", "shabu-1912", "in_person", DEC_19_1130_BKK);
+    onchain.escrow_pda = "Hv33PKkcRtbANTcM5ttMsBb2cNntGjhNK2WvCFPUVq2v".into();
+    onchain.escrow_status = "initialized".into();
+    let mut pending = row("a2", "later", "in_person", DEC_19_1130_BKK + 1000);
+    pending.escrow_pda = "NotYetOnChain".into();
+    pending.escrow_status = "pending".into();
+    let mut no_end = row("a3", "open", "in_person", DEC_19_1130_BKK + 2000);
+    no_end.end_ms = 0;
+    let answer = tickets_answer(
+        &[onchain, pending, no_end],
+        "https://h",
+        "devnet",
+        now,
+        None,
+    );
+    let [a, b, c] = &answer.tickets[..] else {
+        panic!("three tickets")
+    };
+    assert_eq!((a.starts, a.ends), (1_797_654_600, 1_797_661_800));
+    assert_eq!(
+        a.escrow.as_deref(),
+        Some("Hv33PKkcRtbANTcM5ttMsBb2cNntGjhNK2WvCFPUVq2v")
+    );
+    assert_eq!(a.cluster.as_deref(), Some("devnet"));
+    assert_eq!((b.escrow.as_deref(), b.cluster.as_deref()), (None, None));
+    assert_eq!(c.ends - c.starts, wire::DEFAULT_EVENT_LENGTH_MS / 1000);
+    let json = serde_json::to_string(&answer).unwrap();
+    assert!(
+        json.contains(r#""escrow":null,"cluster":null"#),
+        "null, not missing"
+    );
 }

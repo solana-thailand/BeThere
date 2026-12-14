@@ -336,14 +336,54 @@ pub fn ticket_time(start_ms: i64, end_ms: i64, time_tba: bool) -> String {
     }
 }
 
-/// Whether an event is still to come or running at `now_ms`.
-pub fn event_not_ended(start_ms: i64, end_ms: i64, now_ms: i64) -> bool {
-    let end = if end_ms > start_ms {
+/// When an event ends (ms): its end, or start + [`DEFAULT_EVENT_LENGTH_MS`]
+/// when it has none.
+pub fn event_end_ms(start_ms: i64, end_ms: i64) -> i64 {
+    if end_ms > start_ms {
         end_ms
     } else {
         start_ms + DEFAULT_EVENT_LENGTH_MS
-    };
-    end > now_ms
+    }
+}
+
+/// Whether an event is still to come or running at `now_ms`.
+pub fn event_not_ended(start_ms: i64, end_ms: i64, now_ms: i64) -> bool {
+    event_end_ms(start_ms, end_ms) > now_ms
+}
+
+/// A tag is at most this long (it rides in every meet and command check).
+pub const TAG_MAX: usize = 24;
+
+/// An event's tag: short ASCII, unique per event, stable. Binds meets and Live
+/// commands to the event (it is inside the signed command text). The slug
+/// when it fits; else the slug's leading words that fit in 15 characters and
+/// 8 hex of the slug's blake3 (`solana-1a2b3c4d`).
+pub fn event_tag(slug: &str) -> String {
+    let slug = slug.trim().to_ascii_lowercase();
+    if (1..=TAG_MAX).contains(&slug.len())
+        && slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    {
+        return slug;
+    }
+    let mut prefix = String::new();
+    for word in slug
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+    {
+        let next = match prefix.is_empty() {
+            true => word.to_string(),
+            false => format!("{prefix}-{word}"),
+        };
+        if next.len() > 15 {
+            break;
+        }
+        prefix = next;
+    }
+    let hash = blake3::hash(slug.as_bytes()).to_hex();
+    match prefix.is_empty() {
+        true => format!("ev-{}", &hash[..8]),
+        false => format!("{prefix}-{}", &hash[..8]),
+    }
 }
 
 /// One ticket as the badge shows it.
@@ -356,8 +396,16 @@ pub struct BadgeTicket {
     /// As good as the ticket: sent only to the badge linked to its owner.
     pub scan_url: String,
     pub status: String,
-    /// The event tag a Live command for this event is signed with.
+    /// Start and end, unix seconds (no end time: start + 12 h). The badge makes
+    /// the ticket whose window holds now the current event.
+    pub starts: i64,
+    pub ends: i64,
+    /// [`event_tag`]: what Live commands for this event are signed with.
     pub tag: String,
+    /// The event's escrow account, when it has an on-chain deposit.
+    pub escrow: Option<String>,
+    /// The escrow's cluster (`devnet`, `mainnet-beta`), with `escrow`.
+    pub cluster: Option<String>,
 }
 
 /// The `GET /api/badge/tickets` answer.

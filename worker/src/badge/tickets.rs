@@ -11,6 +11,7 @@ use super::wire::{self, BadgeTicket, TicketsAnswer};
 pub fn tickets_answer(
     rows: &[TicketRow],
     server_url: &str,
+    cluster: &str,
     now_ms: i64,
     admin_key: Option<String>,
 ) -> TicketsAnswer {
@@ -25,6 +26,8 @@ pub fn tickets_answer(
             continue;
         }
         slugs.push(&row.slug);
+        let escrow = (row.escrow_status == "initialized" && !row.escrow_pda.is_empty())
+            .then(|| row.escrow_pda.clone());
         tickets.push(BadgeTicket {
             event: wire::event_title(&row.name, &row.slug),
             date: wire::ticket_date(row.start_ms),
@@ -32,7 +35,11 @@ pub fn tickets_answer(
             place: wire::place_text(&row.place),
             scan_url: build_checkin_url(&row.attendee_id, server_url.trim_end_matches('/')),
             status: "approved".into(),
-            tag: row.slug.clone(),
+            starts: row.start_ms / 1000,
+            ends: wire::event_end_ms(row.start_ms, row.end_ms) / 1000,
+            tag: wire::event_tag(&row.slug),
+            escrow: escrow.clone(),
+            cluster: escrow.as_ref().map(|_| cluster.to_string()),
         });
     }
     wire::fit_tickets(

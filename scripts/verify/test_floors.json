@@ -118,7 +118,7 @@
     "attendee_display_code tests/attendee_display_code.rs": 10,
     "attendee_event_scope_guard tests/attendee_event_scope_guard.rs": 4,
     "auth_hardening_guard tests/auth_hardening_guard.rs": 3,
-    "badge_wire tests/badge_wire.rs": 14,
+    "badge_wire tests/badge_wire.rs": 16,
     "calendar tests/calendar.rs": 5,
     "campaign_reward tests/campaign_reward.rs": 15,
     "capacity_count_single_home tests/capacity_count_single_home.rs": 4,

@@ -67,7 +67,8 @@ pub const TICKETS_SQL: &str = concat!(
     "SELECT a.id AS id, e.slug AS slug, e.name AS name, \
        e.event_start_ms AS start_ms, COALESCE(e.event_end_ms, 0) AS end_ms, \
        COALESCE(e.time_tba, 0) AS tba, COALESCE(e.location, '') AS place, \
-       COALESCE(a.participation_type, '') AS pt \
+       COALESCE(a.participation_type, '') AS pt, \
+       COALESCE(e.escrow_pda, '') AS escrow, COALESCE(e.escrow_status, '') AS escrow_status \
      FROM attendees a JOIN events e ON e.id = a.event_id \
      WHERE LOWER(a.email) IN ",
     person_emails_of!("?1"),
@@ -271,6 +272,9 @@ pub struct TicketRow {
     pub time_tba: bool,
     pub place: String,
     pub participation_type: String,
+    /// The escrow PDA and its status (`initialized` when it is on chain).
+    pub escrow_pda: String,
+    pub escrow_status: String,
 }
 
 pub async fn ticket_rows(
@@ -294,6 +298,8 @@ pub async fn ticket_rows(
         time_tba: int(r, "tba") != 0,
         place: text(r, "place"),
         participation_type: text(r, "pt"),
+        escrow_pda: text(r, "escrow"),
+        escrow_status: text(r, "escrow_status"),
     })
     .collect())
 }

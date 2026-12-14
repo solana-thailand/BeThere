@@ -134,6 +134,7 @@ pub async fn badge_tickets(
     Ok(Json(tickets::tickets_answer(
         &rows,
         &state.config.server.url,
+        crate::solana_escrow::cluster(),
         now,
         admin_key,
     )))
@@ -198,15 +199,16 @@ pub async fn badge_command(
         )
         .into());
     }
-    let seq = db::next_seq(db, &event.slug).await.map_err(internal)?;
+    let tag = wire::event_tag(&event.slug);
+    let seq = db::next_seq(db, &tag).await.map_err(internal)?;
     if seq >= wire::SEQ_LIMIT {
         return Err(
             AppError::Conflict("This event has used up its Live command numbers".into()).into(),
         );
     }
     let expires = now_ms() / 1000 + wire::COMMAND_TTL_SECS;
-    let message = signer.mesh_message(&event.slug, seq, expires, &command);
-    tracing::info!(event = %event.slug, cmd = command.name(), seq, "badge live command signed");
+    let message = signer.mesh_message(&tag, seq, expires, &command);
+    tracing::info!(event = %event.slug, %tag, cmd = command.name(), seq, "badge live command signed");
     Ok(Json(message))
 }
 
