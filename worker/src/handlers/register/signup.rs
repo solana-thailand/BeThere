@@ -452,6 +452,37 @@ pub async fn register_attendee(
         .into());
     }
 
+    // 5a. Same wallet, other email: a deposit for this event already came from
+    // this person's wallet under another registration (2026-12-14 lunch, two
+    // seats for one person). The chain allows one deposit per wallet per event,
+    // so that seat is theirs. D1 error ⇒ fail open, as the linked-email dedup.
+    if let Some(db) = state.d1.as_deref() {
+        let proven_email = credit_identity_ok.then_some(email.as_str());
+        match crate::db::deposit_statuses::other_registration_paid_by_same_wallet(
+            db,
+            &event_id,
+            &email,
+            session_wallet.as_deref(),
+            proven_email,
+        )
+        .await
+        {
+            Ok(Some(other_email)) => {
+                tracing::warn!(
+                    attendee_fingerprint = %attendee_fingerprint, %slug,
+                    "blocked second registration: this wallet already paid under another email"
+                );
+                let masked = crate::handlers::attendee::mask_email(&other_email);
+                return Err(AppError::Validation(format!(
+                    "Your wallet already paid the deposit for this event under another registration ({masked}). Use that ticket, or contact the organizer to move it to this email."
+                ))
+                .into());
+            }
+            Ok(None) => {}
+            Err(e) => tracing::warn!(error = %e, "same-wallet dedup lookup failed — skipped"),
+        }
+    }
+
     // 5b. Enforce capacity limits (only for new registrations)
     enforce_capacity(&state, &config, &participation_type, kv).await?;
 

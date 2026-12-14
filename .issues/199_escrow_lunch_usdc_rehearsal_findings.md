@@ -118,6 +118,52 @@ mobile wallet. Those are the owner's run.
   vault owned by the escrow PDA with 0 USDC. `/api/escrow/health` says
   consistent. The event was already public with 0 registrants.
 
+## Staging rehearsal, 2026-12-14
+
+Owner on two phones, staging event `escrow-rehearsal-20261214-1043` (ends 11:43,
+refund window 1 h), escrow `U4yxqVeN…` initialized by organizer `Fjg31…`.
+
+- **Deposit landed but was not recorded.** Tx `2JAYvBWz…` (10:57:54) put 1 USDC
+  in the vault. The page then posted the signature to
+  `/api/deposit/usdc/webhook`, which read the JWT from the `Authorization`
+  header only. A cookie-signed-in browser sends no Bearer, so the call 401'd. The
+  frontend turned the 401 into a `/login` bounce and back to step 1, and the
+  ticket stayed `pending`. Two retries failed on chain with
+  `AccountAlreadyInitialized` (fee only). Recovered with
+  `GET /api/deposit/usdc/confirm`. Fixed in pull 371: the webhook reads header
+  or cookie through `extract_token_from_headers`, and `record_deposit_tx`
+  never redirects.
+- **On-chain check-in worked.** `mark_checked_in` `4oRcpf46…` (11:17:44, before
+  the 11:23 start), signed by `Fjg31…`.
+- **Refund worked, but the app could not see it.** Tx `1EDuMkGw…` (11:45:53):
+  wallet 183 → 184 USDC, vault 1 → 0, deposit PDA closed. The ticket still said
+  "held in escrow", and the deposit page still offered "Claim Refund". Fixed in
+  pull 372: `find_usdc_refund` derives the refund from the chain (a transaction
+  on the PDA that paid the deposit amount to the attendee's own wallet), cached
+  in KV.
+- **The ticket gained a Solscan link to the deposit** (pull 370).
+- **Not fixed:** the deposit page "Date" shows the time of a failed retry
+  (11:02) instead of the deposit (10:57).
+
+Released to prod 2026-12-14 (release pull 373, main `1681f66a`, Worker version
+`3c70a636`, rollback `2b5fe3d5`, D1 backup taken first). Checked read-only on
+the real lunch ticket `RDP86R`: the deposit link renders, and it is not marked
+refunded.
+
+## Rescheduling is not supported on chain
+
+The escrow fixes `event_end` and `refund_deadline` at Initialize, and no
+instruction changes them. `mark_checked_in` fails after `event_end`. Edit Event
+does not stop a time edit after Initialize, so D1 and the chain can disagree.
+For the lunch: no time edits without the session that holds this issue. Proposed
+after 19 Dec:
+
+1. App: warn or block time edits once the escrow is initialized, and read the
+   refund and check-in times from the escrow account.
+2. Escrow v3 (`.issues/123`): a `reschedule` instruction (times never in the
+   past, refund window never shorter) and a `cancel` instruction (refunds open
+   now for everyone, no forfeits).
+
 ## Reopen trigger
 
 The escrow v3 upgrade (`.issues/123`) is the point where items 2–4 can be

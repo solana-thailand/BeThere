@@ -396,3 +396,49 @@ fn row_to_deposit_status(row: serde_json::Value) -> Result<DepositStatus, String
             .map(SlipRejectReason::parse),
     })
 }
+
+/// SQL for [`other_registration_paid_by_same_wallet`]. `?1` event, `?2` the
+/// registering email, `?3` the session wallet (or ''), `?4` the email whose
+/// profile wallet counts (or '' when that email is not proven).
+pub const SAME_WALLET_OTHER_EMAIL_SQL: &str = "\
+SELECT a.email AS email FROM deposit_statuses d \
+JOIN attendees a ON a.id = d.attendee_id AND a.event_id = d.event_id \
+WHERE d.event_id = ?1 AND COALESCE(d.rejected, 0) = 0 \
+AND d.wallet_address IS NOT NULL AND d.wallet_address <> '' \
+AND LOWER(a.email) <> LOWER(?2) \
+AND (d.wallet_address = ?3 OR d.wallet_address IN (\
+SELECT p.wallet_address FROM developer_profiles p \
+WHERE ?4 <> '' AND LOWER(p.email) = LOWER(?4) \
+AND p.wallet_address IS NOT NULL AND p.wallet_address <> '')) \
+LIMIT 1";
+
+/// The email of another registration for this event whose deposit was paid
+/// from the registering person's wallet: the session wallet, or the wallet
+/// bound to `proven_email`'s profile.
+///
+/// 2026-12-14 lunch: one person signed in with a forgotten Google account,
+/// registered and paid from their own wallet, then registered again with
+/// their usual account. Email dedup saw two people and handed out two seats.
+pub async fn other_registration_paid_by_same_wallet(
+    db: &D1Database,
+    event_id: &str,
+    email: &str,
+    session_wallet: Option<&str>,
+    proven_email: Option<&str>,
+) -> Result<Option<String>, String> {
+    let bound = db
+        .prepare(SAME_WALLET_OTHER_EMAIL_SQL)
+        .bind_refs(&[
+            D1Type::Text(event_id),
+            D1Type::Text(email),
+            D1Type::Text(session_wallet.unwrap_or("")),
+            D1Type::Text(proven_email.unwrap_or("")),
+        ])
+        .map_err(|e| format!("D1 same-wallet dedup bind: {e:?}"))?;
+    let rows = super::d1_safe::safe_all_rows(&bound).await?;
+    Ok(rows
+        .first()
+        .and_then(|row| row.get("email"))
+        .and_then(|v| v.as_str())
+        .map(str::to_string))
+}
