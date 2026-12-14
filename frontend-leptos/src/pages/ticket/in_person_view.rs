@@ -82,6 +82,7 @@ pub fn InPersonView(
         in_person_available,
         refund_link,
         deposit_info,
+        deposit_tx,
         escrow_closed,
         has_video,
         video_url,
@@ -372,7 +373,7 @@ pub fn InPersonView(
                 view! {
                     {if dep.verified {
                         view! {
-                            <DepositVerifiedCard />
+                            <DepositVerifiedCard tx=deposit_tx.clone() />
                         }.into_any()
                     } else {
                         view! {

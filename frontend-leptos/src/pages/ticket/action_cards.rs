@@ -93,7 +93,11 @@ pub fn DepositActionCard(
 
 /// Deposit verified notice — shown when deposit has been confirmed.
 #[component]
-pub fn DepositVerifiedCard() -> impl IntoView {
+pub fn DepositVerifiedCard(
+    /// Signature of the on-chain deposit; links it on an explorer when set.
+    #[prop(optional_no_strip)]
+    tx: Option<String>,
+) -> impl IntoView {
     let i18n = use_i18n();
     view! {
         <div class="ticket-action-card ticket-action-card--verified">
@@ -107,6 +111,11 @@ pub fn DepositVerifiedCard() -> impl IntoView {
                         label=t_string!(i18n, ticket.action.deposit_verified)
                     />
                 }}
+                {tx.map(|sig| view! {
+                    <p class="ticket-deposit-tx">
+                        {crate::pages::deposit::components::solscan_link(&sig)}
+                    </p>
+                })}
             </div>
         </div>
     }
