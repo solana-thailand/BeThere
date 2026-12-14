@@ -148,7 +148,7 @@ pub(crate) fn decode_attendee_deposit(data: &[u8]) -> Option<AttendeeDepositView
 
 /// Fetch an account's `(owner_b58, data)` via `getAccountInfo` (base64).
 /// `Ok(None)` when the account does not exist.
-async fn fetch_account_data(
+pub(crate) async fn fetch_account_data(
     rpc_url: &str,
     account_b58: &str,
 ) -> Result<Option<(String, Vec<u8>)>, EscrowError> {

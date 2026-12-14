@@ -224,6 +224,13 @@ pub fn already_deposited_view(
         format!("/ticket/{}?event_id={}", info.attendee_id, info.event_id)
     };
     let deposited_at = format_timestamp(&info.deposited_at);
+    // Refunded on chain (.issues/199): say so and link it, instead of offering
+    // a refund the closed deposit account would reject.
+    let usdc_refund_tx = data
+        .usdc_refund_tx
+        .clone()
+        .filter(|_| info.verified && info.method == DepositMethod::Usdc);
+    let refunded_amount = usdc_fmt.clone();
 
     let set_state = *set_state;
 
@@ -282,7 +289,19 @@ pub fn already_deposited_view(
             </div>
 
             // Refund info section
-            {if info.verified && info.method == DepositMethod::Usdc {
+            {if let Some(sig) = usdc_refund_tx {
+                let url = crate::utils::solscan_tx_url(&sig, &crate::utils::get_cluster());
+                view! {
+                    <div class="dep2-info-note">
+                        <p class="hint-note">
+                            {t!(i18n, deposit.already.usdc_refunded, amount = refunded_amount.clone())}
+                        </p>
+                        <a href=url target="_blank" rel="noopener noreferrer" class="tx-explorer-link">
+                            {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.view_refund_solscan))}
+                        </a>
+                    </div>
+                }.into_any()
+            } else if info.verified && info.method == DepositMethod::Usdc {
                 let data_clone_for_refund = data_clone_for_refund.clone();
                 let data_for_info = data_clone_for_refund_info.clone();
                 let usdc_secured = usdc_fmt.clone();

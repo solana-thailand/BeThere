@@ -78,6 +78,10 @@ pub struct DepositStatusResponse {
     #[serde(default)]
     pub event_slug: String,
     pub status: Option<DepositStatusInfo>,
+    /// Signature of the on-chain refund of this USDC deposit, once the Worker
+    /// has seen it (.issues/199). Set, the page stops offering the refund.
+    #[serde(default)]
+    pub usdc_refund_tx: Option<String>,
     /// Whether the backend is in dev mode (shows Solana wallet options).
     #[serde(default)]
     pub dev_mode: bool,

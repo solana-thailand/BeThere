@@ -70,24 +70,7 @@ pub(crate) async fn recover_and_verify_deposit(
         if !cooldown_active {
             let wallet = status.wallet_address.as_deref().filter(|w| !w.is_empty());
 
-            let escrow_addr = if !event.escrow_address.is_empty() {
-                Some(event.escrow_address.clone())
-            } else if !event.organizer_wallet.is_empty() {
-                // Derive escrow address on the fly when not yet persisted.
-                let on_chain_event_id = if event.on_chain_event_id != 0 {
-                    event.on_chain_event_id
-                } else {
-                    crate::handlers::deposit::derive_on_chain_event_id(&event.id)
-                };
-                crate::solana_escrow::derive_escrow_address(
-                    &event.organizer_wallet,
-                    on_chain_event_id,
-                )
-                .await
-                .ok()
-            } else {
-                None
-            };
+            let escrow_addr = escrow_address_for(event).await;
 
             if let (Some(wallet), Some(escrow)) = (wallet, escrow_addr)
                 && let Some(discovered_sig) =
@@ -422,4 +405,24 @@ pub(crate) async fn recover_and_verify_deposit(
     }
 
     status
+}
+
+/// The event's escrow address: the stored one, or derived from the organizer
+/// wallet and on-chain event id when it was never persisted.
+pub(super) async fn escrow_address_for(event: &EventConfig) -> Option<String> {
+    if !event.escrow_address.is_empty() {
+        Some(event.escrow_address.clone())
+    } else if !event.organizer_wallet.is_empty() {
+        // Derive escrow address on the fly when not yet persisted.
+        let on_chain_event_id = if event.on_chain_event_id != 0 {
+            event.on_chain_event_id
+        } else {
+            crate::handlers::deposit::derive_on_chain_event_id(&event.id)
+        };
+        crate::solana_escrow::derive_escrow_address(&event.organizer_wallet, on_chain_event_id)
+            .await
+            .ok()
+    } else {
+        None
+    }
 }
