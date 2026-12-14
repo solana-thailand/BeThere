@@ -789,6 +789,10 @@ a.ticket-series-card:hover {
     border-left: 3px solid var(--success);
     background: var(--success-bg);
 }
+/* Explorer link under "Deposit verified" (.issues/199). */
+.ticket-deposit-tx {
+    margin: 0.35rem 0 0;
+}
 .ticket-action-card--reclaim {
     border-left: 3px solid var(--danger);
     background: var(--danger-bg);
