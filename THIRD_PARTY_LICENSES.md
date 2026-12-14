@@ -1713,7 +1713,7 @@ Used by:
 - serde 1.0.228
 - serde_core 1.0.228
 - serde_derive 1.0.228
-- serde_json 1.0.149
+- serde_json 1.0.157
 - serde_path_to_error 0.1.20
 - syn 2.0.117
 - unicode-ident 1.0.24
@@ -4139,7 +4139,7 @@ Used by:
 - serde 1.0.228
 - serde_core 1.0.228
 - serde_derive 1.0.228
-- serde_json 1.0.149
+- serde_json 1.0.157
 - serde_yaml 0.9.34+deprecated
 - syn 2.0.117
 - syn 3.0.6

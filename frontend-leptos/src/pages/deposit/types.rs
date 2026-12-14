@@ -133,6 +133,9 @@ pub enum DepositError {
     LoadFailed(String),
     /// Re-reading the status after a failed slip upload failed.
     ReloadFailed,
+    /// No response at all (status 0), even after the GET retries: the
+    /// connection, not the server. Offer a retry instead of the raw error.
+    Network,
 }
 
 /// Which deposit flow the user is in.

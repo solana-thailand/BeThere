@@ -93,7 +93,11 @@ pub fn DepositActionCard(
 
 /// Deposit verified notice — shown when deposit has been confirmed.
 #[component]
-pub fn DepositVerifiedCard() -> impl IntoView {
+pub fn DepositVerifiedCard(
+    /// Signature of the on-chain deposit; links it on an explorer when set.
+    #[prop(optional_no_strip)]
+    tx: Option<String>,
+) -> impl IntoView {
     let i18n = use_i18n();
     view! {
         <div class="ticket-action-card ticket-action-card--verified">
@@ -107,6 +111,11 @@ pub fn DepositVerifiedCard() -> impl IntoView {
                         label=t_string!(i18n, ticket.action.deposit_verified)
                     />
                 }}
+                {tx.map(|sig| view! {
+                    <p class="ticket-deposit-tx">
+                        {crate::pages::deposit::components::solscan_link(&sig)}
+                    </p>
+                })}
             </div>
         </div>
     }
@@ -178,6 +187,9 @@ pub fn RefundCard(
     /// The THB amount returned; 0 = say "returned" without an amount.
     #[prop(optional)]
     amount_thb: u64,
+    /// Signature of an on-chain USDC refund; links it on an explorer.
+    #[prop(optional_no_strip)]
+    refund_tx: Option<String>,
 ) -> impl IntoView {
     let i18n = crate::i18n::use_i18n();
     // Shown in the reader's language (`3 ธ.ค. 2569`), like every other date on
@@ -229,6 +241,14 @@ pub fn RefundCard(
                 } else {
                     view! { <div></div> }.into_any()
                 }}
+                {refund_tx.map(|sig| {
+                    let url = crate::utils::solscan_tx_url(&sig, &crate::utils::get_cluster());
+                    view! {
+                        <a href=url target="_blank" rel="noopener noreferrer" class="ticket-action-link">
+                            {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.view_refund_solscan))}
+                        </a>
+                    }
+                })}
             </div>
         </div>
     }

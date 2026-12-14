@@ -1,4 +1,4 @@
-use axum::{Extension, Json, extract::State};
+use axum::{Extension, Json};
 use chrono::Utc;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::deposit::VerifySlipRequest;
@@ -6,7 +6,6 @@ use event_checkin_domain::models::error::AppError;
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
-use crate::state::AppState;
 use event_checkin_domain::models::attendee::SheetRow;
 
 // ---------------------------------------------------------------------------
@@ -16,7 +15,7 @@ use event_checkin_domain::models::attendee::SheetRow;
 /// Admin verifies or rejects a THB payment slip.
 #[worker::send]
 pub async fn verify_thb_slip_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<VerifySlipRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {

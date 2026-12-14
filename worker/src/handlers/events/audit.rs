@@ -1,7 +1,7 @@
 use crate::error::ApiOk;
 use crate::state::AppState;
 use axum::Extension;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use axum::response::Json;
 
 use event_checkin_domain::models::auth::Claims;
@@ -13,7 +13,7 @@ use event_checkin_domain::models::event::RegistrationFormConfig;
 /// Admins and organizers only (Staff cannot view audit logs).
 #[worker::send]
 pub async fn get_event_audit(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
@@ -105,7 +105,7 @@ pub async fn get_event_audit(
 /// SuperAdmin only.
 #[worker::send]
 pub async fn get_global_audit(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
     // Role check: SuperAdmin only for global audit
@@ -165,7 +165,7 @@ pub async fn get_global_audit(
 /// If no custom config is stored in KV, returns the default config.
 #[worker::send]
 pub async fn get_form_config(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(event_id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
@@ -192,7 +192,7 @@ pub async fn get_form_config(
 /// Saves the registration form configuration for an event.
 #[worker::send]
 pub async fn put_form_config(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(event_id): Path<String>,
     Json(body): Json<RegistrationFormConfig>,

@@ -109,3 +109,45 @@ fn the_field_defaults_so_existing_events_still_parse() {
          already stored in KV predates this field and must still parse"
     );
 }
+
+/// A wallet session types its email. Without a proven email, typing an address
+/// on the comp, staff, organizer or super-admin list skipped the deposit
+/// (.issues/198). The waiver must take the same proven-email gate as the
+/// regular rule and credit, and that gate must stay `true` only for Google
+/// sessions or a wallet bound to that exact email.
+#[test]
+fn the_waiver_needs_a_proven_email() {
+    let code = strip_rs_comments(&repo_file("src/handlers/register/signup.rs"));
+    assert!(
+        code.contains("let staff_waived = waiver_listed && credit_identity_ok;"),
+        "staff_waived must require credit_identity_ok: a wallet session that only \
+         typed a listed email has proven nothing"
+    );
+    let listed = code
+        .find("let waiver_listed =")
+        .expect("the listed check is bound as waiver_listed");
+    let waived = code.find("let staff_waived =").expect("staff_waived");
+    let regular = code.find("let regular_waived =").expect("regular_waived");
+    assert!(
+        listed < waived && waived < regular,
+        "staff_waived must be decided from waiver_listed, before the regular rule reads it"
+    );
+    // Every list feeds waiver_listed, not staff_waived directly.
+    let block = &code[listed..waived];
+    for needle in [
+        "has_event_access(&config, &email)",
+        "state.is_staff(&email)",
+        "super_admin_emails",
+        "config.comp_emails.contains(&email.to_lowercase())",
+    ] {
+        assert!(block.contains(needle), "waiver_listed lost `{needle}`");
+    }
+    // The gate itself: Google sessions pass, a wallet only when bound to this email.
+    for needle in [
+        "let credit_identity_ok = if !is_wallet_session {",
+        "find_verified_email_by_wallet(db, wallet)",
+        "Ok(Some(bound_email)) if bound_email.eq_ignore_ascii_case(&email)",
+    ] {
+        assert!(code.contains(needle), "credit_identity_ok lost `{needle}`");
+    }
+}

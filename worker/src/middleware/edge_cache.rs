@@ -25,13 +25,11 @@
 
 use axum::{
     body::Body,
-    extract::{OriginalUri, Request, State},
+    extract::{OriginalUri, Request},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     middleware::Next,
     response::Response,
 };
-
-use crate::state::AppState;
 
 /// Response header naming the outcome, so a staging rehearsal can count hits.
 pub const EDGE_CACHE_HEADER: &str = "x-edge-cache";
@@ -60,7 +58,11 @@ pub fn is_edge_storable(status: StatusCode, headers: &HeaderMap) -> bool {
 
 /// Route layer: look up, else run the handler and store in `wait_until`.
 #[worker::send]
-pub async fn edge_cache_layer(State(state): State<AppState>, req: Request, next: Next) -> Response {
+pub async fn edge_cache_layer(
+    crate::state::RequestState(state): crate::state::RequestState,
+    req: Request,
+    next: Next,
+) -> Response {
     // No fetch context outside the Workers runtime (native tests): no cache.
     let Some(ctx) = state.worker_ctx.clone() else {
         return next.run(req).await;

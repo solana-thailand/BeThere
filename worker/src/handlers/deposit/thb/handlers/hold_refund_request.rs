@@ -47,7 +47,7 @@
 //! the account. A second clear of the same request finds its reversal already
 //! in the ledger and writes nothing new.
 
-use axum::{Extension, Json, extract::State};
+use axum::{Extension, Json};
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 use serde::{Deserialize, Serialize};
@@ -57,7 +57,6 @@ use event_checkin_domain::models::credit_payout::{
 };
 
 use crate::error::{ApiOk, WorkerError};
-use crate::state::AppState;
 
 // ---------------------------------------------------------------------------
 // POST /api/deposit/request-credit-refund (attendee)
@@ -122,7 +121,7 @@ const NO_ACCOUNT_MESSAGE: &str =
 /// The account number is never logged.
 #[worker::send]
 pub async fn request_credit_refund_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<RequestCreditRefundBody>,
 ) -> Result<ApiOk<RequestCreditRefundResponse>, WorkerError> {
@@ -280,7 +279,7 @@ pub struct CreditRefundRequestStatus {
 /// write — re-requesting is a no-op that refreshes the timestamp).
 #[worker::send]
 pub async fn credit_refund_request_status_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<CreditRefundRequestStatus>, WorkerError> {
     let (requested, saved_account, paid_back) = match state.d1.as_deref() {
@@ -355,7 +354,7 @@ pub struct CreditRefundRequestsResponse {
 /// renders.
 #[worker::send]
 pub async fn credit_refund_requests_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<CreditRefundRequestsResponse>, WorkerError> {
     tracing::info!(
@@ -431,7 +430,7 @@ pub struct ClearCreditRefundResponse {
 /// whose request is no longer open.
 #[worker::send]
 pub async fn clear_credit_refund_request_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<ClearCreditRefundRequest>,
 ) -> Result<ApiOk<ClearCreditRefundResponse>, WorkerError> {

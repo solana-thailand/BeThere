@@ -4,7 +4,7 @@ use leptos::prelude::*;
 
 use event_checkin_domain::models::attendee::DisplayCode;
 
-use crate::api::{self};
+use crate::api::{self, LookupFailure};
 use crate::components::{self, ToastType};
 use crate::i18n::{Locale, td_string};
 
@@ -64,11 +64,47 @@ async fn lookup_and_classify(
         }
         Err(err) => {
             log::warn!("[scanner] attendee lookup failed for id={attendee_id}: {err}");
-            feedback_error_js(); // Not found — error tone
-            set_state.set(CheckInState::NotFound);
-            components::show_toast(&set_toast, "Attendee not found", ToastType::Error);
+            // Server unreachable: answer from the roster saved on this phone.
+            if super::offline::unreachable(&err)
+                && super::offline::Door::fall_back(&attendee_id, event_id.as_deref(), set_state)
+            {
+                return;
+            }
+            feedback_error_js();
+            let failure = err.lookup_failure();
+            set_state.set(CheckInState::NotFound(failure));
+            components::show_toast(&set_toast, lookup_failure_toast(failure), ToastType::Error);
         }
     }
+}
+
+/// One-line toast for a failed lookup; the result card has the detail.
+pub(super) fn lookup_failure_toast(failure: LookupFailure) -> &'static str {
+    match failure {
+        LookupFailure::NotFound => "Attendee not found",
+        LookupFailure::SignedOut => "Session expired: log in again",
+        LookupFailure::NoAccess => "No access to this event",
+        LookupFailure::Offline => "No connection: try again",
+        LookupFailure::Server(_) => "Server error: try again",
+    }
+}
+
+/// Stop a scan whose ticket QR was issued by the other deployment and say
+/// which one, instead of looking it up here and reporting "not found".
+/// Returns true when the scan was stopped.
+pub(super) fn reject_other_system(text: &str, set_state: WriteSignal<CheckInState>) -> bool {
+    use event_checkin_domain::deploy_env::{qr_host, scan_mismatch};
+    let here = crate::env_banner::current_host();
+    let (Some(ticket_env), Some(ticket_host)) = (scan_mismatch(text, &here), qr_host(text)) else {
+        return false;
+    };
+    log::warn!("[scanner] ticket from {ticket_env:?} ({ticket_host}) scanned on {here}");
+    feedback_error_js();
+    set_state.set(CheckInState::WrongSystem {
+        ticket_env,
+        ticket_host: ticket_host.to_string(),
+    });
+    true
 }
 
 /// What staff typed into the manual box (.issues/178).
@@ -77,14 +113,19 @@ pub(super) enum ManualEntry {
     Code(DisplayCode),
     /// An attendee id or a scanned-QR URL.
     AttendeeId(String),
+    /// A name (or part of one) to search the roster for.
+    Name(String),
 }
 
-/// Read the manual box: a well-formed booking code wins; anything else goes
-/// down the attendee-id path as before. Ids are UUIDs or `gst-…`, which never
+/// Read the manual box: a well-formed booking code wins, then a name; anything
+/// else goes down the attendee-id path as before. Ids are UUIDs or `gst-…`, which never
 /// parse as a 6-character code from the code alphabet.
 pub(super) fn classify_manual_entry(text: &str) -> Option<ManualEntry> {
     match DisplayCode::parse(text) {
         Ok(code) => Some(ManualEntry::Code(code)),
+        Err(_) if crate::pages::door_search::is_name_query(text) => {
+            Some(ManualEntry::Name(text.trim().to_string()))
+        }
         Err(_) => extract_attendee_id(text).map(ManualEntry::AttendeeId),
     }
 }
@@ -121,12 +162,13 @@ pub(super) fn process_display_code(
             Err(err) => {
                 log::warn!("[scanner] ticket code lookup failed: {err}");
                 feedback_error_js();
-                set_state.set(CheckInState::NotFound);
-                components::show_toast(
-                    &set_toast,
-                    td_string!(locale, ticket.code.scanner_not_found),
-                    ToastType::Error,
-                );
+                let failure = err.lookup_failure();
+                set_state.set(CheckInState::NotFound(failure));
+                let text = match failure {
+                    LookupFailure::NotFound => td_string!(locale, ticket.code.scanner_not_found),
+                    other => lookup_failure_toast(other),
+                };
+                components::show_toast(&set_toast, text, ToastType::Error);
             }
         }
     });

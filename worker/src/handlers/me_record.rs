@@ -3,18 +3,16 @@
 //! from the session only, so no request can name another person.
 
 use axum::Extension;
-use axum::extract::State;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 use event_checkin_domain::models::record::MyRecord;
 
 use crate::error::{ApiOk, WorkerError};
-use crate::state::AppState;
 
 #[worker::send]
 pub async fn my_record(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<MyRecord>, WorkerError> {
     let db = state

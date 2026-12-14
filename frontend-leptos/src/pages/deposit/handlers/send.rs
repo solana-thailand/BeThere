@@ -117,7 +117,12 @@ pub fn make_send_deposit(
                 crate::wallet_error::WalletResult::Success(signature) => {
                     log::info!("[deposit] TX sent, signature: {signature}");
 
-                    let _ = api::record_deposit_tx(&event_id_str, &attendee_id, &signature).await;
+                    if let Err(e) =
+                        api::record_deposit_tx(&event_id_str, &attendee_id, &signature).await
+                    {
+                        // The confirm poll below recovers it from the chain.
+                        log::warn!("[deposit] record signature failed: {e}");
+                    }
 
                     set_state.set(DepositPageState::AwaitingConfirmation(
                         deposit_data_for_state.clone(),

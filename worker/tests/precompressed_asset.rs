@@ -118,3 +118,41 @@ fn size_gate_knows_every_precompressed_asset() {
         assert!(gate.contains(&pattern), "gate lacks {pattern}");
     }
 }
+
+/// The JS entry point serves the brotli hot path itself, off the Rust side
+/// (streaming the body through wasm cost 46-186 ms CPU per download on the
+/// free plan's 10 ms; the 12 Dec door hang). Its table must name exactly the
+/// assets of `PRECOMPRESSED_ASSETS`, with the same content types, and the
+/// build must ship that file as the entry point.
+#[test]
+fn the_js_shim_serves_the_same_assets() {
+    const SHIM: &str = include_str!("../js/shim.mjs");
+    const WRANGLER: &str = include_str!("../wrangler.toml");
+    let start = SHIM
+        .find("const PRECOMPRESSED = [")
+        .expect("JS table moved");
+    let table = &SHIM[start..start + SHIM[start..].find("];").expect("table end")];
+    let rows = table.matches("[\"").count();
+    assert_eq!(
+        rows,
+        PRECOMPRESSED_ASSETS.len(),
+        "JS and Rust tables differ in length"
+    );
+    for a in &PRECOMPRESSED_ASSETS {
+        let row = format!(
+            "[\"{}\", \"{}\", \"{}\"]",
+            a.prefix, a.suffix, a.content_type
+        );
+        assert!(table.contains(&row), "JS table lacks {row}");
+    }
+    for needle in [
+        "encodeBody: \"manual\"",
+        "\"content-encoding\", \"br\"",
+        "return imports.fetch(request, env, ctx);",
+        "export { EventDurableObject }",
+    ] {
+        assert!(SHIM.contains(needle), "shim lost `{needle}`");
+    }
+    assert!(WRANGLER.contains("main = \"build/worker/shim.mjs\""));
+    assert!(WRANGLER.contains("cp js/shim.mjs build/worker/shim.mjs"));
+}

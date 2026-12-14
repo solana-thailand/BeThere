@@ -842,8 +842,14 @@ a.lp-event:focus-visible {
     width: calc(100% + 40px);
     height: auto;
     margin: -20px -20px 6px;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
+    /* A poster carries the title, speakers and date: show all of it, not a
+       16:9 crop (a portrait poster lost ~60%, owner 2026-12-07). Its own
+       ratio, capped; until it loads, space is held at 4:5, the ratio of the
+       generated posters. Side bars use the card's second paper tone. */
+    aspect-ratio: auto 4 / 5;
+    max-height: 560px;
+    object-fit: contain;
+    background: var(--lp-paper-2);
     border-bottom: 2px solid var(--lp-ink);
 }
 .lp-event-empty {

@@ -1,11 +1,10 @@
 //! POST /api/deposit/usdc/webhook — Helius webhook for TX confirmation
 
-use axum::{Json, extract::State, http::HeaderMap};
+use axum::{Json, http::HeaderMap};
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
 use crate::handlers::deposit::usdc::{UpdateDepositSignatureRequest, verify_and_confirm_deposit};
-use crate::state::AppState;
 
 /// Dual-purpose endpoint for recording USDC deposit TX signatures.
 ///
@@ -18,7 +17,7 @@ use crate::state::AppState;
 /// token doesn't parse as a valid JWT (VULN-001 remediation).
 #[worker::send]
 pub async fn deposit_webhook_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     headers: HeaderMap,
     Json(body): Json<UpdateDepositSignatureRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -36,11 +35,11 @@ pub async fn deposit_webhook_handler(
     };
 
     let is_jwt_authed = if !is_webhook_authed {
-        // Try JWT verification
-        let token = auth_header
-            .strip_prefix("Bearer ")
-            .map(|s| Some(s.to_string()))
-            .unwrap_or(None);
+        // Try JWT verification, from the Bearer header or the session cookie.
+        // A browser signed in by cookie only sends no Bearer; reading the header
+        // alone 401'd the wallet's signature after the USDC had already moved,
+        // and the 401 bounced the page to /login (.issues/199, 2026-12-14).
+        let token = crate::auth::extract_token_from_headers(&headers);
         match crate::auth::verify_token(&token, &state).await {
             Ok(_) => true,
             Err(e) => {

@@ -10,6 +10,7 @@ use crate::icons::{Icon, IconName};
 use super::event_bar::event_bar;
 use super::interop::*;
 use super::logic::*;
+use super::name_search::{OnEmpty, name_matches_view, search_code_shaped_name, start_name_search};
 use super::state::*;
 use super::views::*;
 use super::walk_in::*;
@@ -41,6 +42,8 @@ pub fn Scanner() -> impl IntoView {
     // Reactive state
     let (manual_mode, set_manual_mode) = signal(false);
     let (manual_input, set_manual_input) = signal(String::new());
+    let (name_matches, set_name_matches) =
+        signal(Vec::<crate::pages::door_search::DoorMatch>::new());
     let (check_in_state, set_check_in_state) = signal(CheckInState::Idle);
     let (toast, set_toast) = signal(None::<components::ToastMessage>);
     let (camera_error, set_camera_error) = signal(None::<String>);
@@ -53,6 +56,7 @@ pub fn Scanner() -> impl IntoView {
     // Event selector state — signals declared early because handlers below reference active_event_id.
     let (events_list, set_events_list) = signal(Vec::<api::EventMeta>::new());
     let (active_event_id, set_active_event_id) = signal(None::<String>);
+    let door = super::offline::Door::start(active_event_id, set_toast);
     let (escrow_enabled, set_escrow_enabled) = signal(false);
     let (events_loading, set_events_loading) = signal(false);
 
@@ -148,6 +152,9 @@ pub fn Scanner() -> impl IntoView {
                     // Check for QR detection results
                     if let Some(qr_data) = check_qr_result_js() {
                         log::info!("[scanner] QR code detected: {qr_data}");
+                        if reject_other_system(&qr_data, set_state) {
+                            break;
+                        }
                         match extract_attendee_id(&qr_data) {
                             Some(id) => process_attendee_id(
                                 &id,
@@ -207,6 +214,16 @@ pub fn Scanner() -> impl IntoView {
             );
             return;
         }
+        if reject_other_system(&value, set_check_in_state) {
+            return;
+        }
+        set_name_matches.set(Vec::new());
+        search_code_shaped_name(
+            &value,
+            active_event_id.get_untracked(),
+            set_name_matches,
+            set_toast,
+        );
         match classify_manual_entry(&value) {
             Some(ManualEntry::Code(code)) => process_display_code(
                 code,
@@ -215,6 +232,13 @@ pub fn Scanner() -> impl IntoView {
                 set_check_in_state,
                 set_toast,
                 set_session_total,
+            ),
+            Some(ManualEntry::Name(query)) => start_name_search(
+                query,
+                OnEmpty::Tell,
+                active_event_id.get_untracked(),
+                set_name_matches,
+                set_toast,
             ),
             Some(ManualEntry::AttendeeId(id)) => process_attendee_id(
                 &id,
@@ -259,6 +283,16 @@ pub fn Scanner() -> impl IntoView {
                     }
                     Err(err) => {
                         log::error!("[scanner] check-in failed: {err}");
+                        if door.keep_failed_check_in(
+                            &err,
+                            eid.as_deref(),
+                            &id,
+                            &name,
+                            set_state,
+                            set_t,
+                        ) {
+                            return;
+                        }
                         feedback_error_js(); // Check-in failed — error tone
                         set_state.set(CheckInState::Error);
                         components::show_toast(
@@ -784,6 +818,7 @@ pub fn Scanner() -> impl IntoView {
                             active_event_id,
                             handle_reset,
                         )}
+                        {super::offline::offline_overlay(check_in_state, door, set_toast, handle_reset)}
                         // Non-walk-in states: delegate to render_check_in_state
                         <Show
                             when=move || !matches!(
@@ -841,6 +876,7 @@ pub fn Scanner() -> impl IntoView {
                                     }
                                 }}
                             </div>
+                            {super::offline::pending_pill(door)}
                         </div>
                         <div class="scanner-session-actions">
                             <button
@@ -943,6 +979,10 @@ pub fn Scanner() -> impl IntoView {
                                     </button>
                                 </div>
                             </form>
+                            {name_matches_view(name_matches, move |id: String| {
+                                set_name_matches.set(Vec::new());
+                                process_attendee_id(&id, active_event_id.get_untracked(), set_check_in_state, set_toast, set_session_total);
+                            })}
                         </div>
                     </Show>
                     // Register Walk-in button

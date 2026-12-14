@@ -6,11 +6,10 @@
 
 use axum::Extension;
 use axum::body::Bytes;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use serde_json::json;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
@@ -43,7 +42,7 @@ fn carried_name_template(src: &str) -> (String, bool) {
 ///   4. Emit an `EventCreated` audit entry with `source_id` metadata.
 #[worker::send]
 pub async fn duplicate_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(source_id): Path<String>,
     body: Bytes,
@@ -177,6 +176,8 @@ pub async fn duplicate_event(
         staff_emails: source.staff_emails.clone(),
         claim_base_url: source.claim_base_url.clone(),
         deposit_enabled: source.deposit_enabled,
+        // A copy of a free in-person event stays free.
+        no_deposit: !source.deposit_enabled,
         deposit_amount_usdc: source.deposit_amount_usdc,
         deposit_amount_thb: source.deposit_amount_thb,
         promptpay_id: source.promptpay_id.clone(),

@@ -1,4 +1,4 @@
-use axum::{Extension, Json, extract::State};
+use axum::{Extension, Json};
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::deposit::DepositMethod;
 use event_checkin_domain::models::error::AppError;
@@ -6,7 +6,6 @@ use event_checkin_domain::models::event::EscrowStatus;
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
-use crate::state::AppState;
 
 use super::types::*;
 use super::workflows;
@@ -22,7 +21,7 @@ use super::workflows;
 /// The organizer signs once instead of twice.
 #[worker::send]
 pub async fn init_escrow_tx_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<InitEscrowTxRequest>,
 ) -> Result<ApiOk<InitEscrowTxResponse>, WorkerError> {
@@ -171,7 +170,7 @@ pub async fn init_escrow_tx_handler(
 /// in a single atomic transaction. One wallet signature does both.
 #[worker::send]
 pub async fn refund_and_close_tx_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Json(body): Json<RefundAndCloseTxRequest>,
 ) -> Result<ApiOk<RefundAndCloseTxResponse>, WorkerError> {
     let kv = state
@@ -294,7 +293,7 @@ pub async fn refund_and_close_tx_handler(
 /// Build a `mark_checked_in` transaction for the escrow program.
 #[worker::send]
 pub async fn mark_checked_in_tx_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(_claims): Extension<Claims>,
     Json(body): Json<MarkCheckedInTxRequest>,
 ) -> Result<ApiOk<MarkCheckedInTxResponse>, WorkerError> {
@@ -404,7 +403,7 @@ pub async fn mark_checked_in_tx_handler(
 
 #[worker::send]
 pub async fn backfill_wallets_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(_claims): Extension<Claims>,
     Json(body): Json<BackfillWalletsRequest>,
 ) -> Result<ApiOk<BackfillWalletsResponse>, WorkerError> {
@@ -446,7 +445,7 @@ pub async fn backfill_wallets_handler(
 /// Build a `deactivate_event` transaction for the organizer's wallet to sign.
 #[worker::send]
 pub async fn deactivate_event_tx_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<DeactivateEventTxRequest>,
 ) -> Result<ApiOk<DeactivateEventTxResponse>, WorkerError> {
@@ -543,7 +542,7 @@ pub async fn deactivate_event_tx_handler(
 /// Build a `close_event` transaction for the organizer's wallet to sign.
 #[worker::send]
 pub async fn close_event_tx_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<CloseEventTxRequest>,
 ) -> Result<ApiOk<CloseEventTxResponse>, WorkerError> {
@@ -640,7 +639,7 @@ pub async fn close_event_tx_handler(
 /// Build a batch `claim_forfeited` transaction for the organizer's wallet to sign.
 #[worker::send]
 pub async fn claim_forfeited_tx_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<ClaimForfeitedTxRequest>,
 ) -> Result<ApiOk<ClaimForfeitedTxResponse>, WorkerError> {
@@ -853,7 +852,7 @@ pub async fn claim_forfeited_tx_handler(
 /// Build a close_deposit transaction for an attendee's verified USDC deposit.
 #[worker::send]
 pub async fn close_deposit_tx_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Json(body): Json<CloseDepositTxRequest>,
 ) -> Result<ApiOk<CloseDepositTxResponse>, WorkerError> {
     let kv = state

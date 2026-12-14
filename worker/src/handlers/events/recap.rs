@@ -9,7 +9,7 @@
 //! can filter without a join.
 
 use axum::Extension;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
@@ -18,7 +18,6 @@ use crate::audit_store::{AuditAction, append_event_audit, create_entry_with_meta
 use crate::db::event_summaries::{MAX_RECAP_MARKDOWN_BYTES, get_recap, set_recap};
 use crate::db::events::set_recap_published_flag;
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use super::common::{enforce_organizer, load_event};
 
@@ -45,7 +44,7 @@ pub struct PutRecapRequest {
 /// events row so the public past-events listing can filter without a join.
 #[worker::send]
 pub async fn put_recap(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     axum::Json(req): axum::Json<PutRecapRequest>,
@@ -212,7 +211,7 @@ pub async fn put_recap(
 /// freeze the summary before authoring the recap.
 #[worker::send]
 pub async fn get_recap_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {

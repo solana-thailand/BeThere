@@ -126,3 +126,50 @@ pub async fn venue_roster(db: &D1Database, event_id: &str) -> Result<Vec<VenueRo
         })
         .collect()
 }
+
+/// One registration for the organizer's full export, any status. Every text
+/// column is optional: D1 sends NULL, and `serde(default)` does not cover an
+/// explicit null.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ExportRow {
+    pub display_code: Option<String>,
+    pub name: Option<String>,
+    pub legal_name: Option<String>,
+    pub email: Option<String>,
+    pub contact_channel: Option<String>,
+    pub contact_handle: Option<String>,
+    pub participation_type: Option<String>,
+    pub approval_status: Option<String>,
+    pub verified: Option<i64>,
+    pub rejected: Option<i64>,
+    pub checked_in_at: Option<String>,
+    pub created_at: Option<String>,
+}
+
+/// Every registration for the event, oldest first, with its real name and
+/// deposit state.
+pub async fn export_roster(db: &D1Database, event_id: &str) -> Result<Vec<ExportRow>, String> {
+    let stmt = db
+        .prepare(
+            "SELECT a.display_code, a.name, n.legal_name, a.email, a.contact_channel, \
+             a.contact_handle, a.participation_type, a.approval_status, d.verified, \
+             d.rejected, a.checked_in_at, a.created_at \
+             FROM attendees a \
+             LEFT JOIN attendee_legal_names n \
+               ON n.event_id = a.event_id AND n.attendee_id = a.id \
+             LEFT JOIN deposit_statuses d \
+               ON d.event_id = a.event_id AND d.attendee_id = a.id \
+             WHERE a.event_id = ?1 \
+             ORDER BY a.created_at, a.id",
+        )
+        .bind_refs(&[D1Type::Text(event_id)])
+        .map_err(|e| format!("D1 export roster bind: {e:?}"))?;
+    crate::db::d1_safe::safe_all_rows(&stmt)
+        .await?
+        .into_iter()
+        .map(|row| {
+            serde_json::from_value::<ExportRow>(row)
+                .map_err(|e| format!("D1 export roster row: {e}"))
+        })
+        .collect()
+}

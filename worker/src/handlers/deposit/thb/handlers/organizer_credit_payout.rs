@@ -31,7 +31,7 @@
 //! opened, so there is nothing to roll back when it refuses; the reversal is
 //! keyed `organizer-{epoch ms}` instead of a request timestamp.
 
-use axum::{Extension, Json, extract::State};
+use axum::{Extension, Json};
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::credit_payout::{
     AccountSource, PaidAmounts, PayoutScope, RefundAccount,
@@ -42,7 +42,6 @@ use serde::{Deserialize, Serialize};
 use super::credit_payout::{PayoutInitiator, payout_scope, require_payout_operator};
 use crate::db::contacts::CreditRefundRequest;
 use crate::error::{ApiOk, WorkerError};
-use crate::state::AppState;
 
 /// Response for the candidates list. Same row shape as the request queue
 /// (`requested_at` empty, `age_hours` 0), so the staff page renders both with
@@ -62,7 +61,7 @@ pub struct CreditPayoutCandidatesResponse {
 /// account number.
 #[worker::send]
 pub async fn credit_payout_candidates_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<CreditPayoutCandidatesResponse>, WorkerError> {
     let scope = payout_scope(&state, &claims.email).await?;
@@ -128,7 +127,7 @@ pub struct OrganizerCreditPayoutResponse {
 /// deposit, without a request (see the module docs for the rules).
 #[worker::send]
 pub async fn organizer_credit_payout_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<OrganizerCreditPayoutRequest>,
 ) -> Result<ApiOk<OrganizerCreditPayoutResponse>, WorkerError> {

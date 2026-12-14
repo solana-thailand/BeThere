@@ -57,6 +57,8 @@ pub struct TicketViewData {
     pub in_person_available: Option<bool>,
     pub refund_link: Option<String>,
     pub deposit_info: Option<api::DepositInfo>,
+    /// On-chain signature of a verified USDC deposit, for an explorer link.
+    pub deposit_tx: Option<String>,
     pub escrow_status: String,
     pub escrow_closed: bool,
 
@@ -160,6 +162,10 @@ impl TicketViewData {
             in_person_available: data.in_person_available,
             refund_link: data.refund_link.clone(),
             deposit_info: data.deposit_info.clone(),
+            deposit_tx: deposit_tx_for_link(
+                data.deposit_info.as_ref(),
+                data.attendee.deposit_tx_signature.as_deref(),
+            ),
             escrow_status,
             escrow_closed,
             is_online,
@@ -184,6 +190,25 @@ impl TicketViewData {
             community_links: data.community_links.clone(),
             calendar_subscribe_url: data.calendar_subscribe_url.clone(),
         }
+    }
+}
+
+/// The deposit signature worth linking to an explorer: only a verified USDC
+/// deposit has one of its own (THB is a bank slip, credit is a ledger move),
+/// and only a base58 string of signature length is passed on.
+pub fn deposit_tx_for_link(info: Option<&api::DepositInfo>, sig: Option<&str>) -> Option<String> {
+    let info = info?;
+    let sig = sig?.trim();
+    match (info.method, info.verified) {
+        (api::DepositMethod::Usdc, true) => {}
+        _ => return None,
+    }
+    let base58 = sig
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() && !matches!(b, b'0' | b'O' | b'I' | b'l'));
+    match (base58, sig.len()) {
+        (true, 64..=88) => Some(sig.to_string()),
+        _ => None,
     }
 }
 

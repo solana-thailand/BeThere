@@ -1,10 +1,7 @@
 //! `my_registration` / `my_registrations` — authenticated registration lookups,
 //! plus the shared `build_next_step` / `is_online_participation` helpers.
 
-use axum::{
-    Extension,
-    extract::{Path, State},
-};
+use axum::{Extension, extract::Path};
 use futures_util::future::join_all;
 
 use event_checkin_domain::models::attendee::ParticipationType;
@@ -15,7 +12,6 @@ use event_checkin_domain::models::event::{EventFormat, EventStatus};
 use crate::error::ApiOk;
 use crate::handlers::adventure::resolve_claim_token_from_d1;
 use crate::sheets;
-use crate::state::AppState;
 
 use super::types::{MyRegistrationResponse, MyRegistrationsItem, NextStep};
 
@@ -25,7 +21,7 @@ use super::types::{MyRegistrationResponse, MyRegistrationsItem, NextStep};
 /// Uses JWT identity (claims.email) to find the matching attendee.
 #[worker::send]
 pub async fn my_registration(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(slug): Path<String>,
 ) -> Result<ApiOk<MyRegistrationResponse>, crate::error::WorkerError> {
@@ -120,7 +116,7 @@ pub async fn my_registration(
 /// Iterates active events (KV index → D1 fallback), checks each event's attendee list for the JWT email.
 #[worker::send]
 pub async fn my_registrations(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<Vec<MyRegistrationsItem>>, crate::error::WorkerError> {
     let kv = state.events_kv.as_ref();

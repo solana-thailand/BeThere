@@ -7,7 +7,7 @@
 //!   nothing about the person; 404 for unknown or revoked.
 
 use axum::Extension;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use serde_json::{Value, json};
 
 use event_checkin_domain::models::auth::Claims;
@@ -26,7 +26,7 @@ fn d1(state: &AppState) -> Result<&worker::D1Database, AppError> {
 
 #[worker::send]
 pub async fn share(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(slug): Path<String>,
 ) -> Result<ApiOk<Value>, WorkerError> {
@@ -52,7 +52,7 @@ pub async fn share(
 
 #[worker::send]
 pub async fn revoke(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(token): Path<String>,
 ) -> Result<ApiOk<Value>, WorkerError> {
@@ -70,7 +70,7 @@ pub async fn revoke(
 
 #[worker::send]
 pub async fn public_page(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(token): Path<String>,
 ) -> Result<ApiOk<ShowedPage>, WorkerError> {
     if !is_showed_token(&token) {

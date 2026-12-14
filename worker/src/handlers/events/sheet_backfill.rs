@@ -10,7 +10,7 @@
 //! because it touches every row of an organizer's sheet at once.
 
 use axum::Extension;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, Query};
 use serde::{Deserialize, Serialize};
 
 use event_checkin_domain::models::attendee::{
@@ -22,7 +22,6 @@ use event_checkin_domain::models::error::AppError;
 
 use crate::error::ApiOk;
 use crate::http::{BatchUpdateRequest, ValueRange, batch_update_sheet, fetch_sheet_range};
-use crate::state::AppState;
 
 /// Cells per `values:batchUpdate` call, well under the API's request size.
 const WRITE_CHUNK: usize = 400;
@@ -89,7 +88,7 @@ fn attendee_wants(attendees: &[Attendee]) -> (Vec<CellWant>, usize, usize) {
 
 #[worker::send]
 pub async fn sheet_backfill(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(event_id): Path<String>,
     Query(query): Query<BackfillQuery>,

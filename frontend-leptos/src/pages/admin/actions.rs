@@ -181,6 +181,24 @@ pub(super) fn spawn_walkin_export(event_id: String, set_busy: WriteSignal<bool>,
     });
 }
 
+/// Download every registration with real names and contacts (organizers).
+pub(super) fn spawn_attendee_export(event_id: String, set_busy: WriteSignal<bool>, notify: Notify) {
+    set_busy.set(true);
+    leptos::task::spawn_local(async move {
+        match api::export_attendees(&event_id).await {
+            Ok(data) => {
+                download_csv(&data.filename, &data.csv);
+                notify.toast(
+                    &format!("Exported {} attendees", data.count),
+                    ToastType::Success,
+                );
+            }
+            Err(e) => notify.toast(&format!("Attendee export failed: {e}"), ToastType::Error),
+        }
+        set_busy.set(false);
+    });
+}
+
 /// Download the real-name list for the venue (migration 0069). Warns when
 /// confirmed seats still have no name, so the organizer chases them first.
 pub(super) fn spawn_venue_names_export(

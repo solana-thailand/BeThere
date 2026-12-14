@@ -1,11 +1,10 @@
 //! GET /api/deposit/usdc/tx — Solana Pay Transaction Request callback
 
-use axum::{Json, extract::Query, extract::State};
+use axum::{Json, extract::Query};
 
 use crate::error::WorkerError;
 use crate::event_store;
 use crate::handlers::deposit::usdc::{DepositTxQuery, DepositTxResponse};
-use crate::state::AppState;
 
 /// Solana Pay Transaction Request callback.
 ///
@@ -21,7 +20,7 @@ use crate::state::AppState;
 /// - The escrow vault (ATA of the EventEscrow PDA)
 #[worker::send]
 pub async fn deposit_usdc_tx_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Query(query): Query<DepositTxQuery>,
 ) -> Result<Json<DepositTxResponse>, WorkerError> {
     let kv = state.events_kv.as_ref();

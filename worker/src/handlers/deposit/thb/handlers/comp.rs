@@ -19,7 +19,7 @@
 //! the organizer would rather let somebody in than argue about ฿500 at the
 //! door, and wants the system — not their memory — to hold the consequence.
 
-use axum::{Extension, Json, extract::State};
+use axum::{Extension, Json};
 use chrono::Utc;
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::deposit::DepositSource;
@@ -28,7 +28,6 @@ use serde::Deserialize;
 
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
-use crate::state::AppState;
 
 /// Request body for `POST /api/deposit/thb/comp`.
 #[derive(Debug, Deserialize)]
@@ -45,7 +44,7 @@ pub struct CompDepositRequest {
 /// Admit an attendee and write off their deposit as a comp.
 #[worker::send]
 pub async fn comp_thb_deposit_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<CompDepositRequest>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {

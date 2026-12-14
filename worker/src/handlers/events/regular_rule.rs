@@ -4,7 +4,7 @@
 //! saved. `{"rule": null}` removes it.
 
 use axum::Extension;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, Query};
 use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
@@ -38,7 +38,7 @@ fn d1(state: &AppState) -> Result<&worker::D1Database, AppError> {
 
 #[worker::send]
 pub async fn get_regular_rule(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Query(preview): Query<Preview>,
@@ -67,7 +67,7 @@ pub async fn get_regular_rule(
 
 #[worker::send]
 pub async fn put_regular_rule(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     axum::Json(req): axum::Json<PutRule>,

@@ -1,9 +1,6 @@
 //! Admin maintenance endpoints — cache flush + claim-token repair.
 
-use axum::{
-    Extension,
-    extract::{Query, State},
-};
+use axum::{Extension, extract::Query};
 use serde_json::json;
 
 use crate::error::ApiOk;
@@ -12,7 +9,6 @@ use event_checkin_domain::models::error::AppError;
 
 use crate::handlers::ext::{EventIdQuery, resolve_event_with_access, resolve_kv};
 use crate::sheets;
-use crate::state::AppState;
 
 /// POST /api/admin/flush-cache
 /// Flush server-side column mapping cache for an event.
@@ -21,7 +17,7 @@ use crate::state::AppState;
 /// Phase 2d: attendee list cache removed — only column map cache remains.
 #[worker::send]
 pub async fn flush_cache(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
@@ -52,7 +48,7 @@ pub async fn flush_cache(
 /// tokens are untouched. SuperAdmin only.
 #[worker::send]
 pub async fn repair_claim_tokens(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
     tracing::info!(staff_fingerprint = %state.log_fingerprint(&claims.email), "claim token repair requested");
@@ -83,7 +79,7 @@ pub async fn repair_claim_tokens(
 /// alerting can be verified end-to-end without waiting for a real 5xx.
 #[worker::send]
 pub async fn test_alert(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
     let role = crate::auth::resolve_user_role(&claims.email, &state, None).await;

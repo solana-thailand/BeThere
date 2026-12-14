@@ -3,7 +3,7 @@
 //! feeds the public stats' aggregate (`meals`); `null` removes it.
 
 use axum::Extension;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -33,7 +33,7 @@ fn d1(state: &AppState) -> Result<&worker::D1Database, AppError> {
 
 #[worker::send]
 pub async fn get_meals(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<ApiOk<Meals>, crate::error::WorkerError> {
@@ -47,7 +47,7 @@ pub async fn get_meals(
 
 #[worker::send]
 pub async fn put_meals(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     axum::Json(req): axum::Json<Meals>,

@@ -20,34 +20,19 @@ pub fn use_site_auth() -> (ReadSignal<AuthState>, ReadSignal<String>) {
     let (user_role, set_user_role) = signal(String::new());
     Effect::new(move |_| {
         leptos::task::spawn_local(async move {
-            let window = web_sys::window().expect("no window");
-            let origin = window
-                .location()
-                .origin()
-                .unwrap_or_else(|_| "http://localhost:8787".to_string());
-            let url = format!("{origin}/api/auth/me");
-            match crate::api::fetch::get(&url, &[]).await {
-                Ok(resp) if resp.status() == 200 => {
-                    if let Ok(data) =
-                        crate::api::fetch::response_json::<serde_json::Value>(&resp).await
-                    {
-                        let email = data["data"]["email"].as_str().unwrap_or("").to_string();
-                        let role = data["data"]["role"]
-                            .as_str()
-                            .unwrap_or("attendee")
-                            .to_string();
-                        if !email.is_empty() {
-                            log::info!("[landing] user signed in: {email} ({role})");
-                            set_auth_state.set(AuthState::SignedIn(email));
-                            set_user_role.set(role);
-                        } else {
-                            set_auth_state.set(AuthState::NotSignedIn);
-                        }
-                    } else {
-                        set_auth_state.set(AuthState::NotSignedIn);
-                    }
+            // A network error is not "signed out" (`api/session.rs`).
+            match crate::api::session::check_session().await {
+                crate::api::session::SessionCheck::SignedIn(me) => {
+                    let role = match me.role.is_empty() {
+                        true => "attendee".to_string(),
+                        false => me.role,
+                    };
+                    log::info!("[landing] user signed in: {} ({role})", me.email);
+                    set_auth_state.set(AuthState::SignedIn(me.email));
+                    set_user_role.set(role);
                 }
-                _ => {
+                crate::api::session::SessionCheck::SignedOut
+                | crate::api::session::SessionCheck::Unreachable => {
                     set_auth_state.set(AuthState::NotSignedIn);
                 }
             }
