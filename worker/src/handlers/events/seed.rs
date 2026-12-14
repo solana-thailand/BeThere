@@ -1,9 +1,7 @@
 use axum::Extension;
-use axum::extract::State;
 use serde_json::json;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
@@ -15,7 +13,7 @@ use event_checkin_domain::models::error::AppError;
 /// Requires SuperAdmin role.
 #[worker::send]
 pub async fn seed_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
     tracing::info!(staff_fingerprint = %state.log_fingerprint(&claims.email), "seed event requested");
@@ -63,7 +61,7 @@ pub async fn seed_event(
 /// SuperAdmin only. Idempotent — overwrites KV entries with D1 data.
 #[worker::send]
 pub async fn reseed_kv_from_d1(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
     tracing::info!(staff_fingerprint = %state.log_fingerprint(&claims.email), "reseed KV from D1 requested");
@@ -106,7 +104,7 @@ pub async fn reseed_kv_from_d1(
 /// SuperAdmin only.
 #[worker::send]
 pub async fn migrate_quiz(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
     tracing::info!(staff_fingerprint = %state.log_fingerprint(&claims.email), "quiz migration requested");

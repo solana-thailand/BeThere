@@ -2,7 +2,7 @@
 //! the attendee's sheet row (`.issues/151` D). They used to be fixed letters,
 //! correct only while nobody moved a column.
 
-use event_checkin_domain::models::attendee::{ColumnMapping, PII_COLUMNS};
+use event_checkin_domain::models::attendee::{ColumnKey, ColumnMapping, PII_COLUMNS};
 
 /// The letters `clear_sheet_pii` hardcoded before this change.
 const LEGACY_LETTERS: [&str; 15] = [
@@ -65,7 +65,7 @@ fn a_moved_column_moves_the_cleared_cell() {
     let mut shifted = vec!["api_id", "notes"];
     shifted.extend_from_slice(&STANDARD_HEADERS[1..]);
     let letters = ColumnMapping::from_headers(&headers(&shifted)).pii_column_letters();
-    assert_eq!(letters.len(), PII_COLUMNS.len());
+    assert_eq!(letters.len(), LEGACY_LETTERS.len());
     assert!(
         !letters.contains(&"B".to_string()),
         "B is notes now: {letters:?}"
@@ -88,7 +88,7 @@ fn a_missing_pii_header_clears_nothing_in_its_old_place() {
         .filter(|h| *h != "phone")
         .collect();
     let letters = ColumnMapping::from_headers(&headers(&without_phone)).pii_column_letters();
-    assert_eq!(letters.len(), PII_COLUMNS.len() - 1);
+    assert_eq!(letters.len(), LEGACY_LETTERS.len() - 1);
     assert_eq!(
         &letters[4..6],
         ["J", "K"],
@@ -101,4 +101,31 @@ fn an_unrecognised_header_row_falls_back_to_the_standard_layout() {
     let letters =
         ColumnMapping::from_headers(&headers(&["Col 1", "Col 2", "Col 3"])).pii_column_letters();
     assert_eq!(letters, LEGACY_LETTERS);
+}
+
+#[test]
+fn a_legal_name_column_is_cleared_and_mapped_by_its_header() {
+    // The venue real name (migration 0069) has no slot in the standard
+    // layout; a sheet gets it only by adding the header, here before email.
+    let mut with_legal = STANDARD_HEADERS[..4].to_vec();
+    with_legal.push("legal_name");
+    with_legal.extend_from_slice(&STANDARD_HEADERS[4..]);
+    let mapping = ColumnMapping::from_headers(&headers(&with_legal));
+    assert_eq!(mapping.get(ColumnKey::LegalName), Some(4), "E");
+    assert_eq!(mapping.get(ColumnKey::Email), Some(5), "email moved to F");
+    let letters = mapping.pii_column_letters();
+    assert_eq!(letters.len(), PII_COLUMNS.len());
+    assert!(letters.contains(&"E".to_string()), "{letters:?}");
+
+    // Without the header nothing is written or cleared for it, and the
+    // standard-layout fallback has no slot for it either.
+    let plain = ColumnMapping::from_headers(&headers(&STANDARD_HEADERS));
+    assert_eq!(plain.resolve(ColumnKey::LegalName), None);
+    assert_eq!(
+        ColumnMapping::hardcoded().resolve(ColumnKey::LegalName),
+        None
+    );
+    let mut row = vec![String::new(); STANDARD_HEADERS.len()];
+    plain.put(&mut row, ColumnKey::LegalName, "Somchai Jaidee".into());
+    assert!(row.iter().all(String::is_empty), "{row:?}");
 }

@@ -9,7 +9,7 @@
 //! `contacts.events_joined` CSV column.
 
 use axum::Extension;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, Query};
 use serde::Serialize;
 
 use crate::db::contacts::{AudienceRow, ContactEventRow, audience_aggregate, list_contact_events};
@@ -33,7 +33,7 @@ pub struct ContactsListResponse {
 
 #[worker::send]
 pub async fn list_contacts_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<ContactsListResponse>, WorkerError> {
     // Cross-org platform view — super-admin only (was ungated: any staff could
@@ -73,7 +73,7 @@ pub struct EventsTabListResponse {
 
 #[worker::send]
 pub async fn list_events_tab_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<EventsTabListResponse>, WorkerError> {
     crate::auth::require_super_admin(&claims.email, &state, "view the events tab").await?;
@@ -167,7 +167,7 @@ fn tally_contacts_per_event(rows: &[AudienceRow]) -> Vec<EventContactCount> {
 /// sanctioned path; reading `contacts.events_joined` is not.
 #[worker::send]
 pub async fn contacts_stats_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<ContactsStatsResponse>, WorkerError> {
     crate::auth::require_super_admin(&claims.email, &state, "view contact stats").await?;
@@ -213,7 +213,7 @@ pub struct ContactsSyncResponse {
 
 #[worker::send]
 pub async fn sync_contacts_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
 ) -> Result<ApiOk<ContactsSyncResponse>, WorkerError> {
     let contacts_config = &state.config.sheets;
     if contacts_config.contacts_sheet_id.is_empty() {
@@ -417,7 +417,7 @@ pub struct AudienceResponse {
 /// registration rows.
 #[worker::send]
 pub async fn audience_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<AudienceQuery>,
 ) -> Result<ApiOk<AudienceResponse>, WorkerError> {
@@ -609,7 +609,7 @@ pub struct ContactHistoryResponse {
 /// guard against SQL injection.
 #[worker::send]
 pub async fn contact_history_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(email): Path<String>,
 ) -> Result<ApiOk<ContactHistoryResponse>, WorkerError> {

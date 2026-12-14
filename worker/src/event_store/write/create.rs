@@ -166,7 +166,9 @@ pub async fn create_event(
         organization_id: req.organization_id.trim().to_string(),
         // Deposit auto-enabled when format includes in-person track.
         // If organizer explicitly sets deposit_enabled=true for online-only, honor it.
-        deposit_enabled: req.deposit_enabled || req.event_format.has_in_person(),
+        // `no_deposit` is the organizer saying this in-person event is free.
+        deposit_enabled: !req.no_deposit
+            && (req.deposit_enabled || req.event_format.has_in_person()),
         deposit_amount_usdc: req.deposit_amount_usdc,
         deposit_amount_thb: req.deposit_amount_thb,
         promptpay_id: req.promptpay_id.trim().to_string(),

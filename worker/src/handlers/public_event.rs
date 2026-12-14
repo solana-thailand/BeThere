@@ -1,7 +1,7 @@
 //! Public event endpoint — returns sanitized event details by slug.
 //! No authentication required for public events. Private events require auth.
 
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use axum::response::IntoResponse;
 use serde_json::{Value, json};
 
@@ -20,7 +20,7 @@ use event_checkin_domain::models::event::{EventVisibility, safe_map_url, safe_on
 /// D1-first: reads from D1 when available, falls back to KV.
 #[worker::send]
 pub async fn list_public_events(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
 ) -> Result<ApiOk<Value>, crate::error::WorkerError> {
     let public_events = upcoming_public_events(&state).await?;
 
@@ -111,7 +111,7 @@ pub(crate) async fn upcoming_public_events(state: &AppState) -> Result<Vec<Value
 /// Sensitive fields (sheet_id, organizer_wallet, etc.) are excluded.
 #[worker::send]
 pub async fn get_public_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(slug): Path<String>,
     request: axum::extract::Request,
 ) -> Result<axum::response::Response, crate::error::WorkerError> {
@@ -265,6 +265,12 @@ pub async fn get_public_event(
     })?;
     // Inserted here, not in `json!` above: that literal is at the macro recursion limit.
     response_fields.insert("checked_in_count".to_string(), json!(checked_in_count));
+    // The network the USDC escrow runs on, so the deposit card can say
+    // "devnet test token" before anyone registers (.issues/199).
+    response_fields.insert(
+        "escrow_cluster".to_string(),
+        json!(crate::solana_escrow::cluster()),
+    );
     // A completed-event gateway links only to the canonical Genesis archive.
     // `link` remains the organizer-configured external URL for ordinary event
     // pages; it is never trusted as an archive by default.
@@ -334,7 +340,7 @@ pub async fn get_public_event(
 /// whenever the recap endpoint persists the flag through `update_event`.
 #[worker::send]
 pub async fn list_past_events(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
 ) -> Result<ApiOk<Value>, crate::error::WorkerError> {
     let past_events: Vec<Value> = if let Some(d1) = &state.d1 {
         crate::db::events::list_past_events_raw(d1)
@@ -401,7 +407,7 @@ pub async fn list_past_events(
 /// accounting.
 #[worker::send]
 pub async fn get_public_recap(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(slug): Path<String>,
 ) -> Result<ApiOk<Value>, crate::error::WorkerError> {
     use event_checkin_domain::models::event::EventStatus;

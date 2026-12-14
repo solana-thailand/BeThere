@@ -4,6 +4,7 @@ pub mod api;
 pub mod auth;
 pub mod bot_check;
 pub mod components;
+pub mod env_banner;
 pub mod icons;
 pub mod locale;
 pub mod pages;
@@ -118,6 +119,7 @@ pub fn App() -> impl IntoView {
         <locale::RestoreSavedLocale />
         <Router>
             <Title text="BeThere — Event Check-In" />
+            <env_banner::EnvBanner />
             <locale::AttendeeLanguageSwitch />
             <main>
                 <Routes fallback=|| {

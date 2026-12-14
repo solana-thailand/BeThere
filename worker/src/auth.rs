@@ -4,11 +4,7 @@
 //! and auth middleware — all using SubtleCrypto (via `crate::crypto`) and
 //! `worker::Fetch` (via `crate::http`) instead of `jsonwebtoken` + `reqwest`.
 
-use axum::{
-    extract::{Request, State},
-    middleware::Next,
-    response::IntoResponse,
-};
+use axum::{extract::Request, middleware::Next, response::IntoResponse};
 
 use event_checkin_domain::models::auth::{Claims, GoogleUserInfo, TokenRequest};
 use event_checkin_domain::models::error::AppError;
@@ -347,7 +343,7 @@ pub async fn verify_session_jwt(token: &str, secret: &str) -> Result<Claims, Str
 /// Public routes (health, auth/url, auth/callback, auth/logout) are skipped.
 #[worker::send]
 pub async fn require_auth(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     mut req: Request,
     next: Next,
 ) -> axum::response::Response {
@@ -400,7 +396,7 @@ pub async fn require_auth(
 /// Injects `Claims` into request extensions for downstream handlers.
 #[worker::send]
 pub async fn require_identity(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     mut req: Request,
     next: Next,
 ) -> axum::response::Response {

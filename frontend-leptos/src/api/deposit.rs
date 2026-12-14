@@ -78,6 +78,10 @@ pub struct DepositStatusResponse {
     #[serde(default)]
     pub event_slug: String,
     pub status: Option<DepositStatusInfo>,
+    /// Signature of the on-chain refund of this USDC deposit, once the Worker
+    /// has seen it (.issues/199). Set, the page stops offering the refund.
+    #[serde(default)]
+    pub usdc_refund_tx: Option<String>,
     /// Whether the backend is in dev mode (shows Solana wallet options).
     #[serde(default)]
     pub dev_mode: bool,
@@ -404,18 +408,36 @@ pub async fn deposit_usdc(body: &UsdcDepositRequest) -> Result<UsdcDepositRespon
     api_post_json("/deposit/usdc", body).await
 }
 
-/// POST /api/deposit/usdc/webhook — record TX signature
+/// POST /api/deposit/usdc/webhook — record TX signature.
+///
+/// Runs after the wallet has already sent the USDC, so it never redirects to
+/// /login on a 401: that dropped the page back to step 1 with the deposit on
+/// chain but unrecorded (.issues/199, 2026-12-14). Failure is reported, and
+/// the confirm poll (which self-heals from the deposit PDA) carries on.
 pub async fn record_deposit_tx(
     event_id: &str,
     attendee_id: &str,
     tx_signature: &str,
-) -> Result<serde_json::Value, ApiError> {
+) -> Result<(), ApiError> {
     let body = serde_json::json!({
         "event_id": event_id,
         "attendee_id": attendee_id,
         "tx_signature": tx_signature,
     });
-    api_post_json("/deposit/usdc/webhook", &body).await
+    let url = format!("{}/deposit/usdc/webhook", super::api_base());
+    let auth_val = crate::auth::get_token().map(|t| format!("Bearer {t}"));
+    let mut hdrs: Vec<(&str, &str)> = vec![("Content-Type", "application/json")];
+    if let Some(ref a) = auth_val {
+        hdrs.push(("Authorization", a));
+    }
+    let response = super::fetch::post(&url, &hdrs, Some(body.to_string())).await?;
+    match response.ok() {
+        true => Ok(()),
+        false => Err(ApiError {
+            message: format!("HTTP {}", response.status()),
+            status: response.status(),
+        }),
+    }
 }
 
 /// GET /api/deposit/usdc/confirm?event_id=xxx&attendee_id=xxx

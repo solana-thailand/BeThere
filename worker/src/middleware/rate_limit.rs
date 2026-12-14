@@ -1,11 +1,6 @@
 //! Rate limiting middleware (Issue #039).
 
-use axum::{
-    extract::{Request, State},
-    http::HeaderMap,
-    middleware::Next,
-    response::Response,
-};
+use axum::{extract::Request, http::HeaderMap, middleware::Next, response::Response};
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
@@ -163,7 +158,12 @@ fn rate_limit_for_path(path: &str) -> Option<(&'static RateLimitConfig, LimiterK
     // cookie, so there is nothing to guess. Keyed per IP, it put a whole venue
     // Wi-Fi (or a mobile CGNAT address) on 20 checks a minute, and a 429 reads
     // as "signed out" in the SPA (.issues/172).
-    if path == "/api/auth/me" {
+    // `/api/auth/url` only formats the Google sign-in link (no D1, KV or
+    // fetch; nothing to guess). Sharing the 20/min auth budget with the
+    // callback, it halved how many people behind one venue Wi-Fi could sign
+    // in per minute (Cinema Prompt, ~100 attendees, 2026-12-07). The callback
+    // and wallet verification stay limited.
+    if path == "/api/auth/me" || path == "/api/auth/url" {
         return None;
     }
     // Anonymous writes: the subscriber list (.plans/045 R4.12) and the door
@@ -195,7 +195,7 @@ fn rate_limit_for_path(path: &str) -> Option<(&'static RateLimitConfig, LimiterK
 /// Routes not in the rate limit config pass through without any overhead.
 /// Falls back to the isolate-local IP limiter when the binding is unavailable.
 pub async fn rate_limit_layer(
-    State(state): State<crate::state::AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     req: Request,
     next: Next,
 ) -> Response {
@@ -356,10 +356,12 @@ mod tests {
     #[test]
     fn session_check_is_not_limited_but_sign_in_is() {
         assert!(rate_limit_for_path("/api/auth/me").is_none());
+        assert!(rate_limit_for_path("/api/auth/url").is_none());
         for path in [
             "/api/auth/callback",
             "/api/auth/wallet/verify",
             "/api/auth/me/extra",
+            "/api/auth/url/extra",
         ] {
             assert!(
                 matches!(rate_limit_for_path(path), Some((_, LimiterKind::Auth))),

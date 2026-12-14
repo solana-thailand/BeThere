@@ -88,6 +88,9 @@ pub enum AuditAction {
     /// send to the venue (migration 0069). Personal data leaving the system,
     /// so who did it and when must be answerable.
     VenueNamesExported,
+    /// An organizer downloaded the full attendee list with real names and
+    /// contact details (`GET /api/events/{id}/attendee-export`).
+    AttendeesExported,
 
     // Auth
     UserLogin,

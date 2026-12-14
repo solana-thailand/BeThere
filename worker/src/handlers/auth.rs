@@ -6,7 +6,7 @@
 
 use axum::{
     Extension,
-    extract::{Query, State},
+    extract::Query,
     http::{HeaderValue, header},
     response::{IntoResponse, Redirect, Response},
 };
@@ -17,7 +17,6 @@ use event_checkin_domain::models::auth::Claims;
 
 use crate::auth;
 use crate::error::ApiOk;
-use crate::state::AppState;
 use event_checkin_domain::models::api::ApiResponse;
 
 #[derive(Debug, Deserialize)]
@@ -38,7 +37,7 @@ pub struct AuthUrlQuery {
 
 #[worker::send]
 pub async fn auth_url(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Query(query): Query<AuthUrlQuery>,
 ) -> ApiOk<serde_json::Value> {
     let url = auth::get_auth_url(&state, query.redirect.as_deref());
@@ -56,7 +55,7 @@ pub async fn auth_url(
 /// 5. Sets HttpOnly cookie with JWT
 #[worker::send]
 pub async fn auth_callback(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     headers: axum::http::HeaderMap,
     Query(query): Query<CallbackQuery>,
 ) -> Response {
@@ -217,7 +216,7 @@ pub async fn auth_callback(
 /// - "staff"      — scanner only (from Google Sheets staff tab or STAFF_EMAILS env var)
 #[worker::send]
 pub async fn auth_me(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> ApiOk<serde_json::Value> {
     let role = if state
@@ -269,7 +268,10 @@ pub async fn auth_me(
 /// Clears cookies at both Path=/api and Path=/ to handle stale cookies
 /// from earlier development iterations.
 #[worker::send]
-pub async fn auth_logout(State(state): State<AppState>, req: axum::extract::Request) -> Response {
+pub async fn auth_logout(
+    crate::state::RequestState(state): crate::state::RequestState,
+    req: axum::extract::Request,
+) -> Response {
     // Extract and blacklist the JWT before clearing cookies
     let token = auth::extract_token_from_request(&req);
     if let Some(ref token_str) = token
@@ -296,7 +298,7 @@ pub async fn auth_logout(State(state): State<AppState>, req: axum::extract::Requ
 /// Generates a SIWS challenge nonce for a given wallet address.
 #[worker::send]
 pub async fn wallet_nonce(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     axum::Json(req): axum::Json<event_checkin_domain::models::auth::WalletNonceRequest>,
 ) -> Result<ApiOk<event_checkin_domain::models::auth::WalletNonceResponse>, crate::error::WorkerError>
 {
@@ -348,7 +350,7 @@ pub async fn wallet_nonce(
 /// Verifies SIWS signature, finds or binds user, and issues a JWT session token.
 #[worker::send]
 pub async fn wallet_verify(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     axum::Json(req): axum::Json<event_checkin_domain::models::auth::WalletVerifyRequest>,
 ) -> Result<Response, crate::error::WorkerError> {
     if let Err(e) = crate::solana::validate_wallet_address(&req.wallet_address) {
@@ -446,7 +448,7 @@ pub async fn wallet_verify(
 /// Binds a wallet address to an existing authenticated Google email account in D1.
 #[worker::send]
 pub async fn wallet_bind(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     axum::Json(req): axum::Json<event_checkin_domain::models::auth::WalletBindRequest>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {

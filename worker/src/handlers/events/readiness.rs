@@ -1,16 +1,15 @@
-use axum::{Extension, extract::State};
+use axum::Extension;
 use serde_json::json;
 
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::error::AppError;
 
 use crate::error::ApiOk;
-use crate::state::AppState;
 
 /// GET /api/events/readiness — aggregate, authorization-filtered core warnings.
 #[worker::send]
 pub async fn get_readiness(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<serde_json::Value>, crate::error::WorkerError> {
     let db = state

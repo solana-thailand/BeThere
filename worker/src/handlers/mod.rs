@@ -528,6 +528,11 @@ pub fn routes(state: AppState) -> Router<()> {
             "/events/{id}/venue-names",
             get(venue_names::venue_names_export),
         )
+        // Full attendee list with real names and contacts: organizers only.
+        .route(
+            "/events/{id}/attendee-export",
+            get(venue_names::attendee_export),
+        )
         // Regular rule (Super GOAT SG1b): opt-in, organizer-gated.
         .route(
             "/events/{id}/regular-rule",

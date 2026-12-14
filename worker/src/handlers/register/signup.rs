@@ -1,6 +1,6 @@
 //! `register_attendee` — the public self-registration handler.
 
-use axum::{Extension, Json, extract::State, http::HeaderMap};
+use axum::{Extension, Json, http::HeaderMap};
 use uuid::Uuid;
 
 use event_checkin_domain::models::attendee::{ParticipationType, SheetRow, TrackCounts};
@@ -24,7 +24,7 @@ use super::types::{DeveloperData, NextStep, RegisterRequest, RegisterResponse};
 /// Flow: validate → resolve event → check status → dedup email → append to sheet → return next step.
 #[worker::send]
 pub async fn register_attendee(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     headers: HeaderMap,
     Json(body): Json<RegisterRequest>,
@@ -193,7 +193,13 @@ pub async fn register_attendee(
     // deposit entirely (they run the event, won't no-show). This replaces the old
     // workaround of uploading a fake slip to get past the deposit step, and marks
     // the record as a comp so it is never treated as a cash deposit to refund.
-    let staff_waived = crate::event_store::has_event_access(&config, &email)
+    //
+    // Only for an email the caller has proven (`credit_identity_ok`, the gate
+    // the regular rule and credit already use). A wallet session types its
+    // email; without this, typing an address on any of these lists skipped
+    // the deposit (.issues/198). A listed person on an unproven wallet session
+    // takes the normal deposit path, which tells them to sign in with Google.
+    let waiver_listed = crate::event_store::has_event_access(&config, &email)
         || state.is_staff(&email)
         || state
             .config
@@ -207,6 +213,13 @@ pub async fn register_attendee(
         // The list is stored already lowercased and trimmed by `apply_update`,
         // so this is a plain membership test.
         || config.comp_emails.contains(&email.to_lowercase());
+    let staff_waived = waiver_listed && credit_identity_ok;
+    if waiver_listed && !staff_waived {
+        tracing::warn!(
+            attendee_fingerprint = %attendee_fingerprint, wallet_fingerprint = ?session_wallet_fingerprint,
+            "deposit waiver not applied: listed email typed by an unproven wallet session"
+        );
+    }
 
     // A regular (Super GOAT SG1b): the event's opt-in rule, evaluated with the
     // person's door record (`door_history`). Only for an email the caller has
@@ -437,6 +450,37 @@ pub async fn register_attendee(
             "To pay the PromptPay deposit, sign in with Google using this email, or link this wallet to your email in your profile first.".to_string(),
         )
         .into());
+    }
+
+    // 5a. Same wallet, other email: a deposit for this event already came from
+    // this person's wallet under another registration (2026-12-14 lunch, two
+    // seats for one person). The chain allows one deposit per wallet per event,
+    // so that seat is theirs. D1 error ⇒ fail open, as the linked-email dedup.
+    if let Some(db) = state.d1.as_deref() {
+        let proven_email = credit_identity_ok.then_some(email.as_str());
+        match crate::db::deposit_statuses::other_registration_paid_by_same_wallet(
+            db,
+            &event_id,
+            &email,
+            session_wallet.as_deref(),
+            proven_email,
+        )
+        .await
+        {
+            Ok(Some(other_email)) => {
+                tracing::warn!(
+                    attendee_fingerprint = %attendee_fingerprint, %slug,
+                    "blocked second registration: this wallet already paid under another email"
+                );
+                let masked = crate::handlers::attendee::mask_email(&other_email);
+                return Err(AppError::Validation(format!(
+                    "Your wallet already paid the deposit for this event under another registration ({masked}). Use that ticket, or contact the organizer to move it to this email."
+                ))
+                .into());
+            }
+            Ok(None) => {}
+            Err(e) => tracing::warn!(error = %e, "same-wallet dedup lookup failed — skipped"),
+        }
     }
 
     // 5b. Enforce capacity limits (only for new registrations)
@@ -695,6 +739,7 @@ pub async fn register_attendee(
         let bg_name = name.to_string();
         let bg_first_name = first_name.to_string();
         let bg_last_name = last_name.to_string();
+        let bg_legal_name = legal_name.clone();
         let bg_email = email.clone();
         let bg_fingerprint = attendee_fingerprint.clone();
         let bg_claim_token = claim_token.clone();
@@ -721,6 +766,7 @@ pub async fn register_attendee(
                 bg_name.to_string(),
                 bg_first_name.clone(),
                 bg_last_name.clone(),
+                bg_legal_name,
                 bg_email.clone(),
                 bg_claim_token.clone(),
                 bg_participation_type.clone(),

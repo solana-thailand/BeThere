@@ -74,6 +74,18 @@ impl EventFormat {
         matches!(self, Self::InPerson | Self::Hybrid)
     }
 
+    /// The form's deposit switch after the format select changes from
+    /// `self` to `new`. Online has no deposit; gaining an in-person track
+    /// turns it on; moving between In-Person and Hybrid keeps what the
+    /// organizer chose, so a free event stays free.
+    pub fn deposit_after_change(&self, new: &EventFormat, current: bool) -> bool {
+        match (self.has_in_person(), new.has_in_person()) {
+            (_, false) => false,
+            (false, true) => true,
+            (true, true) => current,
+        }
+    }
+
     /// Whether this format includes an online track.
     pub fn has_online(&self) -> bool {
         matches!(self, Self::Online | Self::Hybrid)

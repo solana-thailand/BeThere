@@ -16,7 +16,7 @@
 //! | `credit-payouts/` | Held-credit payout transfer slips | `credit-payouts/{org}/{owner}/{request}.jpg` |
 
 use axum::{
-    extract::{Path, State},
+    extract::Path,
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
 };
@@ -392,7 +392,7 @@ pub fn content_type_from_filename(filename: &str) -> &'static str {
 /// Serves a THB payment slip image from R2. Staff-only financial document.
 #[worker::send]
 pub async fn serve_slip(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path((event_id, attendee_id)): Path<(String, String)>,
 ) -> Response {
     let key = format!("{PREFIX_SLIPS}{event_id}/{attendee_id}");
@@ -404,7 +404,7 @@ pub async fn serve_slip(
 /// Serves a refund transfer receipt image from R2. Staff-only financial document.
 #[worker::send]
 pub async fn serve_refund(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path((event_id, attendee_id)): Path<(String, String)>,
 ) -> Response {
     let key = format!("{PREFIX_REFUNDS}{event_id}/{attendee_id}");
@@ -417,7 +417,7 @@ pub async fn serve_refund(
 /// financial document, like the refund receipts above.
 #[worker::send]
 pub async fn serve_credit_payout(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path((org, owner, request)): Path<(String, String, String)>,
 ) -> Response {
     let key = format!("{PREFIX_CREDIT_PAYOUTS}{org}/{owner}/{request}");
@@ -429,7 +429,7 @@ pub async fn serve_credit_payout(
 /// Serves an event badge SVG from R2.
 #[worker::send]
 pub async fn serve_badge(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(event_id): Path<String>,
     headers: HeaderMap,
 ) -> Response {
@@ -449,7 +449,7 @@ pub async fn serve_badge(
 /// letting organizers re-upload in a different format without changing the stored URL.
 #[worker::send]
 pub async fn serve_poster(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(event_id): Path<String>,
     headers: HeaderMap,
 ) -> Response {
@@ -463,7 +463,7 @@ pub async fn serve_poster(
 /// `.issues/183`). The exact key is tried first, so a hit costs one R2 get.
 #[worker::send]
 pub async fn serve_og_card(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(event_id): Path<String>,
     headers: HeaderMap,
 ) -> Response {
@@ -483,7 +483,7 @@ pub async fn serve_og_card(
 /// (Super GOAT SG4). Public, like the event card: it names the event only.
 #[worker::send]
 pub async fn serve_og_showed(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(event_id): Path<String>,
     headers: HeaderMap,
 ) -> Response {
@@ -507,7 +507,7 @@ pub async fn serve_og_showed(
 /// reachable (.plans/043 L9).
 #[worker::send]
 pub async fn serve_landing_photo(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Path(name): Path<String>,
     headers: HeaderMap,
 ) -> Response {

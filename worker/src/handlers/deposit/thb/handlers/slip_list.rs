@@ -1,7 +1,4 @@
-use axum::{
-    Extension,
-    extract::{Query, State},
-};
+use axum::{Extension, extract::Query};
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::deposit::{PendingSlipResponse, RefundQueueResponse, ThbDeposit};
 use event_checkin_domain::models::error::AppError;
@@ -10,7 +7,6 @@ use serde::{Deserialize, Serialize};
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
 use crate::handlers::ext::EventIdQuery;
-use crate::state::AppState;
 
 // ---------------------------------------------------------------------------
 // GET /api/deposit/thb/pending (admin)
@@ -19,7 +15,7 @@ use crate::state::AppState;
 /// List all unverified THB deposits for admin review.
 #[worker::send]
 pub async fn pending_thb_slips_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<PendingSlipResponse>, WorkerError> {
@@ -139,7 +135,7 @@ pub struct CreditUsedResponse {
 /// single `DepositSource` classification (not sentinel sniffing).
 #[worker::send]
 pub async fn credit_used_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<CreditUsedResponse>, WorkerError> {
@@ -195,7 +191,7 @@ pub async fn credit_used_handler(
 /// List THB deposits that need refund (verified + checked-in + not yet refunded).
 #[worker::send]
 pub async fn refund_queue_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<RefundQueueResponse>, WorkerError> {
@@ -270,7 +266,7 @@ pub struct RefundedListResponse {
 /// List all refunded THB deposits for an event.
 #[worker::send]
 pub async fn refunded_list_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<RefundedListResponse>, WorkerError> {

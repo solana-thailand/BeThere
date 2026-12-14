@@ -34,15 +34,21 @@ pub fn error_view(error: DepositError) -> AnyView {
     // An ended event with nothing on file is a normal state, not an error:
     // say so, and point at what is coming up instead of home.
     type Text = fn(crate::i18n::Locale) -> &'static str;
-    let (title, href, action): (Text, &str, Text) = match error {
+    let is_network = matches!(error, DepositError::Network);
+    let (title, href, action): (Text, String, Text) = match error {
         DepositError::EndedNoDeposit => (
             |l| crate::i18n::td_string!(l, deposit.error.ended_title),
-            "/events",
+            "/events".to_string(),
             |l| crate::i18n::td_string!(l, deposit.error.see_events),
+        ),
+        DepositError::Network => (
+            |l| crate::i18n::td_string!(l, deposit.error.network_title),
+            String::new(), // unused: the button reloads
+            |l| crate::i18n::td_string!(l, deposit.error.retry),
         ),
         _ => (
             |l| crate::i18n::td_string!(l, deposit.error.title),
-            "/",
+            "/".to_string(),
             |l| crate::i18n::td_string!(l, deposit.error.go_home),
         ),
     };
@@ -55,6 +61,7 @@ pub fn error_view(error: DepositError) -> AnyView {
             view! { {t!(i18n, deposit.error.load_failed, error)} }.into_any()
         }
         DepositError::ReloadFailed => view! { {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.error.reload_failed))} }.into_any(),
+        DepositError::Network => view! { {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.error.network))} }.into_any(),
     };
     view! {
         <div class="dep2-card">
@@ -62,7 +69,23 @@ pub fn error_view(error: DepositError) -> AnyView {
                 <span class="dep2-card-title">{crate::locale::tr(title)}</span>
             </div>
             <p>{message}</p>
-            <a href=href class="btn btn-primary">{crate::locale::tr(action)}</a>
+            {match is_network {
+                // A same-path <a> is swallowed by the router (no refetch), so
+                // "Try again" reloads the page for real.
+                true => view! {
+                    <button type="button" class="btn btn-primary"
+                        on:click=move |_| {
+                            if let Some(w) = web_sys::window() {
+                                let _ = w.location().reload();
+                            }
+                        }>
+                        {crate::locale::tr(action)}
+                    </button>
+                }.into_any(),
+                false => view! {
+                    <a href=href class="btn btn-primary">{crate::locale::tr(action)}</a>
+                }.into_any(),
+            }}
         </div>
     }
     .into_any()
@@ -201,6 +224,13 @@ pub fn already_deposited_view(
         format!("/ticket/{}?event_id={}", info.attendee_id, info.event_id)
     };
     let deposited_at = format_timestamp(&info.deposited_at);
+    // Refunded on chain (.issues/199): say so and link it, instead of offering
+    // a refund the closed deposit account would reject.
+    let usdc_refund_tx = data
+        .usdc_refund_tx
+        .clone()
+        .filter(|_| info.verified && info.method == DepositMethod::Usdc);
+    let refunded_amount = usdc_fmt.clone();
 
     let set_state = *set_state;
 
@@ -259,7 +289,19 @@ pub fn already_deposited_view(
             </div>
 
             // Refund info section
-            {if info.verified && info.method == DepositMethod::Usdc {
+            {if let Some(sig) = usdc_refund_tx {
+                let url = crate::utils::solscan_tx_url(&sig, &crate::utils::get_cluster());
+                view! {
+                    <div class="dep2-info-note">
+                        <p class="hint-note">
+                            {t!(i18n, deposit.already.usdc_refunded, amount = refunded_amount.clone())}
+                        </p>
+                        <a href=url target="_blank" rel="noopener noreferrer" class="tx-explorer-link">
+                            {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.view_refund_solscan))}
+                        </a>
+                    </div>
+                }.into_any()
+            } else if info.verified && info.method == DepositMethod::Usdc {
                 let data_clone_for_refund = data_clone_for_refund.clone();
                 let data_for_info = data_clone_for_refund_info.clone();
                 let usdc_secured = usdc_fmt.clone();

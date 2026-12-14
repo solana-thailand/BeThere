@@ -96,6 +96,25 @@ pub async fn export_venue_names(event_id: &str) -> Result<VenueNamesResponse, Ap
     }
 }
 
+/// GET /api/events/{id}/attendee-export — every registration with its real
+/// name and contacts (organizers only). Same shape as the walk-in export.
+pub async fn export_attendees(event_id: &str) -> Result<WalkinExportResponse, ApiError> {
+    let path = format!("/events/{}/attendee-export", urlencoding::encode(event_id));
+    let response = api_get(&path).await?;
+    let result: ApiResponse<WalkinExportResponse> =
+        response_json(&response).await.map_err(|e| ApiError {
+            message: format!("Failed to parse response: {e}"),
+            status: 0,
+        })?;
+    match (result.success, result.data) {
+        (true, Some(data)) => Ok(data),
+        _ => Err(ApiError {
+            message: result.error.unwrap_or("Unknown error".to_string()),
+            status: 0,
+        }),
+    }
+}
+
 /// POST /api/my-registration/{slug}/legal-name — save one's own real name.
 pub async fn save_my_legal_name(
     slug: &str,

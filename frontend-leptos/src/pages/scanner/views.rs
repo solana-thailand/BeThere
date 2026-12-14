@@ -220,12 +220,15 @@ where
             }
             .into_any()
         }
-        CheckInState::NotFound => view! {
+        CheckInState::NotFound(failure) => {
+            let (title, detail, detail_th) = lookup_failure_copy(failure);
+            view! {
             <div>
                 <div class="result-error">
-                    <h2>"Not Found"</h2>
+                    <h2>{title}</h2>
                     <div class="result-details">
-                        <p>"No matching attendee found. Please try again."</p>
+                        <p>{detail}</p>
+                        <p>{detail_th}</p>
                     </div>
                 </div>
                 <button
@@ -235,8 +238,45 @@ where
                     "Try Again"
                 </button>
             </div>
+            }
+            .into_any()
         }
-        .into_any(),
+        CheckInState::WrongSystem {
+            ticket_env,
+            ticket_host,
+        } => {
+            let ticket_label = ticket_env.label();
+            let here_label = crate::env_banner::current_env().label();
+            let scanner_url = format!("https://{ticket_host}/staff");
+            view! {
+                <div>
+                    <div class="result-error">
+                        <h2>"Wrong system"</h2>
+                        <div class="result-details">
+                            <p>
+                                "This ticket is from "<strong>{ticket_label}</strong>
+                                ", but this scanner is "<strong>{here_label}</strong>"."
+                            </p>
+                            <p>
+                                "ตั๋วนี้มาจากระบบ "<strong>{ticket_label}</strong>
+                                " แต่สแกนเนอร์นี้เป็น "<strong>{here_label}</strong>
+                                " ให้เปิดสแกนเนอร์ของระบบที่ถูกต้อง"
+                            </p>
+                        </div>
+                    </div>
+                    <a class="btn btn-primary btn-block scanner-mt-1" href=scanner_url>
+                        "Open the " {ticket_label} " scanner"
+                    </a>
+                    <button
+                        class="btn btn-outline btn-block scanner-mt-half"
+                        on:click=on_reset
+                    >
+                        "Scan Another"
+                    </button>
+                </div>
+            }
+            .into_any()
+        }
         CheckInState::CheckingIn { name, .. } => view! {
             <div class="scanner-state-loading">
                 <div class="page-loading">
@@ -551,9 +591,46 @@ where
             .into_any()
         }
         // Walk-in states are rendered directly in the view; these arms should not be reached.
+        // Rendered by `offline::offline_overlay`.
+        CheckInState::Offline(_) => view! { <div></div> }.into_any(),
         CheckInState::WalkinForm => view! { <div></div> }.into_any(),
         CheckInState::WalkinRegistering => view! { <div></div> }.into_any(),
         CheckInState::WalkinSuccess { .. } => view! { <div></div> }.into_any(),
         CheckInState::WalkinCapacityWarning { .. } => view! { <div></div> }.into_any(),
+    }
+}
+
+/// Title and the English/Thai detail for a failed door lookup.
+fn lookup_failure_copy(failure: crate::api::LookupFailure) -> (String, &'static str, &'static str) {
+    use crate::api::LookupFailure as F;
+    match failure {
+        F::NotFound => (
+            "Not Found".into(),
+            "No attendee with this ticket in the selected event. Check the event at the top.",
+            "ไม่พบผู้เข้าร่วมของตั๋วนี้ในงานที่เลือก ตรวจดูชื่องานด้านบน",
+        ),
+        F::SignedOut => (
+            "Session expired".into(),
+            "Your login has expired. Log in again, then scan.",
+            "การเข้าสู่ระบบหมดอายุ ให้เข้าสู่ระบบใหม่แล้วสแกนอีกครั้ง",
+        ),
+        F::NoAccess => (
+            "No access".into(),
+            "This account is not staff or organizer for this event. Ask an organizer to add your email.",
+            "บัญชีนี้ไม่ใช่ staff หรือ organizer ของงานนี้ ให้ organizer เพิ่มอีเมลของคุณ",
+        ),
+        F::Offline => (
+            "No connection".into(),
+            "The scanner could not reach the server. Check the internet and try again.",
+            "สแกนเนอร์ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่",
+        ),
+        F::Server(status) => (
+            match status {
+                0 => "Server error".into(),
+                s => format!("Server error ({s})"),
+            },
+            "The server could not answer. Wait a few seconds and try again.",
+            "เซิร์ฟเวอร์ตอบไม่ได้ รอสักครู่แล้วลองใหม่",
+        ),
     }
 }

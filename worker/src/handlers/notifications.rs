@@ -1,11 +1,8 @@
 use super::events::common::{enforce_organizer, load_event};
-use crate::{
-    error::{ApiOk, WorkerError},
-    state::AppState,
-};
+use crate::error::{ApiOk, WorkerError};
 use axum::{
     Extension, Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use event_checkin_domain::models::{auth::Claims, error::AppError};
 use serde::Deserialize;
@@ -27,7 +24,7 @@ fn verified_email(claims: &Claims) -> Result<&str, AppError> {
 
 #[worker::send]
 pub async fn my_list(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(page): Query<Page>,
 ) -> Result<ApiOk<Value>, WorkerError> {
@@ -55,7 +52,7 @@ pub async fn my_list(
 
 #[worker::send]
 pub async fn my_read(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<i64>,
 ) -> Result<ApiOk<Value>, WorkerError> {
@@ -78,7 +75,7 @@ pub async fn my_read(
 
 #[worker::send]
 pub async fn my_read_all(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<Value>, WorkerError> {
     let email = verified_email(&claims)?;
@@ -93,7 +90,7 @@ pub async fn my_read_all(
 }
 #[worker::send]
 pub async fn list(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Query(page): Query<Page>,
@@ -124,7 +121,7 @@ pub struct RetryRequest {
 }
 #[worker::send]
 pub async fn retry(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Json(body): Json<RetryRequest>,

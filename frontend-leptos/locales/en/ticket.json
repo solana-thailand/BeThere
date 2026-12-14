@@ -247,7 +247,7 @@
   "code": {
     "label": "Ticket code",
     "hint": "If the QR won't scan, read this code to staff.",
-    "scanner_placeholder": "Ticket code (e.g. 7KQ2XM) or attendee ID",
+    "scanner_placeholder": "Ticket code (e.g. 7KQ2XM), ID or name",
     "scanner_not_found": "No ticket with that code in this event",
     "scanner_pick_event": "Choose an event before entering a ticket code"
   },

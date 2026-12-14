@@ -1,7 +1,4 @@
-use axum::{
-    Extension, Json,
-    extract::{Query, State},
-};
+use axum::{Extension, Json, extract::Query};
 use event_checkin_domain::models::attendee::{Attendee, CheckInStatus};
 use event_checkin_domain::models::auth::Claims;
 use event_checkin_domain::models::deposit::DepositMethod;
@@ -11,7 +8,6 @@ use event_checkin_domain::models::event::EscrowStatus;
 use crate::error::{ApiOk, WorkerError};
 use crate::event_store;
 use crate::handlers::ext::EventIdQuery;
-use crate::state::AppState;
 
 use super::types::*;
 
@@ -23,7 +19,7 @@ use super::types::*;
 /// These require attendee-signed refund transactions — organizer cannot force-refund.
 #[worker::send]
 pub async fn usdc_refund_queue_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -71,7 +67,7 @@ pub async fn usdc_refund_queue_handler(
 /// Get event cancellation status — counts of deposits, refunds, etc.
 #[worker::send]
 pub async fn cancel_status_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<EventIdQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -132,7 +128,7 @@ pub async fn cancel_status_handler(
 /// derived address matches, returns success without re-saving.
 #[worker::send]
 pub async fn confirm_escrow_init_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<ConfirmEscrowInitRequest>,
 ) -> Result<ApiOk<ConfirmEscrowInitResponse>, WorkerError> {
@@ -331,7 +327,7 @@ pub async fn confirm_escrow_init_handler(
 /// **Requires**: SuperAdmin or Organizer role.
 #[worker::send]
 pub async fn escrow_health_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
 ) -> Result<ApiOk<EscrowHealthResponse>, WorkerError> {
@@ -458,7 +454,7 @@ pub async fn escrow_health_handler(
 /// **Auth**: Attendee-authenticated (JWT identity must match the attendee).
 #[worker::send]
 pub async fn rollover_deposit_tx_handler(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Json(body): Json<RolloverDepositTxRequest>,
 ) -> Result<ApiOk<RolloverDepositTxResponse>, WorkerError> {

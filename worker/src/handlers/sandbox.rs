@@ -6,8 +6,8 @@
 //! does — deposit, refund, returning the test USDC — comes back unsigned
 //! for the browser burner wallet to sign and send.
 
+use axum::Json;
 use axum::http::HeaderMap;
-use axum::{Json, extract::State};
 use base64::Engine;
 use event_checkin_domain::models::error::AppError;
 use serde::{Deserialize, Serialize};
@@ -203,7 +203,7 @@ pub async fn config() -> Json<SandboxConfigResponse> {
 /// event with a 1 test USDC deposit. Nothing about the visitor is sent.
 #[worker::send]
 pub async fn create_event(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     headers: HeaderMap,
 ) -> Result<ApiOk<SandboxEventResponse>, WorkerError> {
     let keys = keys()?;
@@ -278,7 +278,7 @@ pub async fn create_event(
 /// and 0.003 SOL — within the faucet's daily cap.
 #[worker::send]
 pub async fn faucet(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     headers: HeaderMap,
     Json(body): Json<WalletRequest>,
 ) -> Result<ApiOk<SandboxSignatureResponse>, WorkerError> {
@@ -366,7 +366,7 @@ pub async fn faucet(
 /// `POST /api/sandbox/deposit-tx`: the unsigned deposit for the burner.
 #[worker::send]
 pub async fn deposit_tx(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Json(body): Json<EventWalletRequest>,
 ) -> Result<ApiOk<SandboxTxResponse>, WorkerError> {
     let keys = keys()?;
@@ -392,7 +392,7 @@ pub async fn deposit_tx(
 /// escrow address is derived from the sandbox organizer.
 #[worker::send]
 pub async fn check_in(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Json(body): Json<EventWalletRequest>,
 ) -> Result<ApiOk<SandboxSignatureResponse>, WorkerError> {
     let keys = keys()?;
@@ -432,7 +432,7 @@ pub async fn check_in(
 /// burner. The program opens it only after the event ends.
 #[worker::send]
 pub async fn refund_tx(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Json(body): Json<EventWalletRequest>,
 ) -> Result<ApiOk<SandboxTxResponse>, WorkerError> {
     let keys = keys()?;
@@ -456,7 +456,7 @@ pub async fn refund_tx(
 /// back to the faucet, so the next visitor can use it.
 #[worker::send]
 pub async fn return_tx(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Json(body): Json<WalletRequest>,
 ) -> Result<ApiOk<SandboxTxResponse>, WorkerError> {
     let keys = keys()?;
@@ -480,7 +480,7 @@ pub async fn return_tx(
 /// now (SG3, `sandbox::reclaim`). For checking it after a deploy.
 #[worker::send]
 pub async fn reclaim_now(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     axum::Extension(claims): axum::Extension<event_checkin_domain::models::auth::Claims>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
     if !state

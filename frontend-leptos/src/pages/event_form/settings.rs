@@ -180,9 +180,9 @@ pub(super) fn SettingsSection(ctx: FormCtx) -> impl IntoView {
                             _ => api::EventFormat::InPerson,
                         };
                         set_form.update(|f| {
+                            f.deposit_enabled =
+                                f.event_format.deposit_after_change(&fmt, f.deposit_enabled);
                             f.event_format = fmt.clone();
-                            // Auto-sync deposit: in-person/hybrid = enabled
-                            f.deposit_enabled = fmt.has_in_person();
                         });
                     }
                     prop:value=move || form.get().event_format.as_str()
@@ -202,6 +202,37 @@ pub(super) fn SettingsSection(ctx: FormCtx) -> impl IntoView {
                     }}
                 </p>
             </div>
+
+            // ── Free event: an in-person track without a deposit ──
+            <Show when=move || form.get().event_format.has_in_person() fallback=|| view! { <div></div> }>
+                <div class="dep-config-row">
+                    <span class="dep-config-label">"Deposit"</span>
+                    <label class="quiz-toggle-label event-form-toggle-label">
+                        <input
+                            type="checkbox"
+                            class="quiz-toggle-checkbox"
+                            prop:checked=move || !form.get().deposit_enabled
+                            on:change=move |ev| {
+                                let free = event_target_checked(&ev);
+                                set_form.update(|f| {
+                                    f.deposit_enabled = !free;
+                                    if free {
+                                        f.deposit_amount_thb = "0".to_string();
+                                        f.deposit_amount_usdc = String::new();
+                                    }
+                                });
+                            }
+                        />
+                        <span class="quiz-toggle-switch"></span>
+                        <span class="quiz-toggle-text">"No deposit (free event)"</span>
+                    </label>
+                </div>
+                <Show when=move || !form.get().deposit_enabled fallback=|| view! { <div></div> }>
+                    <div class="dep-info-note">
+                        <p class="hint-note">"Free event: registering goes straight to the ticket. Nobody is asked for a deposit, and the amounts are cleared."</p>
+                    </div>
+                </Show>
+            </Show>
 
             // ── Visibility ──
             <div class="dep-config-row">

@@ -10,10 +10,7 @@
 //! - Google Sheets: Clear PII cells (not the row — organizer needs slot visibility)
 //! - On-chain: Cannot delete — disclosed in privacy policy as technical limitation
 
-use axum::{
-    Extension,
-    extract::{Query, State},
-};
+use axum::{Extension, extract::Query};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -54,7 +51,7 @@ pub struct DeleteRequestQuery {
 /// (verified identity — cannot impersonate another user).
 #[worker::send]
 pub async fn delete_request(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
     Query(query): Query<DeleteRequestQuery>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
@@ -337,7 +334,7 @@ pub async fn delete_request(
 /// Email from the JWT; no-store (per-person).
 #[worker::send]
 pub async fn marketing_consent(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
     let email = claims.email.to_lowercase();
@@ -358,7 +355,7 @@ pub async fn marketing_consent(
 /// developer profile, matching the address case-insensitively (#116, #117).
 #[worker::send]
 pub async fn unsubscribe_marketing(
-    State(state): State<AppState>,
+    crate::state::RequestState(state): crate::state::RequestState,
     Extension(claims): Extension<Claims>,
 ) -> Result<ApiOk<serde_json::Value>, WorkerError> {
     let email = claims.email.to_lowercase();

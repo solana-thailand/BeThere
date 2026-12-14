@@ -19,8 +19,19 @@ pub(super) enum CheckInState {
     NotApproved(Box<AttendeeData>),
     /// Attendee is not In-Person (e.g. Online/Virtual).
     NotInPerson(Box<AttendeeData>),
-    /// Attendee not found by api_id.
-    NotFound,
+    /// The lookup failed; the reason decides what staff are told.
+    NotFound(crate::api::LookupFailure),
+    /// The QR is a ticket issued by the other deployment (a production ticket
+    /// on the staging scanner, or the reverse). Its database is not this one,
+    /// so a lookup could only say "not found" (12 Dec 2026).
+    WrongSystem {
+        ticket_env: event_checkin_domain::deploy_env::DeployEnv,
+        /// The host that issued the ticket, for a link to its scanner.
+        ticket_host: String,
+    },
+    /// The server could not be reached; the scan was judged from the roster
+    /// snapshot kept on this phone.
+    Offline(super::offline::OfflineCard),
     /// Performing the check-in POST request.
     CheckingIn { name: String, _id: String },
     /// Check-in succeeded.

@@ -5,6 +5,7 @@ pub mod credit_payout;
 pub mod deposit_copy;
 pub mod event_window;
 pub mod lazy_script;
+pub mod linkify;
 pub mod money;
 pub mod og_card;
 pub mod poll_policy;

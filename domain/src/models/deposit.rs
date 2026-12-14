@@ -445,6 +445,10 @@ pub struct DepositStatusResponse {
     /// page must say so before the attendee submits.
     #[serde(default)]
     pub slip_vision_enabled: bool,
+    /// Signature of the on-chain refund of this attendee's USDC deposit, once
+    /// the Worker has seen it (.issues/199). `None` until then, and for THB.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usdc_refund_tx: Option<String>,
 }
 
 /// Request body for POST /api/deposit/thb/verify — admin verifies/rejects a slip.

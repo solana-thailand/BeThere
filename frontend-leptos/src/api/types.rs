@@ -118,6 +118,46 @@ pub struct ApiError {
     pub status: u16,
 }
 
+/// Message prefix `fetch.rs` gives a fetch that got no response at all.
+pub(crate) const NETWORK_ERROR_PREFIX: &str = "Fetch failed";
+
+impl ApiError {
+    /// The request never got a response (dropped connection, offline). Not
+    /// every `status: 0` is this: an unparsable body or a `success:false`
+    /// envelope also carry 0, and retrying those cannot help.
+    pub(crate) fn is_network(&self) -> bool {
+        self.status == 0 && self.message.starts_with(NETWORK_ERROR_PREFIX)
+    }
+
+    /// Why a door lookup failed, in the terms staff can act on.
+    pub fn lookup_failure(&self) -> LookupFailure {
+        match self.status {
+            _ if self.is_network() => LookupFailure::Offline,
+            401 => LookupFailure::SignedOut,
+            403 => LookupFailure::NoAccess,
+            404 => LookupFailure::NotFound,
+            status => LookupFailure::Server(status),
+        }
+    }
+}
+
+/// A failed attendee lookup at the door. Until 13 Dec 2026 every one of
+/// these read "No matching attendee found", so an expired session or a
+/// staff account without access looked exactly like a fake ticket.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LookupFailure {
+    /// No ticket with this id in the selected event.
+    NotFound,
+    /// The session expired (the API layer also sends the user to log in).
+    SignedOut,
+    /// Signed in, but not staff or organizer for this event.
+    NoAccess,
+    /// The request never got a response.
+    Offline,
+    /// Anything else; `0` when the reply could not be read.
+    Server(u16),
+}
+
 impl std::fmt::Display for ApiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "API error ({}): {}", self.status, self.message)
@@ -351,6 +391,9 @@ pub struct DepositInfo {
     /// already-held state and hides the CTA on reload (Issue #061 idempotency).
     #[serde(default)]
     pub held_as_credit: bool,
+    /// Signature of the on-chain refund of a USDC deposit (.issues/199).
+    #[serde(default)]
+    pub refund_tx: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

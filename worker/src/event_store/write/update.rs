@@ -343,10 +343,16 @@ pub fn apply_update(config: &mut EventConfig, req: &UpdateEventRequest) -> Resul
         config.video_url = v.trim().to_string();
     }
     if let Some(ref v) = req.event_format {
-        config.event_format = v.clone();
-        if v.has_in_person() {
+        // Turn deposits on only when the event GAINS an in-person track and
+        // the request does not say otherwise. The admin form sends the format
+        // with every save; forcing deposits on for any in-person format
+        // undid "deposit off" on a free meetup at the next save, leaving it
+        // deposit-required with no amount to pay.
+        let gains_in_person = !config.event_format.has_in_person() && v.has_in_person();
+        if gains_in_person && req.deposit_enabled.is_none() {
             config.deposit_enabled = true;
         }
+        config.event_format = v.clone();
     }
     if let Some(v) = req.require_contact_info {
         config.require_contact_info = v;

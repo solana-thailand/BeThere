@@ -5,6 +5,7 @@ use leptos::task::spawn_local;
 use leptos_meta::Title;
 
 use super::burner::{burner_address, burner_supported, forget_burner};
+use super::faucet_only::FaucetOnly;
 use super::signer::{Signer, connect, sign_and_send};
 use super::steps::{STEPS, Step, countdown};
 use crate::api::{
@@ -260,6 +261,7 @@ pub fn Sandbox() -> impl IntoView {
                     <p class="sandbox-error" role="alert">{tr(|l| td_string!(l, sandbox.unsupported))}</p>
                 }.into_any(),
                 Load::Ready(_) => view! {
+                    <FaucetOnly explorer_tx=explorer_tx />
                     {move || not_started().then(|| view! {
                         <div class="sandbox-signer" role="group" aria-label=tr(|l| td_string!(l, sandbox.signer_title))>
                             <h2 class="sandbox-signer-title">{tr(|l| td_string!(l, sandbox.signer_title))}</h2>

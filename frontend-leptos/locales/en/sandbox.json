@@ -45,5 +45,11 @@
   "faucet_sol": "SOL: faucet.solana.com",
   "faucet_usdc": "USDC: faucet.circle.com (choose Solana Devnet)",
   "notice_own": "You are using your own wallet on Solana devnet: test tokens only, no real money moves.",
-  "wallet_label_own": "Your wallet"
+  "wallet_label_own": "Your wallet",
+  "faucet_only_title": "Test USDC for a BeThere event",
+  "faucet_only_body": "Going to an event that takes its deposit on devnet? Set your wallet to Devnet, paste its address here, and the faucet sends 1 test USDC plus a little test SOL for fees. Nothing to sign. Not real money.",
+  "faucet_only_placeholder": "Your Solana wallet address",
+  "faucet_only_button": "Send test USDC to this wallet",
+  "faucet_only_sent": "Sent. Check your wallet on Devnet; it can take a few seconds.",
+  "faucet_only_bad_address": "That doesn't look like a Solana address. Copy it from your wallet and paste it here."
 }
