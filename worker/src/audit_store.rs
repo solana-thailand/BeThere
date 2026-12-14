@@ -57,6 +57,10 @@ pub enum AuditAction {
     EscrowClosed,
     EscrowReinitialized,
     EscrowRolloverInitiated,
+    /// Postponed on chain (`reschedule_event`) and the event times moved.
+    EscrowRescheduled,
+    /// Cancelled on chain (`cancel_event`): every deposit refundable.
+    EscrowCancelled,
 
     // Deposit lifecycle
     DepositSubmitted,

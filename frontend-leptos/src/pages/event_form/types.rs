@@ -99,7 +99,7 @@ pub(super) fn generate_slug(name: &str) -> String {
 }
 
 /// Parse an ISO date string or epoch ms string to epoch milliseconds.
-pub(super) fn parse_date_to_ms(date_str: &str) -> Option<i64> {
+pub(crate) fn parse_date_to_ms(date_str: &str) -> Option<i64> {
     if date_str.is_empty() {
         return None;
     }
@@ -148,7 +148,7 @@ pub fn format_date_display(ms: i64) -> String {
 }
 
 /// Format epoch milliseconds to datetime-local input format (YYYY-MM-DDTHH:MM).
-pub(super) fn format_datetime_local(ms: i64) -> String {
+pub(crate) fn format_datetime_local(ms: i64) -> String {
     if ms == 0 {
         return String::new();
     }

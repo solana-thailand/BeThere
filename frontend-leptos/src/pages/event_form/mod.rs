@@ -20,6 +20,7 @@ mod settings;
 mod sheets;
 mod sponsors;
 mod types;
+pub(crate) use types::{format_datetime_local, parse_date_to_ms};
 
 pub use component::EventFormComponent;
 pub use types::{

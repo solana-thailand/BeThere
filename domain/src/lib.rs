@@ -7,6 +7,7 @@ pub mod calendar;
 
 pub mod config;
 pub mod deploy_env;
+pub mod escrow_schedule;
 pub mod image_kind;
 pub mod models;
 pub mod money;
