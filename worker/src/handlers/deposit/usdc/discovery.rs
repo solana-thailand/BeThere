@@ -3,26 +3,9 @@
 use super::rpc::parse_signatures_for_address_response;
 use crate::crypto::LogRedactor;
 
-/// Discover the most recent deposit TX signature for an attendee on-chain.
-///
-/// Recovery path for the scenario where the deposit record exists with a
-/// known `wallet_address` but no recorded `tx_signature` — e.g., the webhook
-/// that normally records the signature was never called (network drop, worker
-/// restart, frontend bug) but the on-chain deposit succeeded. This derives
-/// the AttendeeDeposit PDA from `[b"deposit", escrow, attendee]` and queries
-/// `getSignaturesForAddress` to find the deposit transaction.
-///
-/// Returns `Some(signature)` if a confirmed, error-free signature exists, or
-/// `None` if the PDA has no transaction history or the RPC failed. The caller
-/// is expected to feed the returned signature back through
-/// [`verify_tx_with_signer`] to confirm the signer matches the expected
-/// attendee wallet before marking the deposit as verified.
-pub(crate) async fn discover_deposit_tx_on_chain(
-    rpc_url: &str,
-    escrow_address: &str,
-    attendee_wallet: &str,
-    redactor: LogRedactor<'_>,
-) -> Option<String> {
+/// The attendee's `AttendeeDeposit` PDA, `[b"deposit", escrow, attendee]`, in
+/// base58. `None` (logged) when an address does not parse.
+pub(super) async fn deposit_pda_b58(escrow_address: &str, attendee_wallet: &str) -> Option<String> {
     use crate::solana_escrow::{escrow_program_id, pubkey_from_base58, pubkey_to_base58};
 
     // Derive the AttendeeDeposit PDA: seeds = [b"deposit", escrow, attendee].
@@ -68,7 +51,30 @@ pub(crate) async fn discover_deposit_tx_on_chain(
         }
     };
 
-    let deposit_pda_b58 = pubkey_to_base58(&deposit_pda);
+    Some(pubkey_to_base58(&deposit_pda))
+}
+
+/// Discover the most recent deposit TX signature for an attendee on-chain.
+///
+/// Recovery path for the scenario where the deposit record exists with a
+/// known `wallet_address` but no recorded `tx_signature` — e.g., the webhook
+/// that normally records the signature was never called (network drop, worker
+/// restart, frontend bug) but the on-chain deposit succeeded. This derives
+/// the AttendeeDeposit PDA from `[b"deposit", escrow, attendee]` and queries
+/// `getSignaturesForAddress` to find the deposit transaction.
+///
+/// Returns `Some(signature)` if a confirmed, error-free signature exists, or
+/// `None` if the PDA has no transaction history or the RPC failed. The caller
+/// is expected to feed the returned signature back through
+/// [`verify_tx_with_signer`] to confirm the signer matches the expected
+/// attendee wallet before marking the deposit as verified.
+pub(crate) async fn discover_deposit_tx_on_chain(
+    rpc_url: &str,
+    escrow_address: &str,
+    attendee_wallet: &str,
+    redactor: LogRedactor<'_>,
+) -> Option<String> {
+    let deposit_pda_b58 = deposit_pda_b58(escrow_address, attendee_wallet).await?;
 
     // Issue 070: the AttendeeDeposit PDA is derived from the attendee wallet,
     // so publishing it raw re-exposes the wallet to anyone reading the log.
