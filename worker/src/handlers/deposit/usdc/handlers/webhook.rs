@@ -35,11 +35,11 @@ pub async fn deposit_webhook_handler(
     };
 
     let is_jwt_authed = if !is_webhook_authed {
-        // Try JWT verification
-        let token = auth_header
-            .strip_prefix("Bearer ")
-            .map(|s| Some(s.to_string()))
-            .unwrap_or(None);
+        // Try JWT verification, from the Bearer header or the session cookie.
+        // A browser signed in by cookie only sends no Bearer; reading the header
+        // alone 401'd the wallet's signature after the USDC had already moved,
+        // and the 401 bounced the page to /login (.issues/199, 2026-12-14).
+        let token = crate::auth::extract_token_from_headers(&headers);
         match crate::auth::verify_token(&token, &state).await {
             Ok(_) => true,
             Err(e) => {
