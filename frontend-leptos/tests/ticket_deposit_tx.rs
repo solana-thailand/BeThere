@@ -18,6 +18,7 @@ fn info(method: DepositMethod, verified: bool) -> DepositInfo {
         refund_proof_url: None,
         refunded_at: None,
         held_as_credit: false,
+        refund_tx: None,
     }
 }
 

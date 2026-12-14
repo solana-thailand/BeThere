@@ -391,6 +391,9 @@ pub struct DepositInfo {
     /// already-held state and hides the CTA on reload (Issue #061 idempotency).
     #[serde(default)]
     pub held_as_credit: bool,
+    /// Signature of the on-chain refund of a USDC deposit (.issues/199).
+    #[serde(default)]
+    pub refund_tx: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

@@ -5,9 +5,12 @@ mod discovery;
 mod gating;
 mod handlers;
 mod recover;
+mod refund_seen;
 mod rpc;
 mod types;
 
+#[cfg(test)]
+mod refund_seen_tests;
 #[cfg(test)]
 mod tests;
 
@@ -29,6 +32,7 @@ pub use handlers::{
 pub(crate) use confirm::verify_and_confirm_deposit;
 pub(crate) use gating::check_and_switch_deadline;
 pub(crate) use recover::recover_and_verify_deposit;
+pub(crate) use refund_seen::find_usdc_refund;
 pub use types::{
     ConfirmDepositQuery, ConfirmDepositResponse, DepositTxQuery, DepositTxResponse,
     UpdateDepositSignatureRequest,

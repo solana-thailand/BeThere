@@ -231,6 +231,21 @@ pub async fn get_public_ticket(
         None => None,
     };
 
+    // A USDC refund is signed straight from the wallet; the chain is the only
+    // record of it (.issues/199).
+    let usdc_refund = match deposit_status.as_ref() {
+        Some(d) => {
+            crate::handlers::deposit::usdc::find_usdc_refund(
+                &state,
+                &event,
+                d,
+                chrono::Utc::now().timestamp_millis(),
+            )
+            .await
+        }
+        None => None,
+    };
+
     // thb_deposit was fetched concurrently with deposit_status above (join!).
     let deposit_info = deposit_status.as_ref().map(|d| {
         serde_json::json!({
@@ -239,11 +254,16 @@ pub async fn get_public_ticket(
             "method": d.method.to_string(),
             "verified": d.verified,
             "currency": d.currency,
-            "refunded": thb_deposit.as_ref().is_some_and(|t| t.refunded),
+            "refunded": thb_deposit.as_ref().is_some_and(|t| t.refunded) || usdc_refund.is_some(),
             "refund_proof_url": thb_deposit.as_ref().and_then(|t| t.refund_proof_url.clone()),
             // When the refund was recorded (RFC 3339), so the ticket can say
             // "returned on <date>" (.plans/048).
-            "refunded_at": thb_deposit.as_ref().and_then(|t| t.refunded_at.clone()),
+            "refunded_at": thb_deposit
+                .as_ref()
+                .and_then(|t| t.refunded_at.clone())
+                .or_else(|| usdc_refund.as_ref().and_then(|r| r.at.clone())),
+            // The on-chain refund of a USDC deposit, for an explorer link.
+            "refund_tx": usdc_refund.as_ref().map(|r| r.signature.clone()),
             // Whether the attendee converted this deposit to rolling credit
             // (distinct from `refunded`). Drives the frontend HoldDepositCard's
             // already-held state and prevents re-showing the CTA on reload.
@@ -318,7 +338,8 @@ pub async fn get_public_ticket(
             // For USDC, refund is tracked on-chain (escrow indexer). The deposit_status
             // itself doesn't carry a `refunded` flag, so we check thb_deposit as a
             // fallback — USDC deposits won't have a thb_deposit record, so this is None.
-            thb_deposit.is_none() || !thb_deposit.as_ref().is_some_and(|t| t.refunded)
+            (thb_deposit.is_none() || !thb_deposit.as_ref().is_some_and(|t| t.refunded))
+                && usdc_refund.is_none()
         });
 
         if is_usdc_verified

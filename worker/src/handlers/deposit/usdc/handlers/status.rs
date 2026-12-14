@@ -72,6 +72,20 @@ pub async fn get_deposit_status_handler(
 
     let usdc_deposits_accepted = event.accepts_usdc_deposits();
 
+    // A USDC refund is signed straight from the wallet; the chain is the only
+    // record of it (.issues/199). Found, the page stops offering the refund.
+    let usdc_refund_tx = match status.as_ref() {
+        Some(s) => crate::handlers::deposit::usdc::find_usdc_refund(
+            &state,
+            &event,
+            s,
+            chrono::Utc::now().timestamp_millis(),
+        )
+        .await
+        .map(|r| r.signature),
+        None => None,
+    };
+
     // --- Refund window inputs (plan 005 §3.2 — divergence fix #19) ---
     // The on-chain refund instruction enforces a two-path model:
     //   - checked-in attendee → refund window [event_end, ∞)
@@ -125,5 +139,6 @@ pub async fn get_deposit_status_handler(
         in_person_available,
         usdc_deposits_accepted,
         slip_vision_enabled: state.slip_vision_key.is_some(),
+        usdc_refund_tx,
     }))
 }
