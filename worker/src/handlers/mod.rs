@@ -2,6 +2,7 @@ pub mod admin_person_emails;
 pub mod adventure;
 pub mod attendee;
 pub mod auth;
+pub mod badge;
 pub mod bot_check;
 pub mod campaigns;
 pub mod capacity;
@@ -154,6 +155,11 @@ pub fn routes(state: AppState) -> Router<()> {
         .route("/sandbox/config", get(sandbox::config))
         // "I showed up" page data (Super GOAT SG4): no-store, so a revoke is final at once.
         .route("/public/showed/{token}", get(showed::public_page))
+        // Solana badge app "bethere": badge-signed (crate::badge::verify), no session.
+        .route("/badge/pair", post(badge::pair_start))
+        .route("/badge/tickets", get(badge::badge_tickets))
+        .route("/badge/command", post(badge::badge_command))
+        .route("/badge/key", get(badge::command_key))
         .layer(middleware::from_fn(crate::middleware::cache_no_store_layer));
 
     let public = Router::new()
@@ -357,6 +363,13 @@ pub fn routes(state: AppState) -> Router<()> {
         // Your record (Super GOAT SG1): own door history and badges only.
         .route("/me/record", get(me_record::my_record))
         .route("/me/regular/{slug}", get(me_regular::my_regular))
+        // Link a badge (shown by the badge app), list and unlink your badges.
+        .route(
+            "/badge/pair/{code}",
+            get(badge::pair_view).post(badge::pair_confirm),
+        )
+        .route("/me/badges", get(badge::my_badges))
+        .route("/me/badges/{badge_id}", delete(badge::unlink_badge))
         // Sandbox rent reclaim on demand (super admin, SG3).
         .route("/sandbox/reclaim", post(sandbox::reclaim_now))
         .route(

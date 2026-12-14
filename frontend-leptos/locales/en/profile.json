@@ -70,5 +70,20 @@
   "email_needs_google": "Sign in with Google first — wallet sessions can't link emails.",
   "email_expired": "The link request expired — please try again.",
   "email_cancelled": "Google sign-in was cancelled.",
-  "email_failed": "Could not link that email. Please try again."
+  "email_failed": "Could not link that email. Please try again.",
+  "badge_pair_page": "Link your badge — BeThere",
+  "badge_pair_title": "Link your badge",
+  "badge_pair_signin": "Sign in to link this badge to your BeThere account.",
+  "badge_pair_signin_cta": "Sign in with Google",
+  "badge_pair_ask": "Link badge {badge} to {email}? The badge will show your upcoming tickets, including the QR code staff scan at the door.",
+  "badge_pair_confirm": "Link this badge",
+  "badge_pair_done": "Linked. Your badge shows your tickets within a few seconds.",
+  "badge_pair_gone": "This code expired or was already used. Start again on the badge.",
+  "badge_pair_error": "Could not link the badge. Try again.",
+  "badges": "Badges",
+  "badges_none": "No badge linked",
+  "badges_hint": "A linked badge shows your upcoming tickets. Unlink a badge you lent or lost.",
+  "badge_line": "Badge {badge}",
+  "badge_unlink": "Unlink",
+  "badge_unlink_failed": "Could not unlink the badge. Try again."
 }

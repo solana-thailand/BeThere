@@ -58,7 +58,7 @@ extern "C" {
 }
 use crate::pages::login::Login;
 use crate::staff_routes::{
-    Adventure, Claim, CourseRoute, DataPrivacy, Deposit, DevDashboard, DevProfile,
+    Adventure, BadgePairRoute, Claim, CourseRoute, DataPrivacy, Deposit, DevDashboard, DevProfile,
     DiscoverRedirect, EventRecap, EventsRoute, Faq, Feedback, HomeRoute, NfcCheckin,
     OrganizersRoute, PastEvents, PostEventRegister, Privacy, ProtectedAdmin, ProtectedEventSummary,
     ProtectedLiveDashboard, ProtectedPrPack, ProtectedScanner, PublicEvent, RecordRoute,
@@ -159,6 +159,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/discover") view=DiscoverRedirect />
                     // Your record (Super GOAT SG1): own door history, signed in.
                     <Route path=path!("/me/record") view=RecordRoute />
+                    <Route path=path!("/badge/pair/:code") view=BadgePairRoute />
                     // A shared "I showed up" link (Super GOAT SG4), public.
                     <Route path=path!("/showed/:showed") view=ShowedRoute />
                     <Route path=path!("/organizers") view=OrganizersRoute />
