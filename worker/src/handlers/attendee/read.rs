@@ -457,7 +457,7 @@ fn public_checked_in_by(by: Option<String>) -> Option<String> {
 }
 
 /// Mask an email address for privacy: "john@example.com" → "j***@example.com".
-fn mask_email(email: &str) -> String {
+pub(crate) fn mask_email(email: &str) -> String {
     let Some((local, domain)) = email.split_once('@') else {
         return "***".to_string();
     };
