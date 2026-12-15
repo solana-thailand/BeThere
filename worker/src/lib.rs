@@ -3,6 +3,8 @@
 mod adventure;
 mod audit_store;
 mod auth;
+/// Why a sign-in callback failed; pinned by `tests/oauth_callback_reason.rs`.
+pub use auth::CallbackFailure;
 mod claim;
 mod cleanup;
 pub mod courses;

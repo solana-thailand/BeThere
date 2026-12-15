@@ -135,11 +135,47 @@ fn build_auth_url(state: &AppState, redirect: Option<&str>, prompt: &str) -> Str
     format!("https://accounts.google.com/o/oauth2/v2/auth?{params}")
 }
 
+/// Why a sign-in callback failed, as a word safe to put in a redirect URL
+/// (`/login?error=auth_failed&reason=…`): no personal data, no `://`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CallbackFailure {
+    /// Google refused the code (`invalid_grant`): already redeemed, expired,
+    /// or issued for another sign-in. A fresh sign-in fixes it.
+    CodeUsed,
+    /// The Google account has no verified email we can register under.
+    UnverifiedEmail,
+    /// Anything else from Google (network, 5xx, malformed answer).
+    GoogleError,
+}
+
+impl CallbackFailure {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::CodeUsed => "code_used",
+            Self::UnverifiedEmail => "unverified_email",
+            Self::GoogleError => "google_error",
+        }
+    }
+
+    /// Classify the token-exchange error text. Google answers a dead code with
+    /// HTTP 400 and `"error": "invalid_grant"` in the body.
+    pub fn from_exchange_error(detail: &str) -> Self {
+        match detail.contains("invalid_grant") {
+            true => Self::CodeUsed,
+            false => Self::GoogleError,
+        }
+    }
+}
+
 /// Handle the OAuth callback: exchange the authorization code for tokens,
-/// fetch user info from Google, and return the user info.
+/// fetch user info from Google, and return the user info. On failure, the
+/// reason plus the detail for the log (the detail never reaches the browser).
 ///
 /// Uses `worker::Fetch` via `crate::http` instead of `reqwest`.
-pub async fn handle_callback(code: &str, state: &AppState) -> Result<GoogleUserInfo, String> {
+pub async fn handle_callback(
+    code: &str,
+    state: &AppState,
+) -> Result<GoogleUserInfo, (CallbackFailure, String)> {
     let config = &state.config.google_oauth;
 
     // Exchange code for tokens
@@ -150,12 +186,16 @@ pub async fn handle_callback(code: &str, state: &AppState) -> Result<GoogleUserI
         config.redirect_uri.clone(),
     );
 
-    let token_response = http::exchange_oauth_code(&token_request).await?;
+    let token_response = http::exchange_oauth_code(&token_request)
+        .await
+        .map_err(|e| (CallbackFailure::from_exchange_error(&e), e))?;
 
     // Fetch user info using the access token
-    let user_info = http::fetch_user_info(&token_response.access_token).await?;
+    let user_info = http::fetch_user_info(&token_response.access_token)
+        .await
+        .map_err(|e| (CallbackFailure::GoogleError, e))?;
 
-    validate_google_identity(&user_info)?;
+    validate_google_identity(&user_info).map_err(|e| (CallbackFailure::UnverifiedEmail, e))?;
     Ok(user_info)
 }
 
