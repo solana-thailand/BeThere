@@ -80,15 +80,43 @@ pub async fn auth_callback(
         return Redirect::to("/login?error=missing_code").into_response();
     };
 
+    // A keyed fingerprint of the one-time code, never the code: two log lines
+    // with the same fingerprint are the same sign-in loaded twice.
+    let code_fingerprint = state.log_fingerprint(&code);
+    tracing::info!(%code_fingerprint, "oauth callback received");
+
     // Exchange code for user info via Google APIs (uses worker::Fetch)
     let user_info = match auth::handle_callback(&code, &state).await {
         Ok(info) => info,
-        Err(ref e) => {
-            tracing::error!("oauth callback failed: {e}");
-            return match email_link_state {
-                Some(_) => Redirect::to("/profile?email_link=error"),
-                None => Redirect::to("/login?error=auth_failed"),
+        Err((reason, ref detail)) => {
+            tracing::error!(
+                %code_fingerprint,
+                reason = reason.as_str(),
+                "oauth callback failed: {detail}"
+            );
+            if email_link_state.is_some() {
+                return Redirect::to("/profile?email_link=error").into_response();
             }
+            // The same callback URL loaded a second time (a reopened tab, a
+            // double tap, Back): the first load already signed this browser
+            // in, so the dead code is not news. Carry on instead of showing
+            // an error over a working session.
+            let token = auth::extract_token_from_headers(&headers);
+            if reason == auth::CallbackFailure::CodeUsed
+                && auth::verify_token(&token, &state).await.is_ok()
+            {
+                let target = query
+                    .state
+                    .as_deref()
+                    .and_then(event_checkin_domain::validation::safe_redirect_path)
+                    .unwrap_or("/");
+                tracing::info!(%code_fingerprint, "oauth code already used; session present, continuing");
+                return Redirect::to(target).into_response();
+            }
+            return Redirect::to(&format!(
+                "/login?error=auth_failed&reason={}",
+                reason.as_str()
+            ))
             .into_response();
         }
     };
