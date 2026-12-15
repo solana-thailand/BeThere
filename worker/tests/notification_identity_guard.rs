@@ -7,7 +7,11 @@ fn only_verified_google_callback_can_mint_email_attestation() {
     let issuer = callback.find("create_verified_email_jwt(").unwrap();
     assert!(callback[..issuer].contains("auth::handle_callback(&code, &state).await"));
     let validator = include_str!("../src/auth.rs");
-    assert!(validator.contains("validate_google_identity(&user_info)?"));
+    // The failure is tagged with a reason for the login page (CallbackFailure),
+    // but must still stop the callback before any session is minted.
+    assert!(validator.contains(
+        "validate_google_identity(&user_info).map_err(|e| (CallbackFailure::UnverifiedEmail, e))?"
+    ));
     let wallet_flow = callback.split("pub async fn wallet_verify").last().unwrap();
     assert!(!wallet_flow.contains("create_verified_email_jwt("));
 }
