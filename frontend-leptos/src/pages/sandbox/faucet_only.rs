@@ -13,6 +13,45 @@ use crate::locale::tr;
 /// The anchor the event page's deposit card links to (`/sandbox#faucet`).
 pub const FAUCET_ANCHOR: &str = "faucet";
 
+/// Query key carrying the page an attendee came from (`/sandbox?back=…`).
+/// With it the sandbox shows only the faucet and a way back: the deposit
+/// walkthrough below it is a different thing, and attendees sent to fetch
+/// test USDC kept working through it (lunch, 2026-12-15).
+pub const BACK_PARAM: &str = "back";
+
+/// `back` when it is a path on this site: one leading `/`, not `//` (another
+/// host), no backslash, printable ASCII only. Anything else is ignored.
+pub fn safe_back(back: &str) -> Option<&str> {
+    let on_site = back.starts_with('/') && !back.starts_with("//");
+    let plain = back.bytes().all(|b| b.is_ascii_graphic() && b != b'\\');
+    (on_site && plain && back.len() <= 512).then_some(back)
+}
+
+/// The faucet link for an attendee on `back` (a path on this site).
+pub fn faucet_href(back: &str) -> String {
+    let mut encoded = String::with_capacity(back.len() * 3);
+    for b in back.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => {
+                encoded.push(b as char)
+            }
+            _ => encoded.push_str(&format!("%{b:02X}")),
+        }
+    }
+    format!("/sandbox?{BACK_PARAM}={encoded}#{FAUCET_ANCHOR}")
+}
+
+/// The faucet link back to the page the browser is on now (path + query).
+pub fn faucet_href_here() -> String {
+    let here = web_sys::window()
+        .and_then(|w| {
+            let l = w.location();
+            Some(format!("{}{}", l.pathname().ok()?, l.search().ok()?))
+        })
+        .unwrap_or_else(|| "/".to_string());
+    faucet_href(&here)
+}
+
 /// A Solana address as typed or pasted: base58, 32 to 44 characters.
 /// The Worker decodes it properly; this only spares a pointless request.
 pub fn looks_like_address(text: &str) -> bool {
@@ -22,7 +61,12 @@ pub fn looks_like_address(text: &str) -> bool {
 }
 
 #[component]
-pub fn FaucetOnly(explorer_tx: fn(&str) -> String) -> impl IntoView {
+pub fn FaucetOnly(
+    explorer_tx: fn(&str) -> String,
+    /// Where the attendee came from; shows a "Back" button when set.
+    #[prop(optional)]
+    back: Option<String>,
+) -> impl IntoView {
     let address = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
     let sent = RwSignal::new(None::<String>);
@@ -84,6 +128,11 @@ pub fn FaucetOnly(explorer_tx: fn(&str) -> String) -> impl IntoView {
                 </p>
             })}
             {move || error.get().map(|e| view! { <p class="sandbox-error" role="alert">{e}</p> })}
+            {back.map(|href| view! {
+                <a class="btn btn-outline sandbox-action" href=href>
+                    {tr(|l| td_string!(l, sandbox.faucet_only_back))}
+                </a>
+            })}
         </section>
     }
 }

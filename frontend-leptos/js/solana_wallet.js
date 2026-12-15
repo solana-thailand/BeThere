@@ -1058,9 +1058,9 @@ export async function simulateTransactionB64(walletName, transactionB64) {
     }
 
     if (!rpcUrl) {
-      // Cannot simulate without RPC endpoint — return OK (don't block signing)
-      console.warn("[solana_wallet] simulate: no RPC URL, skipping simulation");
-      return JSON.stringify({ ok: true, skipped: true, logs: [] });
+      // Phantom and most Wallet Standard wallets expose no connection. Use
+      // the RPC this page sends through, so the check is not skipped.
+      rpcUrl = await getRpcUrl();
     }
 
     var bytes = base64ToBytes(transactionB64);
@@ -1108,7 +1108,11 @@ export async function simulateTransactionB64(walletName, transactionB64) {
       });
     }
 
-    var simResult = data.value || data.result;
+    // JSON-RPC shape: { result: { context, value: { err, logs } } }. Reading
+    // `result.err` (one level too high) made every failing simulation pass:
+    // an empty-wallet deposit then went on chain with skipPreflight and failed
+    // there (lunch, 2026-12-15, "insufficient funds").
+    var simResult = data.result && data.result.value;
     if (!simResult) {
       // Unexpected response format — don't block
       return JSON.stringify({ ok: true, skipped: true, logs: [] });
@@ -1140,6 +1144,52 @@ export async function simulateTransactionB64(walletName, transactionB64) {
     // Simulation failure should not block signing — log and continue
     console.warn("[solana_wallet] simulate: error (not blocking):", e);
     return JSON.stringify({ ok: true, skipped: true, logs: [] });
+  }
+}
+
+/**
+ * What happened to a sent transaction, read from this page's RPC.
+ *
+ * Deposits are sent with skipPreflight, so a transaction can land and fail;
+ * the server then never confirms it and the page waited forever (lunch,
+ * 2026-12-15). On failure the program logs come along so the page can say
+ * what the wallet lacked.
+ *
+ * @param {string} signature - Transaction signature (base58)
+ * @returns {Promise<string>} JSON: { state: "pending" | "landed" | "failed",
+ *          error?: string, logs?: string[] }. Never rejects: an RPC problem
+ *          reads as "pending", and the server poll carries on.
+ */
+export async function getSignatureOutcome(signature) {
+  async function rpc(rpcUrl, method, params) {
+    var response = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params }),
+    });
+    if (!response.ok) return null;
+    var data = await response.json();
+    return data.result || null;
+  }
+  try {
+    var rpcUrl = await getRpcUrl();
+    var statuses = await rpc(rpcUrl, "getSignatureStatuses", [
+      [signature],
+      { searchTransactionHistory: false },
+    ]);
+    var status = statuses && statuses.value && statuses.value[0];
+    if (!status) return JSON.stringify({ state: "pending" });
+    if (!status.err) return JSON.stringify({ state: "landed" });
+    var error = typeof status.err === "string" ? status.err : JSON.stringify(status.err);
+    var tx = await rpc(rpcUrl, "getTransaction", [
+      signature,
+      { encoding: "json", commitment: "confirmed", maxSupportedTransactionVersion: 0 },
+    ]);
+    var logs = (tx && tx.meta && tx.meta.logMessages) || [];
+    return JSON.stringify({ state: "failed", error: error, logs: logs });
+  } catch (e) {
+    console.warn("[solana_wallet] getSignatureOutcome failed:", e);
+    return JSON.stringify({ state: "pending" });
   }
 }
 
