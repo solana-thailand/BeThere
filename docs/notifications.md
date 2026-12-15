@@ -41,9 +41,21 @@ for quota (403/429) is retried later; after five tries it is `failed`, and the
 organizer's **Notifications** panel can retry it. The ticket page, deposit page
 and in-app inbox show the same status whether or not a mail arrives.
 
-Mail goes out as plain text (the text body carries every link), times in
-Bangkok time in English and Thai, and a rejected slip's mail names the reason
-(`deposit_rejected`, `SlipRejectReason`).
+Every mail uses one house style (`worker/src/mail/layout.rs`): a navy BeThere
+header, a paper card, a coloured status label, the title and every sentence in
+English with Thai under it, the event in a dashed "ticket stub" (Event, When,
+Where), one orange button and quieter links under it. It goes out as
+`multipart/alternative` (`mail/message.rs`): a plain-text part built from the
+same data, which carries every word and link of the HTML (test
+`the_text_body_carries_every_link_of_the_html_one`), then the HTML. Inline
+styles and tables only (no `<style>`, web fonts or images); every text colour
+is at least 4.5:1 on its background, so the button has ink text on the brand
+orange (white would be 3.07:1). Times are Bangkok time in English and Thai; a
+rejected slip's mail names the reason (`deposit_rejected`, `SlipRejectReason`).
+The subscriber announcer still sends plain text.
+
+Preview every kind as `.html` and `.txt`:
+`BETHERE_MAIL_PREVIEW_DIR=/tmp/mail cargo test -p event-checkin-worker --lib write_mail_previews -- --ignored`.
 
 BeThere creates registration confirmations, event reminders, deposit confirmations,
 rejected-slip notices and refund notices for **new self-registrations with proven email ownership**.

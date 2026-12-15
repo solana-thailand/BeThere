@@ -57,7 +57,24 @@ multi-seat booking.
 - Credit payouts (`credit_ledger` reason `refund`): they belong to a person,
   not an event and attendee, which the outbox is keyed by.
 
+## Built: one house style for every mail (owner, 2026-12-15: "styled to a standard first")
+
+Before this, the Gmail path sent plain text only; the HTML each kind built was
+dropped. Now every kind renders through `mail::layout` and goes out as
+`multipart/alternative` (details in `docs/notifications.md`). Checked by eye:
+desktop (680 px) and mobile (375 px, in an iframe) screenshots of every kind
+from headless Chrome; tests pin that the text part carries every HTML link and
+that the multipart message decodes back to both bodies.
+
 ## Before clearing `NOTIFICATIONS_ONLY_TO`: the held backlog
+
+**Read on prod, 2026-12-15 (owner go to run them):** 3 `deposit_confirmed`
+and 4 `reminder` rows held, all for the 19 Dec lunch (reminders due 18 Dec
+04:30 UTC); 181 `survey` rows from September, older than the survey's 3-day
+limit and so withheld by the age guard; one mail ever accepted (the 6 Dec
+test). Clearing the list would send 3 mails at once. Only 3–4 of the lunch's
+attendees are enrolled, because enrollment needs a verified Google
+self-registration.
 
 Clearing the list releases every held row that is still within its age limit
 (`NOTIFICATIONS_STALENESS = "report"` keeps older ones back: reminder 2 days,

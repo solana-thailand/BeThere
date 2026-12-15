@@ -1,6 +1,7 @@
-//! One plain-text mail as Gmail's `users.messages.send` wants it: RFC 5322,
-//! UTF-8 throughout (Thai subjects as RFC 2047 encoded words, the body as
-//! base64), with one-click unsubscribe headers (RFC 8058), then base64url.
+//! One mail as Gmail's `users.messages.send` wants it: RFC 5322, UTF-8
+//! throughout (Thai subjects as RFC 2047 encoded words, bodies as base64), with
+//! one-click unsubscribe headers (RFC 8058), then base64url. Plain text alone,
+//! or `multipart/alternative` (text, then HTML) when an HTML body is given.
 
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
@@ -13,6 +14,8 @@ pub struct Mail<'a> {
     pub to: &'a str,
     pub subject: &'a str,
     pub text: &'a str,
+    /// The same content as HTML (`mail::layout`). `None` sends text only.
+    pub html: Option<&'a str>,
     /// The one-click unsubscribe endpoint (POST), for `List-Unsubscribe`.
     /// `None` for service mail about the person's own registration (the
     /// event notifications), which is not a list they can leave.
@@ -42,27 +45,55 @@ pub fn rfc5322(mail: &Mail<'_>) -> Option<String> {
         Some(url) => Some(single_line(url)?),
         None => None,
     };
-    let body = STANDARD.encode(mail.text.replace("\r\n", "\n").replace('\n', "\r\n"));
-    let wrapped: Vec<&str> = body
-        .as_bytes()
-        .chunks(76)
-        .map(|c| std::str::from_utf8(c).unwrap_or_default())
-        .collect();
     let mut lines = vec![
         format!("From: {} <{from}>", header_word(mail.from_name)),
         format!("To: <{to}>"),
         format!("Subject: {}", header_word(mail.subject)),
         "MIME-Version: 1.0".to_string(),
-        "Content-Type: text/plain; charset=UTF-8".to_string(),
-        "Content-Transfer-Encoding: base64".to_string(),
     ];
     if let Some(unsub) = unsub {
         lines.push(format!("List-Unsubscribe: <{unsub}>"));
         lines.push("List-Unsubscribe-Post: List-Unsubscribe=One-Click".to_string());
     }
-    lines.push(String::new());
-    lines.push(wrapped.join("\r\n"));
+    let text_part = base64_lines(mail.text);
+    match mail.html {
+        None => {
+            lines.push("Content-Type: text/plain; charset=UTF-8".to_string());
+            lines.push("Content-Transfer-Encoding: base64".to_string());
+            lines.push(String::new());
+            lines.push(text_part);
+        }
+        Some(html) => {
+            lines.push(format!(
+                "Content-Type: multipart/alternative; boundary=\"{BOUNDARY}\""
+            ));
+            lines.push(String::new());
+            for (kind, part) in [("plain", text_part), ("html", base64_lines(html))] {
+                lines.push(format!("--{BOUNDARY}"));
+                lines.push(format!("Content-Type: text/{kind}; charset=UTF-8"));
+                lines.push("Content-Transfer-Encoding: base64".to_string());
+                lines.push(String::new());
+                lines.push(part);
+            }
+            lines.push(format!("--{BOUNDARY}--"));
+        }
+    }
     Some(lines.join("\r\n"))
+}
+
+/// The `multipart/alternative` boundary. `_` is not in the base64 alphabet, so
+/// the boundary can never occur inside a base64 part.
+pub const BOUNDARY: &str = "bethere_alt_7c1f";
+
+/// A body as base64, CRLF-normalised first, wrapped at 76 columns.
+fn base64_lines(body: &str) -> String {
+    let encoded = STANDARD.encode(body.replace("\r\n", "\n").replace('\n', "\r\n"));
+    encoded
+        .as_bytes()
+        .chunks(76)
+        .map(|c| std::str::from_utf8(c).unwrap_or_default())
+        .collect::<Vec<_>>()
+        .join("\r\n")
 }
 
 /// The `raw` field of `users.messages.send`: the message, base64url.
