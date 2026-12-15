@@ -1175,7 +1175,9 @@ export async function getSignatureOutcome(signature) {
     var rpcUrl = await getRpcUrl();
     var statuses = await rpc(rpcUrl, "getSignatureStatuses", [
       [signature],
-      { searchTransactionHistory: false },
+      // History too: a node that lags or restarted drops the recent-status
+      // cache, and a miss here would read as "pending" for the whole poll.
+      { searchTransactionHistory: true },
     ]);
     var status = statuses && statuses.value && statuses.value[0];
     if (!status) return JSON.stringify({ state: "pending" });
