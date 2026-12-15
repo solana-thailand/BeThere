@@ -12,7 +12,7 @@
 
 | Var | Meaning |
 |---|---|
-| `NOTIFICATIONS_ENABLED` | `"1"` sends; anything else leaves the queue untouched. Prod: `"0"` until the owner says go. |
+| `NOTIFICATIONS_ENABLED` | `"1"` sends; anything else leaves the queue untouched. Prod: `"1"` since 2026-12-06, limited to the project inbox by `NOTIFICATIONS_ONLY_TO`; staging `"0"`. |
 | `NOTIFICATION_TRANSPORT` | `"gmail"` (free) or anything else for Cloudflare Email Sending. |
 | `NOTIFICATIONS_KINDS` | Comma list of kinds to send; others are retired as `KIND_OFF`. |
 | `NOTIFICATIONS_ONLY_TO` | Comma list of addresses; when set, everyone else's row is held (re-checked hourly, no attempt spent) and sent once the list is cleared. |
@@ -28,6 +28,12 @@ repeated):
 |---|---|
 | In person, event with a deposit | "Your seat is confirmed" (details, ticket, calendar link) when the slip is approved; "Your payment slip needs attention" only if it is rejected; the reminder the day before. No registration mail. |
 | Online, or no deposit | "Your registration is saved" (details, ticket, calendar link); the reminder. |
+| Anyone whose deposit is refunded | "Your deposit has been refunded" (English and Thai, ticket link), once per event, at any time, even after the event or a cancelled registration (`refunded`, migration 0072). |
+
+The refund mail is queued by trigger `notification_refunded` when
+`attendees.deposit_status` becomes `refunded`, which only the THB refund
+handlers write (single, batch, manual). USDC escrow refunds are signed by the
+attendee on chain and write nothing to D1, so they send no mail yet.
 
 At 20 per hourly run the queue sends at most 460 a day, under the Gmail
 account's daily cap, which the subscriber announcer shares. A send refused
@@ -40,7 +46,7 @@ Bangkok time in English and Thai, and a rejected slip's mail names the reason
 (`deposit_rejected`, `SlipRejectReason`).
 
 BeThere creates registration confirmations, event reminders, deposit confirmations,
-and rejected-slip notices for **new self-registrations with proven email ownership**.
+rejected-slip notices and refund notices for **new self-registrations with proven email ownership**.
 Wallet sessions (including linked-email sessions), legacy sessions without the
 verification claim, imports, walk-ins, and historical registrations are not enrolled.
 Fresh Google sessions carry a signed `email_verified` attestation only after the
@@ -130,7 +136,7 @@ its kind's useful life.
 |---|---|
 | `reminder` | 2 days past `due_at` |
 | `survey` | 3 days past `due_at` |
-| `registration`, `deposit_confirmed`, `deposit_rejected` | 14 days past `due_at` |
+| `registration`, `deposit_confirmed`, `deposit_rejected`, `refunded` | 14 days past `due_at` |
 
 The ages are per kind because one cutoff cannot fit both clocks: a registration
 confirmation stays true until its event ends, which can be months out, while a

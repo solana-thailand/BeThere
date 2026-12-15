@@ -93,6 +93,7 @@ pub fn render(
         NotificationKind::DepositConfirmed => "Your seat is confirmed",
         NotificationKind::DepositRejected => "Your payment slip needs attention",
         NotificationKind::Survey => "How were the sessions?",
+        NotificationKind::Refunded => "Your deposit has been refunded",
     };
 
     // The survey is the one kind whose row no longer stands for an event.
@@ -124,6 +125,28 @@ pub fn render(
     let id = urlencoding::encode(&job.attendee_id);
     let event_id = urlencoding::encode(&job.event_id);
     let ticket = format!("{base}/ticket/{id}?event_id={event_id}");
+    // A receipt, not an invitation: no When/Where, no calendar, no deposit
+    // call to action — the money has already gone back. The ticket page shows
+    // the refund and its proof.
+    if *kind == NotificationKind::Refunded {
+        let name = clean(name);
+        let event_name = clean(&event.name);
+        return Message {
+            to: (*email).into(),
+            subject: format!("{title} — {event_name}"),
+            text: format!(
+                "Hi {name},\n\nYour deposit for {event_name} has been refunded to the account you gave us.\nมัดจำของคุณสำหรับ {event_name} คืนเข้าบัญชีที่คุณแจ้งไว้แล้ว\n\nIf you cannot find it, please contact the organizer.\nหากตรวจไม่พบยอดนี้ กรุณาติดต่อผู้จัด\n\nYour ticket: {ticket}\n\nThis is an event service message from BeThere. Sign in with your registration account to open your ticket."
+            ),
+            html: format!(
+                "<h1>{}</h1><p>Hi {},</p><p>Your deposit for <strong>{}</strong> has been refunded to the account you gave us.<br>มัดจำของคุณสำหรับ <strong>{}</strong> คืนเข้าบัญชีที่คุณแจ้งไว้แล้ว</p><p>If you cannot find it, please contact the organizer.<br>หากตรวจไม่พบยอดนี้ กรุณาติดต่อผู้จัด</p><p><a href=\"{}\">Your ticket</a></p><p>This is an event service message from BeThere. Sign in with your registration account to open your ticket.</p>",
+                escape(title),
+                escape(&name),
+                escape(&event_name),
+                escape(&event_name),
+                escape(&ticket)
+            ),
+        };
+    }
     // The survey's questions are asked by the post-event registration form, not
     // by the mail — sending someone to their ticket would be a dead end, and
     // there is nothing left to deposit for an event that is already over.
