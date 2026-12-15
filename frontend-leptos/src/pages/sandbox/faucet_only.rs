@@ -35,7 +35,12 @@ pub fn faucet_href(back: &str) -> String {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => {
                 encoded.push(b as char)
             }
-            _ => encoded.push_str(&format!("%{b:02X}")),
+            _ => {
+                const HEX: &[u8; 16] = b"0123456789ABCDEF";
+                encoded.push('%');
+                encoded.push(HEX[usize::from(b >> 4)] as char);
+                encoded.push(HEX[usize::from(b & 0xF)] as char);
+            }
         }
     }
     format!("/sandbox?{BACK_PARAM}={encoded}#{FAUCET_ANCHOR}")

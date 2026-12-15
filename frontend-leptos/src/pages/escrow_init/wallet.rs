@@ -217,8 +217,7 @@ pub async fn simulate_transaction_js(
 }
 
 /// What happened to a sent transaction on chain.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
-#[serde(tag = "state", rename_all = "lowercase")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ChainOutcome {
     /// Not seen yet, or the RPC could not say.
     Pending,
@@ -226,23 +225,41 @@ pub enum ChainOutcome {
     Landed,
     /// Landed and failed: nothing moved except the fee.
     Failed {
-        #[serde(default)]
         error: Option<String>,
-        #[serde(default)]
         logs: Vec<String>,
     },
+}
+
+/// The bridge's JSON. A plain struct, not `#[serde(tag = "state")]`: an
+/// internally tagged enum pulls in serde's buffering code, about 10 KB of
+/// first-load wasm.
+#[derive(serde::Deserialize)]
+struct RawOutcome {
+    #[serde(default)]
+    state: String,
+    #[serde(default)]
+    error: Option<String>,
+    #[serde(default)]
+    logs: Vec<String>,
 }
 
 /// Ask this page's RPC what happened to `signature`. Anything unreadable is
 /// `Pending`, so a flaky RPC never ends a wait early.
 pub async fn signature_outcome(signature: &str) -> ChainOutcome {
     let promise = signature_outcome_js_raw(signature);
-    match wasm_bindgen_futures::JsFuture::from(promise).await {
-        Ok(val) => serde_json::from_str(&val.as_string().unwrap_or_default())
-            .unwrap_or(ChainOutcome::Pending),
+    let json = match wasm_bindgen_futures::JsFuture::from(promise).await {
+        Ok(val) => val.as_string().unwrap_or_default(),
         Err(e) => {
             log::warn!("[deposit] signature outcome JS error: {e:?}");
-            ChainOutcome::Pending
+            return ChainOutcome::Pending;
         }
+    };
+    match serde_json::from_str::<RawOutcome>(&json) {
+        Ok(raw) if raw.state == "failed" => ChainOutcome::Failed {
+            error: raw.error,
+            logs: raw.logs,
+        },
+        Ok(raw) if raw.state == "landed" => ChainOutcome::Landed,
+        _ => ChainOutcome::Pending,
     }
 }
