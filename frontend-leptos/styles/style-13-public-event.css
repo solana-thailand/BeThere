@@ -935,9 +935,11 @@ a.pe-sponsor:focus-visible {
     font-size: 1rem;
 }
 .email-confirm-code {
+    /* Six digits plus their spacing must fit: 10ch clipped the last one. */
+    flex: 0 0 auto;
+    width: 8.5em;
     letter-spacing: 0.3em;
     font-variant-numeric: tabular-nums;
-    max-width: 10ch;
 }
 .email-confirm-done {
     margin: 0;

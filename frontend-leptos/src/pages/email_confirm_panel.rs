@@ -122,7 +122,7 @@ pub fn EmailConfirmPanel(#[prop(optional)] email: Option<String>) -> impl IntoVi
                     phase.set(Phase::Replace(linked_wallet));
                 }
                 Ok(EmailConfirmSent::AlreadyConfirmed) => phase.set(Phase::Done),
-                Err(e) => error.set(Some(e.message)),
+                Err(e) => error.set(Some(e.user_text())),
             }
             busy.set(false);
         });
@@ -141,7 +141,7 @@ pub fn EmailConfirmPanel(#[prop(optional)] email: Option<String>) -> impl IntoVi
             match crate::api::email_confirm_code(&body).await {
                 Ok(status) if status.confirmed => finish(status),
                 Ok(_) => error.set(None),
-                Err(e) => error.set(Some(e.message)),
+                Err(e) => error.set(Some(e.user_text())),
             }
             busy.set(false);
         });

@@ -47,3 +47,24 @@ fn the_panel_follows_the_workers_word() {
     assert!(FORM.contains("data.confirmation_sent.then(|| data.email.clone())"));
     assert!(FORM.contains("email_confirm_panel::after_wallet_registration(confirm_email)"));
 }
+
+#[test]
+fn error_text_drops_the_validation_tag() {
+    use event_checkin_frontend::api::ApiError;
+    let tagged = ApiError {
+        message: "validation error: that code is not right".to_string(),
+        status: 400,
+    };
+    assert_eq!(tagged.user_text(), "that code is not right");
+    let plain = ApiError {
+        message: "Fetch failed: offline".to_string(),
+        status: 0,
+    };
+    assert_eq!(plain.user_text(), "Fetch failed: offline");
+}
+
+#[test]
+fn the_panel_shows_plain_error_text() {
+    assert!(!PANEL.contains("Some(e.message)"));
+    assert!(PANEL.contains("e.user_text()"));
+}

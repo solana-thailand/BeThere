@@ -121,12 +121,24 @@ pub struct ApiError {
 /// Message prefix `fetch.rs` gives a fetch that got no response at all.
 pub(crate) const NETWORK_ERROR_PREFIX: &str = "Fetch failed";
 
+/// Tag the worker's `AppError::Validation` display puts before its message.
+const VALIDATION_PREFIX: &str = "validation error: ";
+
 impl ApiError {
     /// The request never got a response (dropped connection, offline). Not
     /// every `status: 0` is this: an unparsable body or a `success:false`
     /// envelope also carry 0, and retrying those cannot help.
     pub(crate) fn is_network(&self) -> bool {
         self.status == 0 && self.message.starts_with(NETWORK_ERROR_PREFIX)
+    }
+
+    /// The message without the worker's `validation error: ` tag, for text
+    /// a person reads next to the field they got wrong.
+    pub fn user_text(self) -> String {
+        match self.message.strip_prefix(VALIDATION_PREFIX) {
+            Some(rest) => rest.to_string(),
+            None => self.message,
+        }
     }
 
     /// Why a door lookup failed, in the terms staff can act on.
