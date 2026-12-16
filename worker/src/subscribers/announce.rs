@@ -89,6 +89,7 @@ pub async fn run(env: &Env, d1: &D1Database) -> Summary {
             to: &d.email,
             subject: &subject,
             text: &text,
+            html: None,
             unsubscribe_url: Some(&unsubscribe_url),
         };
         let Some(raw) = gmail_raw(&mail) else {

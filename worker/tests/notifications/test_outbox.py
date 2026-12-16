@@ -671,12 +671,13 @@ class StalenessTests(Harness):
         by accident — `ELSE 0` makes everything stale, which no assertion here
         distinguishes from a correctly tight cap."""
         ages = max_age_secs()
-        self.assertEqual(len(ages), 5, ages)
+        self.assertEqual(len(ages), 6, ages)
         names = kind_names()
         by_kind = {names[v]: secs for v, secs in ages.items()}
         self.assertEqual(by_kind['survey'], 3 * 86400)
         self.assertEqual(by_kind['reminder'], 2 * 86400)
         self.assertEqual(by_kind['registration'], 14 * 86400)
+        self.assertEqual(by_kind['refunded'], 14 * 86400)
         for kind, secs in by_kind.items():
             self.assertIn(f"WHEN '{kind}' THEN {secs}", max_age_case('kind'))
 

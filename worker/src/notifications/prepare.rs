@@ -45,11 +45,24 @@ pub(super) async fn prepare(
             ReminderTiming::Send => {}
         }
     }
-    let stmt=db.prepare("SELECT a.email,a.name,a.participation_type,a.checked_in_at FROM attendees a JOIN notification_enrollments n ON n.attendee_id=a.id AND n.event_id=a.event_id WHERE a.id=?1 AND a.event_id=?2 AND a.approval_status='approved'")
+    let stmt=db.prepare("SELECT a.email,a.name,a.participation_type,a.checked_in_at,a.approval_status,a.deposit_status FROM attendees a JOIN notification_enrollments n ON n.attendee_id=a.id AND n.event_id=a.event_id WHERE a.id=?1 AND a.event_id=?2")
         .bind_refs(&[D1Type::Text(&job.attendee_id),D1Type::Text(&job.event_id)]).map_err(|e|e.to_string())?;
     let Some(a) = safe_all_rows(&stmt).await?.into_iter().next() else {
         return Ok(Prepared::Cancel);
     };
+    // Only approved attendees get mail, except a refund notice: money going
+    // back is worth telling someone whose registration was since cancelled.
+    let approved = a["approval_status"].as_str() == Some("approved");
+    if !approved && kind != NotificationKind::Refunded {
+        return Ok(Prepared::Cancel);
+    }
+    // Re-read the refund itself: one undone since the row was queued must not
+    // mail. `version` (refund_marked_at at queue time) is deliberately not
+    // compared: re-marking the same refund, e.g. to attach the proof, does not
+    // fire the trigger again, so a mismatch would cancel the only notice.
+    if kind == NotificationKind::Refunded && a["deposit_status"].as_str() != Some("refunded") {
+        return Ok(Prepared::Cancel);
+    }
     let email = a["email"].as_str().ok_or("missing email")?;
     if !event_checkin_domain::validation::is_plausible_email(email) {
         return Ok(Prepared::Cancel);
