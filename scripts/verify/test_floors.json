@@ -96,6 +96,7 @@
     "site_plan tests/site_plan.rs": 2,
     "ssot_mirror_audit tests/ssot_mirror_audit.rs": 9,
     "staff_shell_split tests/staff_shell_split.rs": 5,
+    "sw_api_retry tests/sw_api_retry.rs": 5,
     "sw_storage_passthrough tests/sw_storage_passthrough.rs": 2,
     "ticket_deposit_tx tests/ticket_deposit_tx.rs": 4,
     "ticket_display_code tests/ticket_display_code.rs": 5,

@@ -168,8 +168,25 @@ self.addEventListener("fetch", function (event) {
 //   2. Never falls back to cache on network failure (a stale API response
 //      is worse than no response — the calling code renders an error state,
 //      which is the correct behavior when the network is down).
+//   3. Retries once, after a short pause, when the fetch rejects with no
+//      response at all (a dropped packet on venue Wi-Fi or mobile data). Only
+//      GETs reach this handler, so a second try changes nothing on the
+//      server. Without it, iOS Safari surfaced the drop to the page as
+//      "FetchEvent.respondWith received an error: TypeError: Load failed"
+//      (ticket page, 2026-12-15). HTTP errors are answers and are returned
+//      as they are; an aborted request is not retried.
+var API_RETRY_DELAY_MS = 600;
+
 function networkOnly(req) {
-  return fetch(req, { cache: "no-store" });
+  return fetch(req, { cache: "no-store" }).catch(function (err) {
+    if (req.signal && req.signal.aborted) throw err;
+    console.warn("[sw] api fetch failed, retrying once:", new URL(req.url).pathname, err);
+    return new Promise(function (resolve) {
+      setTimeout(resolve, API_RETRY_DELAY_MS);
+    }).then(function () {
+      return fetch(req, { cache: "no-store" });
+    });
+  });
 }
 
 // `cacheMode` is the fetch() HTTP-cache mode. Navigations pass "no-store":
