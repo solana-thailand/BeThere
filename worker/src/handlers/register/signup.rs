@@ -409,6 +409,7 @@ pub async fn register_attendee(
             next_step,
             // Already registered ⇒ email exists ⇒ never auto-bind here.
             wallet_linked: if is_wallet_session { Some(false) } else { None },
+            confirmation_sent: false,
         }));
     }
 
@@ -530,6 +531,22 @@ pub async fn register_attendee(
 
     let now = chrono::Utc::now().to_rfc3339();
 
+    // Mail enrolment needs a proven mailbox: a fresh Google (or plan 054)
+    // attestation, or (owner 2026-12-16, plan 054 option b) a sign-in wallet
+    // whose verified link is this very email. That link exists only after its
+    // owner proved the mailbox once, by Google or by the confirmation mail.
+    let wallet_link_proves_email = match (claims.email_verified, state.d1.as_deref()) {
+        (true, _) | (_, None) => false,
+        (false, Some(db)) => match crate::solana::validate_wallet_address(claims.sub.trim()) {
+            Ok(_) => matches!(
+                crate::db::contacts::find_verified_email_by_wallet(db, claims.sub.trim()).await,
+                Ok(Some(bound)) if bound.eq_ignore_ascii_case(&email)
+            ),
+            Err(_) => false,
+        },
+    };
+    let notify_proven_email = claims.email_verified || wallet_link_proves_email;
+
     // 7b. Persist the attendee to D1 (the source of truth) BEFORE spending any
     // credit or returning success. Fatal by design: if this write fails the
     // reservation isn't durable, so we must not (a) tell the attendee they're
@@ -549,8 +566,8 @@ pub async fn register_attendee(
             contact_handle.unwrap_or(""),
             body.consent_marketing,
             Some(&claim_token),
-            // Signed verification comes only from Google; a linked wallet is not email proof.
-            claims.email_verified,
+            // A fresh attestation, or a wallet whose verified link is this email.
+            notify_proven_email,
         )
         .await
     {
@@ -906,6 +923,23 @@ pub async fn register_attendee(
     // wallet can be linked later from a Google-verified profile session.
     let wallet_linked = is_wallet_session.then_some(false);
 
+    // Plan 054: a wallet user's typed email gets one mail with a Confirm
+    // button and a code. In the background; the response does not wait.
+    let confirmation_sent = is_wallet_session && !credit_identity_ok && session_wallet.is_some();
+    if let (true, false, Some(wallet)) = (
+        is_wallet_session,
+        credit_identity_ok,
+        session_wallet.clone(),
+    ) {
+        crate::email_confirm::flow::send_after_registration(
+            &state,
+            email.clone(),
+            wallet,
+            event_id.clone(),
+            config.name.clone(),
+        );
+    }
+
     if let Some(ref legal_name) = legal_name {
         crate::handlers::venue_names::store_after_signup(&state, &event_id, &api_id, legal_name)
             .await;
@@ -918,6 +952,7 @@ pub async fn register_attendee(
         claim_token,
         next_step,
         wallet_linked,
+        confirmation_sent,
     }))
 }
 

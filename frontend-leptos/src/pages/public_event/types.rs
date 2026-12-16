@@ -111,6 +111,9 @@ pub struct RegisterData {
     /// `None` = not a wallet session.
     #[serde(default)]
     pub wallet_linked: Option<bool>,
+    /// Plan 054: a confirmation mail went to `email`; show the confirm panel.
+    #[serde(default)]
+    pub confirmation_sent: bool,
 }
 
 /// Registration form state.

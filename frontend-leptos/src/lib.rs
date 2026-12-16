@@ -58,11 +58,11 @@ extern "C" {
 }
 use crate::pages::login::Login;
 use crate::staff_routes::{
-    Adventure, BadgePairRoute, Claim, CourseRoute, DataPrivacy, Deposit, DevDashboard, DevProfile,
-    DiscoverRedirect, EventRecap, EventsRoute, Faq, Feedback, HomeRoute, NfcCheckin,
-    OrganizersRoute, PastEvents, PostEventRegister, Privacy, ProtectedAdmin, ProtectedEventSummary,
-    ProtectedLiveDashboard, ProtectedPrPack, ProtectedScanner, PublicEvent, RecordRoute,
-    SandboxRoute, ShowedRoute, SponsorsRoute, Ticket, UnsubscribeRoute,
+    Adventure, BadgePairRoute, Claim, ConfirmEmailRoute, CourseRoute, DataPrivacy, Deposit,
+    DevDashboard, DevProfile, DiscoverRedirect, EventRecap, EventsRoute, Faq, Feedback, HomeRoute,
+    NfcCheckin, OrganizersRoute, PastEvents, PostEventRegister, Privacy, ProtectedAdmin,
+    ProtectedEventSummary, ProtectedLiveDashboard, ProtectedPrPack, ProtectedScanner, PublicEvent,
+    RecordRoute, SandboxRoute, ShowedRoute, SponsorsRoute, Ticket, UnsubscribeRoute,
 };
 
 /// Main application component.
@@ -171,6 +171,8 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/sandbox") view=SandboxRoute />
                     // One-click unsubscribe from the event announcements (.plans/045 R4.12).
                     <Route path=path!("/unsubscribe/:token") view=UnsubscribeRoute />
+                    // The Confirm button in the plan 054 mail; a press confirms, never the load.
+                    <Route path=path!("/confirm-email") view=ConfirmEmailRoute />
                     <Route path=path!("/adventure") view=Adventure />
                     <Route path=path!("/dashboard") view=DevDashboard />
                     <Route path=path!("/profile") view=DevProfile />

@@ -50,4 +50,6 @@ DELETE FROM event_regular_rules WHERE event_id = ?1
 ;
 DELETE FROM attendee_legal_names WHERE event_id = ?1
 ;
+DELETE FROM email_confirmations WHERE event_id = ?1
+;
 DELETE FROM attendees WHERE event_id = ?1

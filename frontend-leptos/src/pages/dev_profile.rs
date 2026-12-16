@@ -394,7 +394,11 @@ pub fn DevProfile() -> impl IntoView {
                             </label>
                             <div class="dev-profile-readonly">{email}</div>
                             {if is_wallet_identity {
-                                view! { <span class="dev-profile-hint">{tr(|l| td_string!(l, profile.wallet_identity_hint))}</span> }.into_any()
+                                view! {
+                                    <span class="dev-profile-hint">{tr(|l| td_string!(l, profile.wallet_identity_hint))}</span>
+                                    // Plan 054: prove an email for this wallet from here.
+                                    <crate::pages::email_confirm_panel::EmailConfirmPanel />
+                                }.into_any()
                             } else {
                                 ().into_any()
                             }}

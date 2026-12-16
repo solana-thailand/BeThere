@@ -147,6 +147,12 @@ pub fn routes(state: AppState) -> Router<()> {
     // User-specific public routes — must never be cached (ticket, deposit data)
     let public_no_store = Router::new()
         .route("/public/ticket/{id}", get(attendee::get_public_ticket))
+        // Plan 054 confirm page: GET shows the link, POST is the press.
+        .route(
+            "/public/email-confirm",
+            get(crate::email_confirm::handlers::link_info)
+                .post(crate::email_confirm::handlers::confirm_link),
+        )
         .route(
             "/deposit/status/{attendee_id}",
             get(deposit::get_deposit_status_handler),
@@ -286,6 +292,19 @@ pub fn routes(state: AppState) -> Router<()> {
         .route("/auth/me", get(auth::auth_me))
         // Bind a wallet to the signed-in account (reads Claims from middleware).
         .route("/auth/wallet/bind", post(auth::wallet_bind))
+        // Plan 054: confirm the email a wallet user typed.
+        .route(
+            "/auth/email-confirm/send",
+            post(crate::email_confirm::handlers::send),
+        )
+        .route(
+            "/auth/email-confirm/code",
+            post(crate::email_confirm::handlers::confirm_code),
+        )
+        .route(
+            "/auth/email-confirm/status",
+            get(crate::email_confirm::handlers::status),
+        )
         // Self-registration (requires verified email from JWT)
         .route("/public/register", post(register::register_attendee))
         // Post-event lead capture (Plan 008 — Phase 3): same JWT gate as normal

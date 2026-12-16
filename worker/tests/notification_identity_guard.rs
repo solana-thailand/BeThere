@@ -28,6 +28,18 @@ fn registration_uses_attestation_instead_of_wallet_link() {
         .unwrap();
     // rustfmt puts .await on its own line; bound the inspected call at that token.
     let write = write.split(".await").next().unwrap();
-    assert!(write.contains("claims.email_verified"));
+    assert!(write.contains("notify_proven_email"));
     assert!(!write.contains("credit_identity_ok"));
+    // Owner 2026-12-16 (plan 054 option b): besides the attestation, only a
+    // sign-in wallet whose *verified* link is this email enrols. Not the
+    // credit heuristic, not a contact or badge wallet.
+    let rule = signup
+        .split("let wallet_link_proves_email")
+        .nth(1)
+        .unwrap()
+        .split("let notify_proven_email = claims.email_verified || wallet_link_proves_email;")
+        .next()
+        .unwrap();
+    assert!(rule.contains("find_verified_email_by_wallet(db, claims.sub.trim())"));
+    assert!(rule.contains("bound.eq_ignore_ascii_case(&email)"));
 }
