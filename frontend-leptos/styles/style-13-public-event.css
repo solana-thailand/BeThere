@@ -888,3 +888,76 @@ a.pe-sponsor:focus-visible {
     text-underline-offset: 2px;
     overflow-wrap: anywhere;
 }
+
+/* Plan 054: confirm a wallet user's email (registration success card, profile) */
+.email-confirm,
+.email-confirm-note {
+    background: var(--accent-bg);
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin: 12px 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    text-align: left;
+}
+.email-confirm-title {
+    margin: 0 0 6px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.email-confirm-text,
+.email-confirm-hint {
+    margin: 0 0 10px;
+}
+.email-confirm-text strong {
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+.email-confirm-label {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 10px;
+}
+.email-confirm-code-row {
+    display: flex;
+    gap: 8px;
+}
+.email-confirm-input {
+    min-width: 0;
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--accent-border);
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 1rem;
+}
+.email-confirm-code {
+    letter-spacing: 0.3em;
+    font-variant-numeric: tabular-nums;
+    max-width: 10ch;
+}
+.email-confirm-done {
+    margin: 0;
+    color: var(--text-primary);
+}
+.email-confirm-error {
+    margin: 8px 0 0;
+    color: var(--danger-bright);
+}
+.email-confirm-hint .btn-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--accent);
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+}
+.email-confirm-hint .btn-link:disabled {
+    color: var(--text-secondary);
+    text-decoration: none;
+    cursor: default;
+}

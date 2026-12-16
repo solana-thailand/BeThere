@@ -409,6 +409,7 @@ pub async fn register_attendee(
             next_step,
             // Already registered ⇒ email exists ⇒ never auto-bind here.
             wallet_linked: if is_wallet_session { Some(false) } else { None },
+            confirmation_sent: false,
         }));
     }
 
@@ -924,6 +925,7 @@ pub async fn register_attendee(
 
     // Plan 054: a wallet user's typed email gets one mail with a Confirm
     // button and a code. In the background; the response does not wait.
+    let confirmation_sent = is_wallet_session && !credit_identity_ok && session_wallet.is_some();
     if let (true, false, Some(wallet)) = (
         is_wallet_session,
         credit_identity_ok,
@@ -950,6 +952,7 @@ pub async fn register_attendee(
         claim_token,
         next_step,
         wallet_linked,
+        confirmation_sent,
     }))
 }
 
