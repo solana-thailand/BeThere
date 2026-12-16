@@ -111,11 +111,11 @@ in clear; the keyed hash uses the existing `JWT_SECRET`-derived key.
   guard `notification_identity_guard`): wallet sign-in does not become
   verified because a link exists. Only the session that types the code, or
   polls within 15 minutes of a confirmation by its wallet, gets one.
-- **Open (owner):** because of that, a confirmed wallet user's *later*
-  registrations are not enrolled for mail; only registrations that existed
-  at confirmation are. Options: (a) accept, and offer "confirm again" on the
-  ticket; (b) enrol at registration when the wallet's verified link matches
-  the email, which relaxes the September hardening rule.
+- **Decided (owner 2026-12-16, option b):** a later registration enrols for
+  mail when the sign-in wallet's *verified* link is the registering email
+  (`wallet_link_proves_email` in `signup.rs`, pinned by
+  `notification_identity_guard`). The inbox and feedback still need a fresh
+  attestation.
 
 ## Order
 

@@ -59,8 +59,11 @@ Preview every kind as `.html` and `.txt`:
 
 BeThere creates registration confirmations, event reminders, deposit confirmations,
 rejected-slip notices and refund notices for **new self-registrations with proven email ownership**.
-Wallet sessions (including linked-email sessions), legacy sessions without the
-verification claim, imports, walk-ins, and historical registrations are not enrolled.
+Wallet sessions whose wallet has no verified link to the registering email,
+legacy sessions without the verification claim, imports, walk-ins, and historical
+registrations are not enrolled. A wallet whose verified link (made after a Google
+sign-in or a plan 054 confirmation) is that same email does enrol (owner,
+2026-12-16).
 Fresh Google sessions carry a signed `email_verified` attestation only after the
 provider response passes verification. Legacy users can sign in again to obtain
 this attestation for future registrations. Since plan 054 a wallet user can prove
