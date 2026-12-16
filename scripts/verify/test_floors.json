@@ -85,6 +85,7 @@
     "refund_queue_checked_in tests/refund_queue_checked_in.rs": 2,
     "scanner_event_scope tests/scanner_event_scope.rs": 2,
     "scanner_lookup_failure tests/scanner_lookup_failure.rs": 3,
+    "scanner_mark_onchain_already_checked_in tests/scanner_mark_onchain_already_checked_in.rs": 4,
     "scanner_scan_wakeup tests/scanner_scan_wakeup.rs": 3,
     "scanner_single_detail_fetch tests/scanner_single_detail_fetch.rs": 2,
     "self_hosted_fonts tests/self_hosted_fonts.rs": 3,
