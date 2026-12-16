@@ -77,6 +77,10 @@ pub struct AppState {
     /// tasks (e.g. Google Sheets sync) so the HTTP response returns immediately.
     /// `None` outside the fetch lifecycle (tests, scheduled events).
     pub worker_ctx: Option<Arc<Context>>,
+    /// This request's `Env`, for work that reads secrets at request time
+    /// (the plan 054 confirmation mail connects to Gmail). `None` outside the
+    /// fetch lifecycle, like `worker_ctx`.
+    pub worker_env: Option<Arc<Env>>,
     /// R2 bucket for NFT metadata, badge SVGs, slip images, refund proofs (Issue #039).
     /// `None` if the `ASSETS_BUCKET` binding is not configured.
     #[allow(dead_code)]
@@ -454,6 +458,7 @@ impl AppState {
                 _ => None,
             },
             worker_ctx: None,
+            worker_env: None,
         })
     }
 
@@ -533,6 +538,10 @@ fn get_var(env: &Env, key: &str) -> Result<String, String> {
 #[derive(Clone)]
 pub struct RequestCtx(pub Arc<Context>);
 
+/// This request's `Env`, carried next to [`RequestCtx`] for the same reason.
+#[derive(Clone)]
+pub struct RequestEnv(pub Arc<Env>);
+
 /// The app state for this request: the router's shared state plus this
 /// request's `worker_ctx` (for `wait_until`).
 ///
@@ -553,6 +562,9 @@ impl axum::extract::FromRequestParts<AppState> for RequestState {
         let mut state = state.clone();
         if let Some(RequestCtx(ctx)) = parts.extensions.get::<RequestCtx>() {
             state.worker_ctx = Some(Arc::clone(ctx));
+        }
+        if let Some(RequestEnv(env)) = parts.extensions.get::<RequestEnv>() {
+            state.worker_env = Some(Arc::clone(env));
         }
         Ok(Self(state))
     }

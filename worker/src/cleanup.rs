@@ -81,6 +81,10 @@ pub async fn run_cleanup(kv: &KvStore, d1: Option<&worker::D1Database>) -> Clean
                     .push(CleanupFailure::CreditRefundAccountPurgeFailed);
             }
         }
+        // Plan 054: confirmation rows (hashes, not secrets) older than 30 days.
+        if let Err(e) = crate::email_confirm::store::purge(db, now_ms).await {
+            tracing::warn!(error = %e, "cleanup: email confirmation purge failed");
+        }
     }
 
     let index = match get_event_index(kv).await {

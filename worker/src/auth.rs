@@ -810,6 +810,7 @@ mod tests {
             thb_slip_duplicate_mode: String::new(),
             slip_vision_key: None,
             worker_ctx: None,
+            worker_env: None,
         }
     }
 

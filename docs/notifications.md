@@ -63,7 +63,11 @@ Wallet sessions (including linked-email sessions), legacy sessions without the
 verification claim, imports, walk-ins, and historical registrations are not enrolled.
 Fresh Google sessions carry a signed `email_verified` attestation only after the
 provider response passes verification. Legacy users can sign in again to obtain
-this attestation for future registrations. These are event service messages, not marketing.
+this attestation for future registrations. Since plan 054 a wallet user can prove
+the mailbox too, with the Confirm button or code in a mail sent to it: that
+confirmation enrols the email's registrations at events that have not ended, and
+the session that confirms (or polls within 15 minutes of it) gets the same
+attestation. A stored wallet↔email link alone still earns none. These are event service messages, not marketing.
 
 ## Setup
 

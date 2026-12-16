@@ -11,6 +11,7 @@ mod cleanup;
 pub mod courses;
 mod crypto;
 pub mod door_clicks;
+pub mod email_confirm;
 pub mod record;
 pub mod regular;
 pub mod showed;
@@ -248,6 +249,8 @@ async fn fetch(
     let mut req = req;
     req.extensions_mut()
         .insert(state::RequestCtx(std::sync::Arc::new(ctx)));
+    req.extensions_mut()
+        .insert(state::RequestEnv(std::sync::Arc::new(env.clone())));
     // The badge Live command key (BADGE_COMMAND_KEY), read once per isolate.
     badge::sign::seed_from_env(&env);
 

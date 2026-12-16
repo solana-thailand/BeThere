@@ -1,6 +1,6 @@
 # 054: Confirm a wallet user's email from the first mail
 
-Status: **design agreed 2026-12-16; phase 1 being built.** Session
+Status: **design agreed 2026-12-16; PR 1 (worker) built, PR 2 (frontend) next.** Session
 `event-checkin-60`. Owner answers (2026-12-16): easiest flow for the user
 wins; confirm button in the first mail with a code as fallback; enrol past
 registrations; replace an old wallet link with a confirm step and a notice
@@ -98,6 +98,24 @@ in clear; the keyed hash uses the existing `JWT_SECRET`-derived key.
   ended; rate limits; router placement guard; no PII in logs.
 - frontend: confirm page needs a press (no auto-POST); one-time-code input.
 - Staging end to end with the project inbox.
+
+## Found while building (PR 1)
+
+- `developer_profiles.wallet_email_issuer` had `CHECK IN ('google')` (0031),
+  so the bind would have failed in production. 0073 rebuilds the table with
+  `'email-confirm'` allowed; columns, rows and indexes kept (SQL test).
+- A wallet can be verified for one email only (unique index). Confirming a
+  wallet for a new email clears its verified link to the old one first: the
+  wallet moves to the mailbox its owner just proved.
+- **Verified sessions stay "fresh proof only"** (`docs/notifications.md`,
+  guard `notification_identity_guard`): wallet sign-in does not become
+  verified because a link exists. Only the session that types the code, or
+  polls within 15 minutes of a confirmation by its wallet, gets one.
+- **Open (owner):** because of that, a confirmed wallet user's *later*
+  registrations are not enrolled for mail; only registrations that existed
+  at confirmation are. Options: (a) accept, and offer "confirm again" on the
+  ticket; (b) enrol at registration when the wallet's verified link matches
+  the email, which relaxes the September hardening rule.
 
 ## Order
 

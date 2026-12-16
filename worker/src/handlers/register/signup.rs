@@ -906,6 +906,22 @@ pub async fn register_attendee(
     // wallet can be linked later from a Google-verified profile session.
     let wallet_linked = is_wallet_session.then_some(false);
 
+    // Plan 054: a wallet user's typed email gets one mail with a Confirm
+    // button and a code. In the background; the response does not wait.
+    if let (true, false, Some(wallet)) = (
+        is_wallet_session,
+        credit_identity_ok,
+        session_wallet.clone(),
+    ) {
+        crate::email_confirm::flow::send_after_registration(
+            &state,
+            email.clone(),
+            wallet,
+            event_id.clone(),
+            config.name.clone(),
+        );
+    }
+
     if let Some(ref legal_name) = legal_name {
         crate::handlers::venue_names::store_after_signup(&state, &event_id, &api_id, legal_name)
             .await;
