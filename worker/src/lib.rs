@@ -3,6 +3,7 @@
 mod adventure;
 mod audit_store;
 mod auth;
+pub mod badge;
 /// Why a sign-in callback failed; pinned by `tests/oauth_callback_reason.rs`.
 pub use auth::CallbackFailure;
 mod claim;
@@ -247,6 +248,8 @@ async fn fetch(
     let mut req = req;
     req.extensions_mut()
         .insert(state::RequestCtx(std::sync::Arc::new(ctx)));
+    // The badge Live command key (BADGE_COMMAND_KEY), read once per isolate.
+    badge::sign::seed_from_env(&env);
 
     // Dispatch to the API router. Router::call's error type is Infallible
     // (axum always produces a response), so the Err branch is unreachable —

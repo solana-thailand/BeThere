@@ -53,7 +53,7 @@ pub use staff::{
     AttendeeShellHandoff as EventsRoute, AttendeeShellHandoff as OrganizersRoute,
     AttendeeShellHandoff as SponsorsRoute, AttendeeShellHandoff as UnsubscribeRoute,
     AttendeeShellHandoff as CourseRoute, AttendeeShellHandoff as RecordRoute,
-    AttendeeShellHandoff as ShowedRoute,
+    AttendeeShellHandoff as ShowedRoute, AttendeeShellHandoff as BadgePairRoute,
 };
 
 #[cfg(not(feature = "staff"))]
@@ -80,9 +80,9 @@ pub use crate::pages::sandbox::Sandbox as SandboxRoute;
 pub use crate::pages::site::EventsPage as EventsRoute;
 #[cfg(not(feature = "staff"))]
 pub use crate::pages::site::{
-    CoursePage as CourseRoute, DiscoverRedirect, Organizers as OrganizersRoute,
-    RecordPage as RecordRoute, ShowedPageView as ShowedRoute, SponsorsPage as SponsorsRoute,
-    UnsubscribePage as UnsubscribeRoute,
+    BadgePairPage as BadgePairRoute, CoursePage as CourseRoute, DiscoverRedirect,
+    Organizers as OrganizersRoute, RecordPage as RecordRoute, ShowedPageView as ShowedRoute,
+    SponsorsPage as SponsorsRoute, UnsubscribePage as UnsubscribeRoute,
 };
 
 pub use handoff::record_boot_path;

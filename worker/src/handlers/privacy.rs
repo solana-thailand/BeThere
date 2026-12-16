@@ -254,6 +254,12 @@ pub async fn delete_request(
             tracing::warn!(subject_fingerprint = %subject_fingerprint, error = %e, "D1 showed erase failed");
             summary.record_failure("erase_showed");
         }
+
+        // 8. Solana badges linked to the account (badge app `bethere`)
+        if let Err(e) = crate::badge::db::erase(db, &email).await {
+            tracing::warn!(subject_fingerprint = %subject_fingerprint, error = %e, "D1 badge link erase failed");
+            summary.record_failure("erase_badge_links");
+        }
     }
 
     // Audit log

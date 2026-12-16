@@ -443,6 +443,9 @@ pub fn DevProfile() -> impl IntoView {
                             }.into_any()
                         }}
 
+                        // Solana badges linked to this account (badge app `bethere`).
+                        <crate::pages::site::LinkedBadges />
+
                         // Display Name
                         <div class="dev-profile-field">
                             <label class="dev-profile-label">{tr(|l| td_string!(l, profile.display_name))}</label>

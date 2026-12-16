@@ -70,5 +70,20 @@
   "email_needs_google": "กรุณาเข้าสู่ระบบด้วย Google ก่อน บัญชีกระเป๋าเงินเชื่อมอีเมลไม่ได้",
   "email_expired": "คำขอเชื่อมอีเมลหมดอายุ กรุณาลองอีกครั้ง",
   "email_cancelled": "ยกเลิกการเข้าสู่ระบบ Google แล้ว",
-  "email_failed": "เชื่อมอีเมลนี้ไม่ได้ กรุณาลองอีกครั้ง"
+  "email_failed": "เชื่อมอีเมลนี้ไม่ได้ กรุณาลองอีกครั้ง",
+  "badge_pair_page": "เชื่อมต่อ badge — BeThere",
+  "badge_pair_title": "เชื่อมต่อ badge",
+  "badge_pair_signin": "เข้าสู่ระบบเพื่อเชื่อม badge นี้กับบัญชี BeThere ของคุณ",
+  "badge_pair_signin_cta": "เข้าสู่ระบบด้วย Google",
+  "badge_pair_ask": "เชื่อม badge {badge} กับ {email} ไหม? badge จะแสดงตั๋วงานที่กำลังจะมาถึง รวมถึง QR ที่ทีมงานสแกนที่หน้างาน",
+  "badge_pair_confirm": "เชื่อม badge นี้",
+  "badge_pair_done": "เชื่อมแล้ว badge จะแสดงตั๋วของคุณภายในไม่กี่วินาที",
+  "badge_pair_gone": "รหัสนี้หมดอายุหรือถูกใช้ไปแล้ว เริ่มใหม่ที่ badge",
+  "badge_pair_error": "เชื่อม badge ไม่สำเร็จ ลองอีกครั้ง",
+  "badges": "Badge",
+  "badges_none": "ยังไม่ได้เชื่อม badge",
+  "badges_hint": "badge ที่เชื่อมไว้จะแสดงตั๋วงานที่กำลังจะมาถึง ยกเลิกการเชื่อมได้ถ้าให้คนอื่นยืมหรือทำหาย",
+  "badge_line": "Badge {badge}",
+  "badge_unlink": "ยกเลิกการเชื่อม",
+  "badge_unlink_failed": "ยกเลิกการเชื่อมไม่สำเร็จ ลองอีกครั้ง"
 }
