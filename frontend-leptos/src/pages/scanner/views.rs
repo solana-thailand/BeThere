@@ -162,6 +162,24 @@ where
                         }
                     }}
 
+                    // On-chain step for someone checked in without it (skipped,
+                    // or let in offline). The program accepts it until the event ends.
+                    {if escrow_enabled {
+                        view! {
+                            <button
+                                class="btn btn-outline btn-block scanner-btn-escrow"
+                                on:click=on_escrow_check_in
+                            >
+                                <Icon icon=IconName::Lock class="icon-sm" />" Mark Checked In On-Chain"
+                            </button>
+                            <p class="scanner-hint">
+                                "Only if not signed yet. Works until the event ends."
+                            </p>
+                        }.into_any()
+                    } else {
+                        view! { <div></div> }.into_any()
+                    }}
+
                     <button class="btn btn-outline btn-block scanner-mt-1" on:click=on_reset>
                         "Scan Another"
                     </button>

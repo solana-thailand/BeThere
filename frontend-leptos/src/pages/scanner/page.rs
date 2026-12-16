@@ -528,26 +528,29 @@ pub fn Scanner() -> impl IntoView {
         });
     });
 
-    // Handler: start escrow check-in (from Success state)
+    // Handler: start escrow check-in, from Success or from Already Checked In.
+    // The second lets staff mark someone whose on-chain step was skipped; the
+    // program accepts it only until the event's end (EventEnded after that).
     let handle_escrow_check_in = move |_: web_sys::MouseEvent| {
-        let state = check_in_state.get();
-        if let CheckInState::Success(data) = &state {
-            let attendee_id = data.api_id.clone();
-            let event_id = active_event_id.get().unwrap_or_default();
-            if event_id.is_empty() {
-                components::show_toast(
-                    &set_toast,
-                    "No event selected for on-chain check-in",
-                    ToastType::Warning,
-                );
-                return;
-            }
-            set_check_in_state.set(CheckInState::EscrowChooseWallet {
-                check_in_data: Box::new(data.as_ref().clone()),
-                attendee_id,
-                event_id,
-            });
+        let data = match check_in_state.get() {
+            CheckInState::Success(data) => *data,
+            CheckInState::AlreadyCheckedIn(data) => check_in_data_from_attendee(&data),
+            _ => return,
+        };
+        let event_id = active_event_id.get().unwrap_or_default();
+        if event_id.is_empty() {
+            components::show_toast(
+                &set_toast,
+                "No event selected for on-chain check-in",
+                ToastType::Warning,
+            );
+            return;
         }
+        set_check_in_state.set(CheckInState::EscrowChooseWallet {
+            attendee_id: data.api_id.clone(),
+            check_in_data: Box::new(data),
+            event_id,
+        });
     };
 
     // Handler: connect organizer wallet (from EscrowChooseWallet state)
