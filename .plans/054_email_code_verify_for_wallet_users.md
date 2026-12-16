@@ -1,120 +1,107 @@
-# 054: Email code to verify a wallet user's email
+# 054: Confirm a wallet user's email from the first mail
 
-Status: **design, waiting on owner answers** (§8). Nothing built. Written
-2026-12-16, session `event-checkin-60`.
+Status: **design agreed 2026-12-16; phase 1 being built.** Session
+`event-checkin-60`. Owner answers (2026-12-16): easiest flow for the user
+wins; confirm button in the first mail with a code as fallback; enrol past
+registrations; replace an old wallet link with a confirm step and a notice
+mail; confirmation mail bypasses `NOTIFICATIONS_ONLY_TO`, capped per day;
+email-code sign-in (no wallet, no Google) is phase 2.
 
 ## Why
 
 A person who signs in with a Solana wallet and types an email has never
 proved they own that mailbox. Today that costs them:
 
-- **No mail.** Notification enrollment needs a Google-verified email
-  (`db/attendees/writes.rs`, `notify_verified_email`), so wallet users get no
-  "seat confirmed", reminder or refund mail (`.issues/200`).
-- **No inbox, no feedback.** `handlers/notifications.rs` and
-  `handlers/feedback.rs` refuse sessions without `email_verified`.
-- **No wallet bind from a wallet session.** `wallet_bind` needs a verified
-  email; the only way to get one is Google, which some wallet users don't use.
-- **Plan 017 residual §5.6** (email squatting) was accepted "until OTP"
-  because there was no way to send mail. Gmail sending is live since pull 334,
-  so that reason is gone.
+- **No mail.** Enrollment needs a Google-verified email
+  (`db/attendees/writes.rs`, `notify_verified_email`): no "seat confirmed",
+  reminder or refund mail (`.issues/200`).
+- **No inbox, no feedback** (`handlers/notifications.rs`, `feedback.rs`).
+- **No PromptPay seat and no credit**: a wallet session with a typed email
+  is refused a THB-only deposit and cannot spend credit
+  (`handlers/register/signup.rs`, `credit_identity_ok`).
+- Plan 017 §5.6 accepted this "until OTP" because nothing could send mail.
+  Gmail sending is live since pull 334.
 
-## What (v1)
+## The flow (phase 1)
 
-A six-digit code sent to the email, typed back within 10 minutes. Success
-means the same as a Google sign-in proving that email:
+1. **Register as today.** A wallet user types their email; nothing new on
+   the form. (Wallet sessions can only register a brand-new email; an email
+   with an account is already refused, plan 017 §5.)
+2. **One mail, sent at once** (not through the hourly outbox): "Confirm your
+   email for BeThere", event name, a **Confirm** button and a six-digit code.
+   Sent from the request with `wait_until`, through the Gmail transport, in
+   the house layout, EN + TH.
+3. **The button opens `/confirm-email?t=…`** on any device or browser. The
+   page shows the event and the wallet (`7Xk9…Qm3p`) and one **Confirm**
+   button. A person must press it: Gmail and Outlook link scanners open
+   links on their own, and an auto-confirm would let someone type another
+   person's email and have it confirmed for their own wallet.
+4. **Fallback code.** Under the "check your inbox" line, after registering,
+   a six-digit box (`autocomplete="one-time-code"`) for anyone who can't use
+   the link (Phantom's in-app browser opens mail elsewhere).
+5. **On confirm** (either path), in one D1 batch:
+   - `developer_profiles`: (email, wallet) with `wallet_email_verified = 1`,
+     issuer `email-confirm`. Every later wallet sign-in resolves to the email
+     (`find_verified_email_by_wallet`).
+   - Enrol that email's registrations for events that have not ended, so
+     reminders, seat and refund mail reach them (subject to the outbox's own
+     rules and `NOTIFICATIONS_ONLY_TO`).
+6. **The open page updates itself.** The registration page polls
+   `/api/auth/email-confirm/status`; once confirmed it gets a session
+   re-issued as verified, and the "check your inbox" line becomes
+   "Email confirmed".
+7. **Profile card** for people who skipped it: "Confirm your email" sends the
+   same mail. Only here can the email already be linked to another wallet:
+   the page asks "This email is linked to wallet 7Xk9…Qm3p. Replace it with
+   this wallet?", and after replacing, a notice mail goes to the address.
 
-1. `developer_profiles` gets `wallet_email_verified = 1`, issuer
-   `email-code`, for (email, wallet): `find_verified_email_by_wallet` then
-   resolves the wallet to that email at every later wallet sign-in.
-2. The session is re-issued with `email_verified = true`
-   (`create_verified_email_jwt`).
-3. Their existing registrations for upcoming events are enrolled for mail
-   (open question 3).
+Phase 2 (later): sign in with an email code alone, reusing the same table,
+mail and limits.
 
-Not in v1: signing in with an email code alone (no wallet, no Google).
-That is a second login method with its own account-takeover surface; see §8.
-
-## Flow
-
-```
-wallet session ──► POST /api/auth/email-code/start  {email}
-                     rate limits ─► code (6 digits, CSPRNG)
-                     store keyed hash + expiry + attempts (D1)
-                     send via the Gmail transport (house layout, EN + TH)
-                   ◄─ 200 {sent: true}   (same answer whether or not the
-                                          email is known: no enumeration)
-user types code ─► POST /api/auth/email-code/verify {email, code}
-                     constant-time compare, ≤ 5 tries, single use
-                     bind (email, wallet) as verified, enroll, new JWT
-                   ◄─ 200 + session cookie
-```
-
-Both routes sit in the **authed** router (they take `Extension<Claims>`;
-memory `worker-router-claims-wiring`) and accept only wallet sessions.
-
-## Storage: migration 0073 `email_codes`
+## Storage: migration 0073 `email_confirmations`
 
 | column | |
 |---|---|
+| `id` TEXT PK | uuid v7 |
 | `email` TEXT | lower-cased |
-| `wallet` TEXT | the session's wallet; a code only verifies for the wallet that asked |
-| `code_hash` TEXT | blake3 keyed with a Worker secret, never the code |
-| `expires_ms` INTEGER | now + 10 min |
-| `attempts` INTEGER | verify tries, max 5, then the code is dead |
-| `used_ms` INTEGER NULL | single use |
-| `created_ms` INTEGER | for the send rate limit and purge |
+| `wallet` TEXT | the session's wallet; confirms only for this wallet |
+| `event_id` TEXT | for the mail and the page ('' from the profile card) |
+| `link_hash` TEXT UNIQUE | keyed blake3 of a 32-byte random link token |
+| `code_hash` TEXT | keyed blake3 of the six-digit code |
+| `expires_ms` INTEGER | link 7 days, code 30 minutes |
+| `attempts` INTEGER | wrong codes, max 5, then the code is dead (the link still works) |
+| `confirmed_ms` INTEGER NULL | single use |
+| `created_ms` INTEGER | rate limits, purge after 30 days |
 
-D1, not KV: the attempt counter must be read-your-write. A new send replaces
-the previous code for the same (email, wallet). Rows older than a day are
-purged by the existing cleanup cron.
+D1, not KV: the attempt counter must be read-your-write. Secrets never stored
+in clear; the keyed hash uses the existing `JWT_SECRET`-derived key.
 
-## Abuse and limits
+## Limits and safety
 
-- Sends: 3 per email per hour, 5 per wallet per hour, 20 per IP per day.
-- Gmail consumer quota is about 500 mails a day for the whole project. OTP
-  counts against the same quota as notifications; a cap of 100 OTP mails per
-  day keeps notifications safe (open question 2).
-- The code, the hash and the email never go into logs: fingerprints only
-  (`state.log_fingerprint`), checked by the PII log probe.
-- Error texts contain no `://` (redactor).
-- CPU: one blake3 and one D1 write per call, far under the 10 ms cap.
-
-## Frontend
-
-- Profile, wallet session, unverified email: a "Verify your email" card,
-  email field, "Send code", six-digit input, resend after 60 s.
-- After registering with a wallet: one line under the ticket, "Verify your
-  email to get reminders", linking to that card.
-- EN + TH strings in `locales/*/profile.json`; mail copy in `mail::layout`.
+- Sends: 1 per registration; resend 3 per email per hour; 5 per wallet per
+  hour; whole project 100 confirmation mails per day (the Gmail account allows
+  about 500 a day in total, shared with notifications).
+- The mail carries only the event name, the button and the code: nothing
+  from the ticket. Someone who receives it without registering can ignore it;
+  it says so in both languages.
+- No email, code, token or wallet in logs: fingerprints only.
+- No `://` in error texts (redactor).
+- Routes: send/status/verify-code take `Extension<Claims>` and sit in the
+  authed router; the link confirm is public (the token is the proof) and is a
+  POST from the page, never a GET.
 
 ## Tests
 
-- `domain`: code format, keyed-hash round trip, constant-time compare.
-- `worker/tests`: router placement (authed), rate limits, expiry, 5-try
-  lockout, single use, wrong wallet rejected, no enumeration (same body for
-  known and unknown emails), migration test in SQLite.
-- Staging: a wallet session verifies the project inbox end to end; the code
-  mail is read in that inbox.
+- domain: token and code generation, keyed hash, constant-time compare.
+- worker: migration in SQLite; link confirm single use and expiry; code
+  lockout after 5; wrong wallet refused; enrolment covers only events not
+  ended; rate limits; router placement guard; no PII in logs.
+- frontend: confirm page needs a press (no auto-POST); one-time-code input.
+- Staging end to end with the project inbox.
 
 ## Order
 
-1. Owner answers §8.
-2. Migration 0073 + domain + worker handlers + tests (one PR).
-3. Frontend card + locales (second PR, same feature branch).
-4. Staging end to end, then a release with an owner go.
-
-## 8. Questions for the owner
-
-1. **Scope:** v1 is "verify the email of a wallet user". Do you also want
-   "sign in with an email code" (no wallet, no Google) now, or later?
-2. **Quota:** cap OTP at 100 mails a day? Prod notifications are still
-   limited to the project inbox (`NOTIFICATIONS_ONLY_TO`); OTP mail must go
-   to the person's own address, so it would bypass that list. OK?
-3. **Back-enrollment:** after verifying, enroll the person's existing
-   registrations for upcoming events (they would then get reminders and
-   refund mail), or only new registrations?
-4. **Existing binding:** if the email is already bound to a different
-   wallet, the mailbox owner has now proved ownership. Replace the old
-   binding (one wallet per email, plan 017 §5.4), or refuse and ask them to
-   unlink from the profile first?
+1. Migration 0073 + domain + worker + tests (PR 1).
+2. Frontend: confirm page, post-registration line and code box, profile card,
+   EN + TH (PR 2).
+3. Staging end to end; release with an owner go.
