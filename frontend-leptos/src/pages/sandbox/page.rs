@@ -5,7 +5,7 @@ use leptos::task::spawn_local;
 use leptos_meta::Title;
 
 use super::burner::{burner_address, burner_supported, forget_burner};
-use super::faucet_only::FaucetOnly;
+use super::faucet_only::{BACK_PARAM, FaucetOnly, safe_back};
 use super::signer::{Signer, connect, sign_and_send};
 use super::steps::{STEPS, Step, countdown};
 use crate::api::{
@@ -86,6 +86,11 @@ async fn perform(
 
 #[component]
 pub fn Sandbox() -> impl IntoView {
+    // Sent here from an event to fetch test USDC: show the faucet and a way
+    // back, not the walkthrough (read once; the page does not change it).
+    let back = leptos_router::hooks::use_query_map()
+        .with_untracked(|q| q.get(BACK_PARAM))
+        .and_then(|raw| safe_back(&raw).map(str::to_string));
     let load = RwSignal::new(Load::Loading);
     let wallet = RwSignal::new(String::new());
     let step = RwSignal::new(Step::Event);
@@ -247,8 +252,15 @@ pub fn Sandbox() -> impl IntoView {
         <main class="lp-att">
         <div class="sandbox-page">
             <span class="sandbox-badge">{tr(|l| td_string!(l, sandbox.devnet_badge))}</span>
-            <h1 class="sandbox-title">{tr(|l| td_string!(l, sandbox.title))}</h1>
-            <p class="sandbox-subtitle">{tr(|l| td_string!(l, sandbox.subtitle))}</p>
+            {match back.is_some() {
+                true => view! {
+                    <h1 class="sandbox-title">{tr(|l| td_string!(l, sandbox.faucet_only_title))}</h1>
+                }.into_any(),
+                false => view! {
+                    <h1 class="sandbox-title">{tr(|l| td_string!(l, sandbox.title))}</h1>
+                    <p class="sandbox-subtitle">{tr(|l| td_string!(l, sandbox.subtitle))}</p>
+                }.into_any(),
+            }}
             {move || match load.get() {
                 Load::Loading => view! { <p class="sandbox-note">{tr(|l| td_string!(l, sandbox.working))}</p> }.into_any(),
                 Load::Off => view! {
@@ -259,6 +271,9 @@ pub fn Sandbox() -> impl IntoView {
                 }.into_any(),
                 Load::Unsupported => view! {
                     <p class="sandbox-error" role="alert">{tr(|l| td_string!(l, sandbox.unsupported))}</p>
+                }.into_any(),
+                Load::Ready(_) if back.is_some() => view! {
+                    <FaucetOnly explorer_tx=explorer_tx back=back.clone().unwrap_or_default() />
                 }.into_any(),
                 Load::Ready(_) => view! {
                     <FaucetOnly explorer_tx=explorer_tx />
