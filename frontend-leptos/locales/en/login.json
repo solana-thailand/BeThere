@@ -7,5 +7,9 @@
   "redirecting": " Redirecting to Google...",
   "google": "Sign in with Google",
   "back_home": "← Back to home",
-  "connect_failed": "Failed to connect to the server. Please try again."
+  "connect_failed": "Failed to connect to the server. Please try again.",
+  "err_code_used": "This sign-in has already been used or has expired. Tap \"Sign in with Google\" again.",
+  "err_unverified_email": "Your Google account has no verified email. Verify it with Google, or sign in with a Solana wallet.",
+  "err_google": "Google did not answer in time. Please try again.",
+  "err_auth_failed": "Sign-in did not finish. Please try again."
 }

@@ -168,8 +168,9 @@ pub fn handle_token_from_url() -> bool {
 }
 
 /// Handle error from URL query params (after OAuth callback redirect failure).
-/// Returns a human-readable error message if an error param is present.
-pub fn get_url_error() -> Option<String> {
+/// Returns a human-readable error message if an error param is present; a
+/// sign-in failure is worded per `reason` in the reader's language.
+pub fn get_url_error(locale: crate::i18n::Locale) -> Option<String> {
     let window = window()?;
     let url = web_sys::Url::new(&window.location().href().ok()?).ok()?;
     let error = url.search_params().get("error")?;
@@ -178,9 +179,16 @@ pub fn get_url_error() -> Option<String> {
         "not_authorized" => {
             "Access Denied — This system is for authorized staff only. Only approved staff members can sign in.".to_string()
         }
+        // `reason` comes from `worker::auth::CallbackFailure::as_str`.
         "auth_failed" => {
-            let msg = url.search_params().get("message").unwrap_or_default();
-            format!("Authentication failed. Please try again. ({msg})")
+            let reason = url.search_params().get("reason").unwrap_or_default();
+            match reason.as_str() {
+                "code_used" => crate::i18n::td_string!(locale, login.err_code_used),
+                "unverified_email" => crate::i18n::td_string!(locale, login.err_unverified_email),
+                "google_error" => crate::i18n::td_string!(locale, login.err_google),
+                _ => crate::i18n::td_string!(locale, login.err_auth_failed),
+            }
+            .to_string()
         }
         "oauth_failed" => {
             let msg = url.search_params().get("message").unwrap_or_default();
@@ -201,6 +209,7 @@ pub fn get_url_error() -> Option<String> {
     // Clean up URL
     url.search_params().delete("error");
     url.search_params().delete("message");
+    url.search_params().delete("reason");
     let clean_path = url.pathname();
     let _ = window
         .history()

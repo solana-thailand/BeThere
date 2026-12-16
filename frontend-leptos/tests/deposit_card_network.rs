@@ -38,7 +38,9 @@ fn the_card_links_the_faucet_only_through_the_test_network_branch() {
     )
     .expect("deposit_section.rs");
     assert!(src.contains("test_network_label(data.escrow_cluster.as_deref())"));
-    assert!(src.contains("href=\"/sandbox#faucet\""));
+    // The link carries the page back (`/sandbox?back=…#faucet`, the lunch,
+    // 2026-12-15): tests/deposit_shortfall.rs pins its shape.
+    assert!(src.contains("href=crate::pages::sandbox::faucet_only::faucet_href_here()"));
     assert_eq!(
         src.matches("\"Solana USDC\"").count(),
         1,

@@ -163,6 +163,36 @@ pub fn classify(error: &WalletError) -> WalletFailure {
     }
 }
 
+/// What a wallet lacked when a deposit failed or would fail.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shortfall {
+    /// The SPL token transfer ran out (the token program logs
+    /// "insufficient funds"): no USDC, or not enough.
+    Usdc,
+    /// No SOL for the fee or the deposit account's rent.
+    Sol,
+}
+
+/// Read a shortfall from a failed simulation or transaction: its error text
+/// (`err`, as JSON or a string) and its program logs. `None` when it failed
+/// for another reason.
+pub fn shortfall(err: Option<&str>, logs: &[String]) -> Option<Shortfall> {
+    let err = err.unwrap_or_default();
+    // A wallet that never held SOL does not exist on chain: the runtime
+    // rejects the fee payer as "AccountNotFound" before any program runs.
+    if err.contains("InsufficientFundsForFee")
+        || err.contains("InsufficientFundsForRent")
+        || err.contains("AccountNotFound")
+    {
+        return Some(Shortfall::Sol);
+    }
+    logs.iter().find_map(|line| match () {
+        _ if line.contains("insufficient lamports") => Some(Shortfall::Sol),
+        _ if line.contains("insufficient funds") => Some(Shortfall::Usdc),
+        _ => None,
+    })
+}
+
 /// A user-friendly message with actionable guidance, in `locale`.
 ///
 /// Staff pages are English-only (`locale.rs`) and pass `Locale::en`;
