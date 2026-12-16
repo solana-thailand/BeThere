@@ -64,7 +64,7 @@ pub fn deposit_section(data: &PublicEventData) -> AnyView {
                         Some(network) => view! {
                             {t!(i18n, event.usdc_subtext_test, network)}
                             " "
-                            <a class="pe-faucet-link" href="/sandbox#faucet">
+                            <a class="pe-faucet-link" href=crate::pages::sandbox::faucet_only::faucet_href_here()>
                                 {crate::locale::tr(|l| crate::i18n::td_string!(l, event.usdc_get_test))}
                             </a>
                         }.into_any(),

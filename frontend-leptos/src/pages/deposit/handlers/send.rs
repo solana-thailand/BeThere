@@ -19,6 +19,7 @@ pub fn make_send_deposit(
     set_state: WriteSignal<DepositPageState>,
     set_toast: WriteSignal<Option<app_components::ToastMessage>>,
     params: DepositParamsSignal,
+    set_shortfall: WriteSignal<Option<crate::wallet_error::Shortfall>>,
 ) -> impl Fn(String, String) + Clone + Send + Sync + 'static {
     let i18n = use_i18n();
     move |wallet_name: String, public_key: String| {
@@ -40,6 +41,7 @@ pub fn make_send_deposit(
         let deposit_data_for_state = deposit_data.clone();
         let event_id_str = event_id.unwrap_or_default();
 
+        set_shortfall.set(None);
         leptos::task::spawn_local(async move {
             let body = UsdcDepositRequest {
                 event_id: event_id_str.clone(),
@@ -97,6 +99,14 @@ pub fn make_send_deposit(
             {
                 Ok(sim) if sim.ok => {}
                 Ok(sim) => {
+                    let lacking = crate::wallet_error::shortfall(sim.error.as_deref(), &sim.logs);
+                    if lacking.is_some() {
+                        // The page shows what to get and where (faucet on a
+                        // test network); a raw program error helps no one.
+                        log::warn!("[deposit] simulation: wallet lacks {lacking:?}");
+                        set_shortfall.set(lacking);
+                        return;
+                    }
                     let err_msg = sim.error.unwrap_or_else(|| {
                         td_string!(locale, deposit.toast.simulation_failed).to_string()
                     });

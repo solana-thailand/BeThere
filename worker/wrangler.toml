@@ -82,6 +82,19 @@ command = """
   cp js/shim.mjs build/worker/shim.mjs
 """
 
+# Workers Logs (2026-12-15, after a sign-in failure that left no trace): keeps
+# our own console lines (tracing) for 7 days, searchable under Workers &
+# Pages > bethere > Observability. Free plan: 0.5 GB/day per account, and
+# ingestion just stops at the cap (no charge). Invocation logs stay OFF: they
+# store each request's full URL, and ours carry one-time secrets in the query
+# (OAuth `?code=`, claim `?token=`) that our own log lines never record.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+invocation_logs = false
+
 # Environment variables (non-secret config)
 [vars]
 # Slug of a seeded demo event; the landing shows "View a sample event" when
@@ -370,6 +383,14 @@ bucket_name = "bethere-assets"
 # ─────────────────────────────────────────────────────────────────────────────
 [env.staging]
 name = "bethere-staging"
+
+# Same as prod's [observability] (environments do not inherit it).
+[env.staging.observability]
+enabled = true
+head_sampling_rate = 1
+
+[env.staging.observability.logs]
+invocation_logs = false
 
 [env.staging.vars]
 # IMPORTANT (wrangler semantics): `vars` and bindings are NON-INHERITABLE — a

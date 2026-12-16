@@ -51,5 +51,6 @@
   "faucet_only_placeholder": "Your Solana wallet address",
   "faucet_only_button": "Send test USDC to this wallet",
   "faucet_only_sent": "Sent. Check your wallet on Devnet; it can take a few seconds.",
-  "faucet_only_bad_address": "That doesn't look like a Solana address. Copy it from your wallet and paste it here."
+  "faucet_only_bad_address": "That doesn't look like a Solana address. Copy it from your wallet and paste it here.",
+  "faucet_only_back": "Back to the event to pay your deposit"
 }

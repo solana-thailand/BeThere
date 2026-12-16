@@ -27,6 +27,11 @@ extern "C" {
     /// Returns JSON string: { ok: bool, skipped: bool, error: string?, logs: string[] }
     #[wasm_bindgen(js_name = "simulateTransactionB64")]
     fn simulate_tx_js_raw(wallet_name: &str, transaction_b64: &str) -> js_sys::Promise;
+
+    /// What happened to a sent transaction. Never rejects.
+    /// Returns JSON string: { state: "pending"|"landed"|"failed", error?, logs? }
+    #[wasm_bindgen(js_name = "getSignatureOutcome")]
+    fn signature_outcome_js_raw(signature: &str) -> js_sys::Promise;
 }
 
 /// Detect installed Solana wallet extensions.
@@ -208,5 +213,53 @@ pub async fn simulate_transaction_js(
                 logs: vec![],
             })
         }
+    }
+}
+
+/// What happened to a sent transaction on chain.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChainOutcome {
+    /// Not seen yet, or the RPC could not say.
+    Pending,
+    /// Landed without an error.
+    Landed,
+    /// Landed and failed: nothing moved except the fee.
+    Failed {
+        error: Option<String>,
+        logs: Vec<String>,
+    },
+}
+
+/// The bridge's JSON. A plain struct, not `#[serde(tag = "state")]`: an
+/// internally tagged enum pulls in serde's buffering code, about 10 KB of
+/// first-load wasm.
+#[derive(serde::Deserialize)]
+struct RawOutcome {
+    #[serde(default)]
+    state: String,
+    #[serde(default)]
+    error: Option<String>,
+    #[serde(default)]
+    logs: Vec<String>,
+}
+
+/// Ask this page's RPC what happened to `signature`. Anything unreadable is
+/// `Pending`, so a flaky RPC never ends a wait early.
+pub async fn signature_outcome(signature: &str) -> ChainOutcome {
+    let promise = signature_outcome_js_raw(signature);
+    let json = match wasm_bindgen_futures::JsFuture::from(promise).await {
+        Ok(val) => val.as_string().unwrap_or_default(),
+        Err(e) => {
+            log::warn!("[deposit] signature outcome JS error: {e:?}");
+            return ChainOutcome::Pending;
+        }
+    };
+    match serde_json::from_str::<RawOutcome>(&json) {
+        Ok(raw) if raw.state == "failed" => ChainOutcome::Failed {
+            error: raw.error,
+            logs: raw.logs,
+        },
+        Ok(raw) if raw.state == "landed" => ChainOutcome::Landed,
+        _ => ChainOutcome::Pending,
     }
 }

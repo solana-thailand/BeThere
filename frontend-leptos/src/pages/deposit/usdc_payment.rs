@@ -6,6 +6,7 @@ use crate::api::DepositStatusResponse;
 use crate::i18n::{t, t_string, use_i18n};
 use crate::icons::{Icon, IconName, wallet_icon_name};
 use crate::utils::get_cluster;
+use crate::wallet_error::Shortfall;
 
 use super::components;
 use super::js_interop;
@@ -16,6 +17,7 @@ pub fn wallet_connected_view(
     data: &DepositStatusResponse,
     wallet_name: &str,
     public_key: &str,
+    shortfall: ReadSignal<Option<Shortfall>>,
     handle_send_deposit: impl Fn(String, String) + Clone + 'static,
     set_state: WriteSignal<DepositPageState>,
     set_payment_choice: WriteSignal<Option<PaymentChoice>>,
@@ -59,6 +61,7 @@ pub fn wallet_connected_view(
                 </div>
                 <span class="dep2-wallet-bar-badge">{crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.connected))}</span>
             </div>
+            {move || shortfall.get().map(|lacking| shortfall_notice(lacking, &get_cluster()))}
             {components::transaction_review_views(vec![
                 (
                     view! { {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.review.authorize))} }.into_any(),
@@ -87,6 +90,43 @@ pub fn wallet_connected_view(
             >
                 {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.go_back))}
             </button>
+        </div>
+    }
+    .into_any()
+}
+
+/// What the wallet lacked on the last try, and how to fix it. On a test
+/// network that means the faucet, which sends test USDC and a little test SOL;
+/// the link brings the attendee back to this page.
+fn shortfall_notice(lacking: Shortfall, cluster: &str) -> AnyView {
+    let i18n = use_i18n();
+    let network = components::cluster_display_label(cluster).to_string();
+    let test_network = cluster != "mainnet-beta";
+    let text = match (lacking, test_network) {
+        (Shortfall::Usdc, true) => t!(i18n, deposit.usdc.short_usdc_test, network).into_any(),
+        (Shortfall::Sol, true) => t!(i18n, deposit.usdc.short_sol_test, network).into_any(),
+        (Shortfall::Usdc, false) => {
+            crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.usdc.short_usdc)).into_any()
+        }
+        (Shortfall::Sol, false) => {
+            crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.usdc.short_sol)).into_any()
+        }
+    };
+    let faucet = test_network.then(|| {
+        let href = crate::pages::sandbox::faucet_only::faucet_href_here();
+        view! {
+            <a class="btn btn-primary btn-sm" href=href>
+                {crate::locale::tr(|l| crate::i18n::td_string!(l, deposit.usdc.get_test_usdc))}
+            </a>
+        }
+    });
+    view! {
+        <div class="dep2-deadline dep2-deadline--warning dep2-shortfall" role="alert">
+            <Icon icon=IconName::Warning class="icon-sm" />
+            <div>
+                <p class="dep2-deadline-text">{text}</p>
+                {faucet}
+            </div>
         </div>
     }
     .into_any()

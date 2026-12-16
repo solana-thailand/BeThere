@@ -73,8 +73,9 @@ pub fn Login() -> impl IntoView {
     });
 
     // On mount: check for URL errors, check if already authenticated via cookie
+    let mount_i18n = use_i18n();
     Effect::new(move |_| {
-        if let Some(err) = get_url_error() {
+        if let Some(err) = get_url_error(mount_i18n.get_locale_untracked()) {
             log::warn!("[login] error from URL: {err}");
             set_error_msg.set(Some(err));
         }

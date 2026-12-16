@@ -81,6 +81,20 @@ enum TicketError {
     Load(String),
     /// A manual refresh failed.
     Refresh(String),
+    /// No answer at all (signal dropped; on iOS Safari the service worker
+    /// reports it as "FetchEvent.respondWith ... Load failed"), and no copy
+    /// saved on this phone. Shown as a plain "no connection" with a retry,
+    /// never the raw browser error.
+    Offline,
+}
+
+/// The error to show for a failed load or refresh: a network failure gets
+/// the friendly offline view, anything else keeps the server's text.
+fn ticket_error(e: &api::ApiError, other: fn(String) -> TicketError) -> TicketError {
+    match e.is_network() {
+        true => TicketError::Offline,
+        false => other(e.to_string()),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -205,7 +219,7 @@ pub fn Ticket() -> impl IntoView {
                             set_polling_active.set(should_poll);
                         }
                         (false, None) => {
-                            set_state.set(TicketState::Error(TicketError::Load(e.to_string())));
+                            set_state.set(TicketState::Error(ticket_error(&e, TicketError::Load)));
                         }
                     }
                 }
@@ -426,7 +440,8 @@ pub fn Ticket() -> impl IntoView {
                             set_state.set(TicketState::Found(Box::new(saved.data)));
                         }
                         None => {
-                            set_state.set(TicketState::Error(TicketError::Refresh(e.to_string())));
+                            set_state
+                                .set(TicketState::Error(ticket_error(&e, TicketError::Refresh)));
                         }
                     }
                 }
@@ -511,6 +526,19 @@ pub fn Ticket() -> impl IntoView {
                         </div>
                     }.into_any(),
 
+                    TicketState::Error(TicketError::Offline) => view! {
+                        <div class="lp-wrap lp-dep-wrap">
+                            <div class="layout-col-center">
+                                <Icon icon=IconName::AlertTriangle class="icon-xl" />
+                                <h1>{crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.error_title))}</h1>
+                                <p class="subtitle">{crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.offline_body))}</p>
+                                <button class="btn btn-primary" on:click=move |_| {
+                                    let _ = window().location().reload();
+                                }>{crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.action.try_again))}</button>
+                            </div>
+                        </div>
+                    }.into_any(),
+
                     TicketState::Error(err) => view! {
                         <div class="lp-wrap lp-dep-wrap">
                             <div class="layout-col-center">
@@ -526,6 +554,7 @@ pub fn Ticket() -> impl IntoView {
                                         let error = utils::escape_html(&e);
                                         t!(i18n, ticket.refresh_failed, error).into_any()
                                     }
+                                    TicketError::Offline => ().into_any(),
                                 }}</p>
                                 <a href="/" class="btn btn-primary">{crate::locale::tr(|l| crate::i18n::td_string!(l, ticket.go_home))}</a>
                             </div>
