@@ -78,6 +78,8 @@ pub(super) enum NotificationKind {
     DepositConfirmed,
     DepositRejected,
     Survey,
+    /// The deposit was refunded (migration 0072).
+    Refunded,
 }
 
 /// Which side of the event's end a kind is allowed to be delivered on.
@@ -90,15 +92,19 @@ pub(super) enum NotificationKind {
 pub(super) enum DeliveryWindow {
     BeforeEventEnds,
     AfterEventEnds,
+    /// Not tied to the event's life: a refund can land before the event (a
+    /// cancellation), after it (the usual case) or on a cancelled event.
+    Anytime,
 }
 
 impl NotificationKind {
-    pub(super) const ALL: [Self; 5] = [
+    pub(super) const ALL: [Self; 6] = [
         Self::Registration,
         Self::Reminder,
         Self::DepositConfirmed,
         Self::DepositRejected,
         Self::Survey,
+        Self::Refunded,
     ];
 
     pub(super) fn parse(kind: &str) -> Option<Self> {
@@ -108,6 +114,7 @@ impl NotificationKind {
             "deposit_confirmed" => Some(Self::DepositConfirmed),
             "deposit_rejected" => Some(Self::DepositRejected),
             "survey" => Some(Self::Survey),
+            "refunded" => Some(Self::Refunded),
             _ => None,
         }
     }
@@ -119,6 +126,7 @@ impl NotificationKind {
             Self::DepositConfirmed => "deposit_confirmed",
             Self::DepositRejected => "deposit_rejected",
             Self::Survey => "survey",
+            Self::Refunded => "refunded",
         }
     }
 
@@ -129,6 +137,7 @@ impl NotificationKind {
             | Self::DepositConfirmed
             | Self::DepositRejected => DeliveryWindow::BeforeEventEnds,
             Self::Survey => DeliveryWindow::AfterEventEnds,
+            Self::Refunded => DeliveryWindow::Anytime,
         }
     }
 
@@ -170,7 +179,12 @@ impl NotificationKind {
             // upcoming loses their confirmation. `report` is the default mode
             // so that case is counted on a live queue before anything is
             // cancelled.
-            Self::Registration | Self::DepositConfirmed | Self::DepositRejected => 14 * 86_400,
+            // A refund notice is a receipt for money: late is still worth
+            // sending, and the 14 days match the other receipts.
+            Self::Registration
+            | Self::DepositConfirmed
+            | Self::DepositRejected
+            | Self::Refunded => 14 * 86_400,
         }
     }
 }
@@ -194,6 +208,7 @@ pub(super) fn in_delivery_window(
         DeliveryWindow::AfterEventEnds => {
             matches!(status, EventStatus::Active | EventStatus::Completed) && ended
         }
+        DeliveryWindow::Anytime => true,
     }
 }
 
@@ -316,6 +331,27 @@ mod window_tests {
             !in_sql.contains(&NotificationKind::Survey.as_str()),
             "a post-event kind must not be cancelled for having outlived the event"
         );
+    }
+
+    /// A kind with no window (a refund) must be exempt from the timing half of
+    /// `cancel.sql` and from its approved-attendee check: otherwise the bulk
+    /// cancel would kill the refund mail for a finished or cancelled event,
+    /// which is exactly when refunds happen.
+    #[test]
+    fn cancel_sql_exempts_every_anytime_kind() {
+        let sql = include_str!("sql/cancel.sql");
+        for kind in NotificationKind::ALL
+            .iter()
+            .filter(|k| k.delivery_window() == DeliveryWindow::Anytime)
+        {
+            let clause = format!("notification_outbox.kind = '{}'", kind.as_str());
+            assert_eq!(
+                sql.matches(&clause).count(),
+                2,
+                "cancel.sql must exempt {} from both the attendee and the timing check",
+                kind.as_str()
+            );
+        }
     }
 }
 

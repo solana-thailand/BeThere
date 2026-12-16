@@ -132,7 +132,8 @@ mod tests {
             let rendered = render(sql, "kind");
             assert!(!rendered.contains(MAX_AGE_TOKEN));
             assert!(rendered.contains("CASE kind WHEN 'registration' THEN 1209600"));
-            assert!(rendered.contains("WHEN 'survey' THEN 259200 ELSE 0 END"));
+            assert!(rendered.contains("WHEN 'survey' THEN 259200 "));
+            assert!(rendered.contains("WHEN 'refunded' THEN 1209600 ELSE 0 END"));
             assert!(
                 !statement_only(&rendered).contains('?'),
                 "sweep statements take no parameters"

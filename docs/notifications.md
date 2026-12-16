@@ -12,7 +12,7 @@
 
 | Var | Meaning |
 |---|---|
-| `NOTIFICATIONS_ENABLED` | `"1"` sends; anything else leaves the queue untouched. Prod: `"0"` until the owner says go. |
+| `NOTIFICATIONS_ENABLED` | `"1"` sends; anything else leaves the queue untouched. Prod: `"1"` since 2026-12-06, limited to the project inbox by `NOTIFICATIONS_ONLY_TO`; staging `"0"`. |
 | `NOTIFICATION_TRANSPORT` | `"gmail"` (free) or anything else for Cloudflare Email Sending. |
 | `NOTIFICATIONS_KINDS` | Comma list of kinds to send; others are retired as `KIND_OFF`. |
 | `NOTIFICATIONS_ONLY_TO` | Comma list of addresses; when set, everyone else's row is held (re-checked hourly, no attempt spent) and sent once the list is cleared. |
@@ -28,6 +28,12 @@ repeated):
 |---|---|
 | In person, event with a deposit | "Your seat is confirmed" (details, ticket, calendar link) when the slip is approved; "Your payment slip needs attention" only if it is rejected; the reminder the day before. No registration mail. |
 | Online, or no deposit | "Your registration is saved" (details, ticket, calendar link); the reminder. |
+| Anyone whose deposit is refunded | "Your deposit has been refunded" (English and Thai, ticket link), once per event, at any time, even after the event or a cancelled registration (`refunded`, migration 0072). |
+
+The refund mail is queued by trigger `notification_refunded` when
+`attendees.deposit_status` becomes `refunded`, which only the THB refund
+handlers write (single, batch, manual). USDC escrow refunds are signed by the
+attendee on chain and write nothing to D1, so they send no mail yet.
 
 At 20 per hourly run the queue sends at most 460 a day, under the Gmail
 account's daily cap, which the subscriber announcer shares. A send refused
@@ -35,12 +41,24 @@ for quota (403/429) is retried later; after five tries it is `failed`, and the
 organizer's **Notifications** panel can retry it. The ticket page, deposit page
 and in-app inbox show the same status whether or not a mail arrives.
 
-Mail goes out as plain text (the text body carries every link), times in
-Bangkok time in English and Thai, and a rejected slip's mail names the reason
-(`deposit_rejected`, `SlipRejectReason`).
+Every mail uses one house style (`worker/src/mail/layout.rs`): a navy BeThere
+header, a paper card, a coloured status label, the title and every sentence in
+English with Thai under it, the event in a dashed "ticket stub" (Event, When,
+Where), one orange button and quieter links under it. It goes out as
+`multipart/alternative` (`mail/message.rs`): a plain-text part built from the
+same data, which carries every word and link of the HTML (test
+`the_text_body_carries_every_link_of_the_html_one`), then the HTML. Inline
+styles and tables only (no `<style>`, web fonts or images); every text colour
+is at least 4.5:1 on its background, so the button has ink text on the brand
+orange (white would be 3.07:1). Times are Bangkok time in English and Thai; a
+rejected slip's mail names the reason (`deposit_rejected`, `SlipRejectReason`).
+The subscriber announcer still sends plain text.
+
+Preview every kind as `.html` and `.txt`:
+`BETHERE_MAIL_PREVIEW_DIR=/tmp/mail cargo test -p event-checkin-worker --lib write_mail_previews -- --ignored`.
 
 BeThere creates registration confirmations, event reminders, deposit confirmations,
-and rejected-slip notices for **new self-registrations with proven email ownership**.
+rejected-slip notices and refund notices for **new self-registrations with proven email ownership**.
 Wallet sessions (including linked-email sessions), legacy sessions without the
 verification claim, imports, walk-ins, and historical registrations are not enrolled.
 Fresh Google sessions carry a signed `email_verified` attestation only after the
@@ -130,7 +148,7 @@ its kind's useful life.
 |---|---|
 | `reminder` | 2 days past `due_at` |
 | `survey` | 3 days past `due_at` |
-| `registration`, `deposit_confirmed`, `deposit_rejected` | 14 days past `due_at` |
+| `registration`, `deposit_confirmed`, `deposit_rejected`, `refunded` | 14 days past `due_at` |
 
 The ages are per kind because one cutoff cannot fit both clocks: a registration
 confirmation stays true until its event ends, which can be months out, while a
