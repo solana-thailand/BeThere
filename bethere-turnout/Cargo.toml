@@ -1,0 +1,34 @@
+[workspace]
+members = [".", "escrow-view"]
+# svm-tests has its own workspace and lockfile (see its Cargo.toml).
+exclude = ["svm-tests"]
+
+[package]
+name = "bethere-turnout"
+version = "0.1.0"
+edition = "2021"
+description = "BeThere Turnout Markets: a parimutuel market on how many depositors of a BeThere escrow event check in (devnet)"
+
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ['cfg(target_os, values("solana"))']
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+alloc = []
+client = []
+debug = []
+idl-build = ["quasar-lang/idl-build", "bethere-escrow-view/idl-build"]
+
+# Newer Quasar than bethere-escrow (3d6fb0d): devnet (Agave 4.5) accepts new
+# deploys only as SBPF v3, and the old rev does not link for v3. escrow-view
+# compiles the escrow's state.rs with this newer Quasar; the SVM tests check
+# it against the escrow binary actually deployed on devnet.
+[dependencies]
+quasar-lang = { git = "https://github.com/blueshift-gg/quasar", rev = "b0de7db4cd271654a2dcf78807dd865e98e0b339" }
+quasar-spl = { git = "https://github.com/blueshift-gg/quasar", rev = "b0de7db4cd271654a2dcf78807dd865e98e0b339" }
+solana-instruction = { version = "3.2.0" }
+bethere-escrow-view = { path = "escrow-view" }
+

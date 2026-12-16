@@ -1,0 +1,21 @@
+# SVM tests for bethere-turnout, in their own workspace and lockfile.
+#
+# The program is built with the newest Quasar (needed for SBPF v3, the only
+# version Agave 4.5 devnet accepts for new deploys). The quasar-svm release
+# that can load v3 needs solana-address >= 2.6, while that Quasar pins
+# solana-address < 2.6, so the two cannot share one dependency graph. These
+# tests therefore do not link the program crate: they load the built .so
+# files and talk to them through instructions, like a real client.
+[workspace]
+
+[package]
+name = "bethere-turnout-svm-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+quasar-svm = { git = "https://github.com/blueshift-gg/quasar-svm", rev = "b5a9363de13e0f1e5e4559f4251c77563c3c9986" }
+spl-token-interface = { version = "2.0.0" }
+solana-program-pack = { version = "3.1.0" }
+solana-instruction = { version = "3.2.0" }
