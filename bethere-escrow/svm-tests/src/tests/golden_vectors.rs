@@ -17,7 +17,7 @@ const ANY: Pubkey = Pubkey::new_from_array([9; 32]);
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../domain/tests/fixtures/golden_vectors.json"
+        "../../../../domain/tests/fixtures/golden_vectors.json"
     ))
     .expect("golden_vectors.json parses")
 }
@@ -145,6 +145,20 @@ fn encode(ix: &str, args: &[Value]) -> Vec<u8> {
             _target_event_id: u64_arg(args, 1),
         }
         .into(),
+        "reschedule_event" => RescheduleEventInstruction {
+            organizer: ANY,
+            event_escrow: ANY,
+            _event_id: u64_arg(args, 0),
+            new_event_end: i64_arg(args, 1),
+            new_refund_deadline: i64_arg(args, 2),
+        }
+        .into(),
+        "cancel_event" => CancelEventInstruction {
+            organizer: ANY,
+            event_escrow: ANY,
+            _event_id: u64_arg(args, 0),
+        }
+        .into(),
         other => panic!("fixture names an unknown instruction {other:?}"),
     };
     instruction.data
@@ -167,9 +181,11 @@ fn escrow_and_deposit_pdas_match_fixture() {
     for case in cases {
         let event_id = case["event_id"].as_u64().expect("event_id is u64");
 
-        // The program's own `#[seeds]` output, not a test-side transcription.
+        // Explicit seeds here; the check against the program's own `#[seeds]`
+        // code lives in the escrow crate (src/seeds_golden.rs), which this
+        // crate cannot link (see Cargo.toml).
         let (escrow, escrow_bump) = Pubkey::find_program_address(
-            &crate::state::EventEscrow::seeds(&organizer, event_id).as_slices(),
+            &[b"escrow", organizer.as_ref(), &event_id.to_le_bytes()],
             &crate::ID,
         );
         assert_eq!(escrow, pubkey(&case["escrow"]), "escrow, event {event_id}");
@@ -180,7 +196,7 @@ fn escrow_and_deposit_pdas_match_fixture() {
         );
 
         let (deposit, deposit_bump) = Pubkey::find_program_address(
-            &crate::state::AttendeeDeposit::seeds(&escrow, &attendee).as_slices(),
+            &[b"deposit", escrow.as_ref(), attendee.as_ref()],
             &crate::ID,
         );
         assert_eq!(

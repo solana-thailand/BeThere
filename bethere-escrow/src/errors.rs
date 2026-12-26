@@ -48,4 +48,8 @@ pub enum EscrowError {
     DepositVersionMismatch = 21,
     /// Refund instruction must be paired with close_deposit in the same transaction.
     RefundRequiresClose = 22,
+    /// A reschedule would make the refund window shorter than it was.
+    RefundWindowShortened = 23,
+    /// The event is already cancelled.
+    EventCancelled = 24,
 }

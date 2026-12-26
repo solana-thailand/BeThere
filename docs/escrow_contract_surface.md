@@ -321,7 +321,7 @@ client-side gate is currently wrong.
       `[event_end, ∞)`; no-show → `[event_end, refund_deadline_ms)`; missing data fails safe).
 - [x] LiteSVM test for the two refund paths (plan 005 §3.3) — **superseded by equivalent
       coverage**: `quasar-svm` (Quasar's SVM simulator, analogous to LiteSVM) tests in
-      `bethere-escrow/src/tests/refund.rs` already exercise both paths:
+      `bethere-escrow/svm-tests/src/tests/refund.rs` already exercise both paths:
       `test_refund`, `test_refund_not_checked_in` (SEC-001 fix), `test_refund_already_refunded`,
       `test_refund_checked_in_after_deadline`. No marginal value in duplicating under LiteSVM.
 - [ ] E2E harness flow: `refund_no_show_deadline` (plan 005 §3.4) — **blocked**: requires the

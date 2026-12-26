@@ -1,6 +1,6 @@
 use {
     crate::{errors::EscrowError, events::EventClosed, state::EventEscrow},
-    quasar_lang::prelude::*,
+    quasar_lang::{cpi::Seed, prelude::*},
     quasar_spl::prelude::*,
 };
 

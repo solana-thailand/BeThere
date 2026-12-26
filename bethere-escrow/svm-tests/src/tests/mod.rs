@@ -32,12 +32,29 @@ const REFUND_DEADLINE: i64 = 1_700_604_800; // +7 days
 const TARGET_EVENT_ID: u64 = 43;
 const TARGET_VAULT: Pubkey = Pubkey::new_from_array([8; 32]);
 
+/// Pins a negative test to the error it is about. `is_err()` alone also
+/// passes when the program under test is missing or wrong (plan 053: 16
+/// tests passed against another program's binary).
+fn expect_ix_err<T: core::fmt::Debug>(
+    raw: &Result<T, quasar_svm::InstructionError>,
+    expected: quasar_svm::InstructionError,
+    what: &str,
+) {
+    match raw {
+        Err(got) if *got == expected => {}
+        other => panic!("{what}: expected {expected:?}, got {other:?}"),
+    }
+}
+
 // ---------------------------------------------------------------------------
 // SVM setup
 // ---------------------------------------------------------------------------
 
 fn setup() -> QuasarSvm {
-    let elf = std::fs::read("target/deploy/bethere_escrow.so").unwrap();
+    // ESCROW_SO: the build under test (scripts set it); default: quasar's output.
+    let path =
+        std::env::var("ESCROW_SO").unwrap_or_else(|_| "../target/deploy/bethere_escrow.so".into());
+    let elf = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     QuasarSvm::new()
         .with_program(&crate::ID, &elf)
         .with_token_program()
@@ -245,9 +262,11 @@ mod create_event;
 mod deposit;
 mod differential;
 mod golden_vectors;
+mod guard_gaps;
 mod introspection;
 mod reference_oracle;
 mod refund;
+mod reschedule_cancel;
 mod rollover;
 mod rollover_flow;
 

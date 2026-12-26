@@ -7,10 +7,10 @@ mod errors;
 mod events;
 mod instructions;
 mod state;
-use instructions::*;
 
 #[cfg(test)]
-mod tests;
+mod seeds_golden;
+use instructions::*;
 
 #[cfg(kani)]
 mod kani;
@@ -108,5 +108,23 @@ mod bethere_escrow {
         _target_event_id: u64,
     ) -> Result<(), ProgramError> {
         ctx.accounts.validate_and_update(&ctx.bumps)
+    }
+
+    /// Move the event end and refund deadline (organizer, before the event
+    /// ends; the refund window never gets shorter).
+    #[instruction(discriminator = 9)]
+    pub fn reschedule_event(
+        ctx: Ctx<RescheduleEvent>,
+        _event_id: u64,
+        new_event_end: i64,
+        new_refund_deadline: i64,
+    ) -> Result<(), ProgramError> {
+        ctx.accounts.reschedule(new_event_end, new_refund_deadline)
+    }
+
+    /// Cancel the event: everyone can refund now, nothing can be forfeited.
+    #[instruction(discriminator = 10)]
+    pub fn cancel_event(ctx: Ctx<CancelEvent>, _event_id: u64) -> Result<(), ProgramError> {
+        ctx.accounts.cancel()
     }
 }

@@ -217,7 +217,7 @@ cargo build
 
 ### 6.4 Run the SVM test suite
 
-Tests live in `bethere-escrow/src/tests/`:
+Tests live in `bethere-escrow/svm-tests/src/tests/`:
 
 | Test file | Covers |
 |---|---|
@@ -277,7 +277,7 @@ solana account <PDA>   # for any EventEscrow / AttendeeDeposit / vault
 | 4 | This submission brief | `docs/audit_submission.md` | You are reading it |
 | 5 | (Reference) Internal audit doc | `docs/security_audit.md` | Optional reading; includes Kani + SF checklist cross-ref |
 | 6 | (Reference) Kani proofs | `bethere-escrow/src/kani.rs` | 16 harnesses |
-| 7 | (Reference) Test suite | `bethere-escrow/src/tests/` | 10 files |
+| 7 | (Reference) Test suite | `bethere-escrow/svm-tests/src/tests/` | 10 files |
 
 ### 7.1 Pre-submission self-check (run before submitting)
 

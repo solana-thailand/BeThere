@@ -204,7 +204,7 @@ flow-harness/results/
 | --- | --- |
 | §3.1 Staging worker env | ✅ Deployed and isolated; fixture wallet/session provisioning remains |
 | §3.2 Contract surface audit | ✅ Done (`docs/escrow_contract_surface.md`) |
-| §3.3 LiteSVM / quasar-svm tests | ✅ Superseded by `bethere-escrow/src/tests/refund.rs` |
+| §3.3 LiteSVM / quasar-svm tests | ✅ Superseded by `bethere-escrow/svm-tests/src/tests/refund.rs` |
 | §3.4 E2E harness | **This crate** — wired; 132 offline tests pass; first full live green pending fixture inputs |
 | §3.5 Preflight gate | ✅ Default-on for production; bypass requires audited `--force --reason` |
 

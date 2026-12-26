@@ -560,7 +560,11 @@ pub async fn close_event_tx_handler(
         return Err(AppError::Validation("deposit not enabled for this event".to_string()).into());
     }
 
-    if event.escrow_status != EscrowStatus::Deactivated {
+    // A cancelled escrow is inactive on chain too (cancel_event, .issues/199).
+    if !matches!(
+        event.escrow_status,
+        EscrowStatus::Deactivated | EscrowStatus::Cancelled
+    ) {
         return Err(AppError::Validation(format!(
             "escrow is not in deactivated state (current: {}) — deactivate first before closing",
             event.escrow_status

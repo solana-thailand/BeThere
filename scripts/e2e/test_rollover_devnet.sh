@@ -45,6 +45,10 @@ RPC_URL="${RPC_URL:-https://api.devnet.solana.com}"
 TIMESTAMP=$(date +%s)
 SOURCE_EVENT_ID="${SOURCE_EVENT_ID:-rollover-src-$TIMESTAMP}"
 TARGET_EVENT_ID="${TARGET_EVENT_ID:-rollover-tgt-$TIMESTAMP}"
+# Seconds from setup to the target event's on-chain event_end. Step 10
+# refunds from the target, which the program allows only after event_end
+# (RefundNotYetAllowed = 1), and rollover into it must land before then.
+TARGET_EVENT_END_SECS="${TARGET_EVENT_END_SECS:-360}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Shared helpers — see .issues/076.
@@ -223,7 +227,8 @@ TARGET_ON_CHAIN_ID=0
 if [ "$SKIP_SETUP" = true ]; then
     skip "Target event setup — reusing existing"
 else
-    # Target event: far in the future so it stays active
+    # Target event: ends TARGET_EVENT_END_SECS from now, so Step 10 can refund.
+    TARGET_EVENT_END_MS=$(($(date +%s) + TARGET_EVENT_END_SECS))000
     info "Creating target event '$TARGET_EVENT_ID'..."
     TARGET_EVENT_RESPONSE=$(curl -s -X POST "$BASE_URL/api/events" \
         -H "Authorization: Bearer dev-token" \
@@ -234,8 +239,8 @@ else
             \"tagline\": \"Future event for rollover test\",
             \"link\": \"https://example.com/rollover-tgt\",
             \"sheet_id\": \"rollover-tgt-dummy\",
-            \"event_start_ms\": $(($(date +%s) + 86400))000,
-            \"event_end_ms\": $(($(date +%s) + 172800))000,
+            \"event_start_ms\": $(($(date +%s) - 3600))000,
+            \"event_end_ms\": $TARGET_EVENT_END_MS,
             \"status\": \"active\",
             \"deposit_enabled\": true,
             \"deposit_amount_usdc\": $DEPOSIT_AMOUNT_USDC,
@@ -791,6 +796,15 @@ fi
 # Step 10: Refund from Target Event (attendee claims refund from target)
 # ============================================================================
 section "Step 10: Refund Attendee from Target Event"
+
+if [ -n "${TARGET_EVENT_END_MS:-}" ]; then
+    WAIT_UNTIL=$(( TARGET_EVENT_END_MS / 1000 + 20 ))
+    NOW=$(date +%s)
+    if [ "$NOW" -lt "$WAIT_UNTIL" ]; then
+        info "Waiting $(( WAIT_UNTIL - NOW ))s for the target event_end (refund opens after it)..."
+        sleep $(( WAIT_UNTIL - NOW ))
+    fi
+fi
 
 info "Requesting refund+close TX from target event for attendee..."
 info "  Target event: $TARGET_EVENT_ID"

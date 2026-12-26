@@ -131,7 +131,7 @@ Assumes §3 resolved (Option A1 chosen, OR Option A2 code change merged).
 
 ### 4.1 Pre-flight (must pass)
 - All tests green: `cargo test -p event-checkin-domain`, `cargo test -p event-checkin-worker`,
-  `cd bethere-escrow && quasar test`.
+  `cd bethere-escrow && bash scripts/test.sh`.
 - Escrow program deployed and verified on the target cluster (devnet today; mainnet after §3).
 - `ESCROW_PROGRAM_ID` and `usdc_mint()` agree on the target cluster (re-derive a known PDA and
   confirm it matches an on-chain account).

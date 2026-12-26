@@ -105,5 +105,10 @@ fn test_create_event_bad_deadline() {
         result.is_err(),
         "create_event should fail when refund_deadline <= event_end"
     );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(3),
+        "test_create_event_bad_deadline",
+    );
     println!("  CREATE_EVENT_BAD_DEADLINE: correctly rejected");
 }

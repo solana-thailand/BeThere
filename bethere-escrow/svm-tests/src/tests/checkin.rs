@@ -120,6 +120,11 @@ fn test_mark_checked_in_wrong_organizer() {
         result.is_err(),
         "mark_checked_in should fail with wrong organizer"
     );
+    expect_ix_err(
+        &result.raw_result,
+        quasar_svm::InstructionError::Custom(9),
+        "test_mark_checked_in_wrong_organizer",
+    );
     println!("  MARK_CHECKED_IN_WRONG_ORGANIZER: correctly rejected");
 }
 

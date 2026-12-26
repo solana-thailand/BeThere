@@ -116,6 +116,8 @@ pub fn action_emoji(action: &str) -> &'static str {
         "deposit_verified" | "DepositVerified" => "💰",
         "escrow_initialized" | "EscrowInitialized" => "🎯",
         "escrow_deactivated" | "EscrowDeactivated" => "🛑",
+        "escrow_rescheduled" | "EscrowRescheduled" => "📅",
+        "escrow_cancelled" | "EscrowCancelled" => "🚫",
         "escrow_claimed" | "EscrowClaimed" => "🏁",
 
         // NFT / claim lifecycle

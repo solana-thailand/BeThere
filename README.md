@@ -502,7 +502,7 @@ cd worker/tests/security && python3 -m unittest discover -p 'test_*.py'
 #   scripts/verify/test_floors.json, scripts/verify/test_count_floor.py
 
 # On-chain SVM tests (42 total)
-cd bethere-escrow && quasar test     # All 9 escrow instructions + rollover lifecycle
+cd bethere-escrow && bash scripts/test.sh     # All 9 escrow instructions + rollover lifecycle
 
 # E2E devnet scripts
 ./scripts/e2e/run_all_e2e.sh                      # Run all E2E scripts
