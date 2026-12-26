@@ -87,7 +87,9 @@
       { "ix": "deactivate_event", "args": [15159210065911598203], "hex": "067bcc2fee3c5560d2" },
       { "ix": "close_deposit", "args": [15159210065911598203], "hex": "077bcc2fee3c5560d2" },
       { "ix": "deposit", "args": [18446744073709551615], "hex": "01ffffffffffffffff" },
-      { "ix": "rollover_deposit", "args": [15159210065911598203, 5055890856068877793], "hex": "087bcc2fee3c5560d2e18d2143f2212a46" }
+      { "ix": "rollover_deposit", "args": [15159210065911598203, 5055890856068877793], "hex": "087bcc2fee3c5560d2e18d2143f2212a46" },
+      { "ix": "reschedule_event", "args": [15159210065911598203, 1790604800, 1790608400], "hex": "097bcc2fee3c5560d20076ba6a000000001084ba6a00000000" },
+      { "ix": "cancel_event", "args": [15159210065911598203], "hex": "0a7bcc2fee3c5560d2" }
     ]
   },
   "jwt_hs256": {

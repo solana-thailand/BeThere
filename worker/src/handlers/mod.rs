@@ -679,6 +679,23 @@ pub fn routes(state: AppState) -> Router<()> {
             "/escrow/deactivate-event",
             post(deposit::deactivate_event_tx_handler),
         )
+        // Postpone / cancel an escrow event (.issues/199): build, then confirm from chain.
+        .route(
+            "/escrow/reschedule-event",
+            post(deposit::reschedule_event_tx_handler),
+        )
+        .route(
+            "/escrow/confirm-reschedule",
+            post(deposit::confirm_reschedule_handler),
+        )
+        .route(
+            "/escrow/cancel-event",
+            post(deposit::cancel_event_tx_handler),
+        )
+        .route(
+            "/escrow/confirm-cancel",
+            post(deposit::confirm_cancel_handler),
+        )
         .route("/escrow/close-event", post(deposit::close_event_tx_handler))
         .route(
             "/escrow/claim-forfeited",

@@ -1,4 +1,5 @@
 mod handlers;
+mod schedule;
 mod status;
 pub mod types;
 mod workflows;
@@ -9,6 +10,10 @@ pub use handlers::{
     backfill_wallets_handler, claim_forfeited_tx_handler, close_deposit_tx_handler,
     close_event_tx_handler, deactivate_event_tx_handler, init_escrow_tx_handler,
     mark_checked_in_tx_handler, refund_and_close_tx_handler,
+};
+pub use schedule::{
+    cancel_event_tx_handler, confirm_cancel_handler, confirm_reschedule_handler,
+    reschedule_event_tx_handler,
 };
 pub use status::{
     cancel_status_handler, confirm_escrow_init_handler, escrow_health_handler,

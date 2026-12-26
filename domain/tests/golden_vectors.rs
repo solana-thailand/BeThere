@@ -154,6 +154,12 @@ fn ix_data_from_case(case: &IxDataCase) -> EscrowIxData {
         "close_event" => scoped(EventIx::CloseEvent),
         "deactivate_event" => scoped(EventIx::DeactivateEvent),
         "close_deposit" => scoped(EventIx::CloseDeposit),
+        "cancel_event" => scoped(EventIx::CancelEvent),
+        "reschedule_event" => EscrowIxData::RescheduleEvent {
+            event_id: u(0),
+            new_event_end: s(1),
+            new_refund_deadline: s(2),
+        },
         "rollover_deposit" => EscrowIxData::RolloverDeposit {
             source_event_id: u(0),
             target_event_id: u(1),
@@ -188,7 +194,7 @@ fn escrow_ix_data_encodes_byte_for_byte() {
 #[test]
 fn escrow_ix_data_covers_every_instruction() {
     let cases = fixture().escrow_ix_data.cases;
-    for disc in 0u8..=8 {
+    for disc in 0u8..=10 {
         assert!(
             cases
                 .iter()
@@ -198,14 +204,14 @@ fn escrow_ix_data_covers_every_instruction() {
     }
 }
 
-/// `EventIx::from_discriminator` inverts `discriminator` on 1–7 and rejects
+/// `EventIx::from_discriminator` inverts `discriminator` on 1–7 and 10 and rejects
 /// every other byte, so decoders built on it agree with the encoder.
 #[test]
 fn event_ix_discriminator_round_trips() {
     for disc in 0u8..=u8::MAX {
         let decoded = EventIx::from_discriminator(disc);
         match disc {
-            1..=7 => assert_eq!(decoded.map(EventIx::discriminator), Some(disc)),
+            1..=7 | 10 => assert_eq!(decoded.map(EventIx::discriminator), Some(disc)),
             _ => assert_eq!(decoded, None, "discriminator {disc}"),
         }
     }

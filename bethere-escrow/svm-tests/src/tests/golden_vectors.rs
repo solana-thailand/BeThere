@@ -145,6 +145,20 @@ fn encode(ix: &str, args: &[Value]) -> Vec<u8> {
             _target_event_id: u64_arg(args, 1),
         }
         .into(),
+        "reschedule_event" => RescheduleEventInstruction {
+            organizer: ANY,
+            event_escrow: ANY,
+            _event_id: u64_arg(args, 0),
+            new_event_end: i64_arg(args, 1),
+            new_refund_deadline: i64_arg(args, 2),
+        }
+        .into(),
+        "cancel_event" => CancelEventInstruction {
+            organizer: ANY,
+            event_escrow: ANY,
+            _event_id: u64_arg(args, 0),
+        }
+        .into(),
         other => panic!("fixture names an unknown instruction {other:?}"),
     };
     instruction.data

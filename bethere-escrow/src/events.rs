@@ -60,3 +60,16 @@ pub struct DepositRolledOver {
     pub attendee: Address,
     pub amount: u64,
 }
+
+#[event(discriminator = 9)]
+pub struct EventRescheduled {
+    pub escrow: Address,
+    pub event_end: i64,
+    pub refund_deadline: i64,
+}
+
+#[event(discriminator = 10)]
+pub struct EventCancelled {
+    pub escrow: Address,
+    pub event_end: i64,
+}

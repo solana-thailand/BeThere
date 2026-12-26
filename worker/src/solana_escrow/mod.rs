@@ -30,6 +30,10 @@ pub use tx_builders::{
     build_refund_transaction, build_rollover_deposit_transaction,
 };
 #[allow(unused_imports)]
+pub use tx_builders::{
+    build_cancel_event_transaction, build_reschedule_event_transaction, fetch_escrow_schedule,
+};
+#[allow(unused_imports)]
 pub use wire::{
     check_escrow_pda_available, derive_attendee_deposit_pdas, derive_escrow_address,
     filter_forfeitable_deposits, verify_attendee_deposit_onchain, verify_escrow_account_exists,

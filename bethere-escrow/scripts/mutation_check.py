@@ -56,6 +56,8 @@ ACCEPTED = {
     "src/instructions/claim_forfeited.rs:29": "escrow PDA is seeded by the organizer signer",
     "src/instructions/close_event.rs:14": "escrow PDA is seeded by the organizer signer",
     "src/instructions/deactivate_event.rs:22": "escrow PDA is seeded by the organizer signer",
+    "src/instructions/cancel_event.rs:27": "escrow PDA is seeded by the organizer signer",
+    "src/instructions/reschedule_event.rs:24": "escrow PDA is seeded by the organizer signer",
     # The deposit address is PDA(event_escrow, attendee); a program-owned
     # account at that address always carries that event and attendee.
     "src/instructions/claim_forfeited.rs:36": "deposit PDA is seeded by this escrow",

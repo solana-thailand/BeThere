@@ -36,6 +36,8 @@ pub enum EventIx {
     CloseEvent,
     DeactivateEvent,
     CloseDeposit,
+    /// `cancel_event` (.issues/199): refunds open now, nothing forfeitable.
+    CancelEvent,
 }
 
 impl EventIx {
@@ -48,10 +50,11 @@ impl EventIx {
             Self::CloseEvent => 5,
             Self::DeactivateEvent => 6,
             Self::CloseDeposit => 7,
+            Self::CancelEvent => 10,
         }
     }
 
-    /// Inverse of [`Self::discriminator`]; `None` for 0, 8 and anything the
+    /// Inverse of [`Self::discriminator`]; `None` for 0, 8, 9 and anything the
     /// program does not declare.
     pub const fn from_discriminator(disc: u8) -> Option<Self> {
         match disc {
@@ -62,6 +65,7 @@ impl EventIx {
             5 => Some(Self::CloseEvent),
             6 => Some(Self::DeactivateEvent),
             7 => Some(Self::CloseDeposit),
+            10 => Some(Self::CancelEvent),
             _ => None,
         }
     }
@@ -71,6 +75,8 @@ impl EventIx {
 pub const CREATE_EVENT_DISCRIMINATOR: u8 = 0;
 /// `rollover_deposit`'s discriminator.
 pub const ROLLOVER_DEPOSIT_DISCRIMINATOR: u8 = 8;
+/// `reschedule_event`'s discriminator (.issues/199).
+pub const RESCHEDULE_EVENT_DISCRIMINATOR: u8 = 9;
 
 /// Instruction data for one bethere-escrow instruction: a one-byte
 /// discriminator, then each argument little-endian in declaration order.
@@ -84,12 +90,18 @@ pub enum EscrowIxData {
         event_end: i64,
         refund_deadline: i64,
     },
-    /// Discriminators 1–7: `[disc] + event_id`.
+    /// Discriminators 1–7 and 10: `[disc] + event_id`.
     EventScoped { ix: EventIx, event_id: u64 },
     /// Discriminator 8.
     RolloverDeposit {
         source_event_id: u64,
         target_event_id: u64,
+    },
+    /// Discriminator 9: move both times later (or earlier) before the event ends.
+    RescheduleEvent {
+        event_id: u64,
+        new_event_end: i64,
+        new_refund_deadline: i64,
     },
 }
 
@@ -99,6 +111,7 @@ impl EscrowIxData {
             Self::CreateEvent { .. } => CREATE_EVENT_DISCRIMINATOR,
             Self::EventScoped { ix, .. } => ix.discriminator(),
             Self::RolloverDeposit { .. } => ROLLOVER_DEPOSIT_DISCRIMINATOR,
+            Self::RescheduleEvent { .. } => RESCHEDULE_EVENT_DISCRIMINATOR,
         }
     }
 
@@ -126,6 +139,15 @@ impl EscrowIxData {
             } => {
                 data.extend_from_slice(&source_event_id.to_le_bytes());
                 data.extend_from_slice(&target_event_id.to_le_bytes());
+            }
+            Self::RescheduleEvent {
+                event_id,
+                new_event_end,
+                new_refund_deadline,
+            } => {
+                data.extend_from_slice(&event_id.to_le_bytes());
+                data.extend_from_slice(&new_event_end.to_le_bytes());
+                data.extend_from_slice(&new_refund_deadline.to_le_bytes());
             }
         }
         data

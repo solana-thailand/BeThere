@@ -15,15 +15,18 @@
 //! #052 split the old single `write.rs` into a directory); `WRITE_RS_REL` is
 //! the single place that path is written down.
 //!
-//! The allowlist enumerates 5 legal transitions:
+//! The allowlist enumerates 8 legal transitions:
 //!
 //!   None → Initialized
 //!   Initialized → Deactivated
 //!   Deactivated → Closed
 //!   Closed → None
 //!   Cancelled → None
+//!   Initialized → Cancelled   (cancel_event, PR 375)
+//!   Deactivated → Cancelled   (cancel_event, PR 375)
+//!   Cancelled → Closed
 //!
-//! All other 20 pairs (including self-transitions) are rejected with:
+//! All other 17 pairs (including self-transitions) are rejected with:
 //!   `"invalid escrow status transition: {source} → {target}"`
 //!
 //! This file encodes the discipline as a regression guard with two layers:
@@ -31,8 +34,8 @@
 //! ## Layer 1 — Behavioral contract (exhaustive 25-case matrix)
 //!
 //! Drives `apply_update` — the pure, IO-free function — with every
-//! (source, target) pair in the 5×5 cartesian product. Asserts the 5 legal
-//! transitions succeed (and mutate `config.escrow_status`), and the 20
+//! (source, target) pair in the 5×5 cartesian product. Asserts the 8 legal
+//! transitions succeed (and mutate `config.escrow_status`), and the 17
 //! illegal transitions produce the exact error format and leave the config
 //! unchanged.
 //!
@@ -98,7 +101,7 @@ use event_checkin_worker::event_store::apply_update;
 // Canonical source of truth
 // ================================================================================================
 
-/// The 5 legal `EscrowStatus` transitions.
+/// The 8 legal `EscrowStatus` transitions.
 ///
 /// This is the single source of truth for what the allowlist should contain.
 /// Both the behavioral test (Layer 1) and the source-scan drift guard
@@ -111,6 +114,11 @@ const LEGAL_TRANSITIONS: &[(EscrowStatus, EscrowStatus)] = &[
     (EscrowStatus::Deactivated, EscrowStatus::Closed),
     (EscrowStatus::Closed, EscrowStatus::None),
     (EscrowStatus::Cancelled, EscrowStatus::None),
+    // cancel_event on chain (PR 375): a live or deactivated escrow can be
+    // cancelled; a cancelled one is closed once its vault is empty.
+    (EscrowStatus::Initialized, EscrowStatus::Cancelled),
+    (EscrowStatus::Deactivated, EscrowStatus::Cancelled),
+    (EscrowStatus::Cancelled, EscrowStatus::Closed),
 ];
 
 /// All 5 `EscrowStatus` variants, in canonical order.
@@ -240,10 +248,10 @@ fn all_illegal_transitions_fail_with_exact_error_format() {
         }
     }
 
-    // Sanity: 5 variants × 5 variants = 25 total pairs; 5 legal; 20 illegal.
+    // Sanity: 5 variants × 5 variants = 25 total pairs; 8 legal; 17 illegal.
     assert_eq!(
-        illegal_count, 20,
-        "expected exactly 20 illegal transitions in the 5×5 matrix, found {illegal_count}"
+        illegal_count, 17,
+        "expected exactly 17 illegal transitions in the 5×5 matrix, found {illegal_count}"
     );
 }
 
@@ -387,11 +395,11 @@ mod self_tests {
 
     #[test]
     fn canonical_constants_are_well_formed() {
-        // LEGAL_TRANSITIONS must have exactly 5 entries.
+        // LEGAL_TRANSITIONS must have exactly 8 entries.
         assert_eq!(
             LEGAL_TRANSITIONS.len(),
-            5,
-            "LEGAL_TRANSITIONS must contain exactly 5 transitions"
+            8,
+            "LEGAL_TRANSITIONS must contain exactly 8 transitions"
         );
         // ALL_STATUSES must have exactly 5 entries.
         assert_eq!(
@@ -404,7 +412,7 @@ mod self_tests {
         assert_eq!(total_pairs, 25);
         // Legal + illegal = total.
         let illegal = total_pairs - LEGAL_TRANSITIONS.len();
-        assert_eq!(illegal, 20);
+        assert_eq!(illegal, 17);
     }
 
     #[test]
@@ -440,9 +448,10 @@ mod self_tests {
     }
 
     #[test]
-    fn cancelled_has_exactly_one_outgoing_transition() {
-        // Cancelled → None is the only legal exit from Cancelled.
-        // This pins the "cancellation is terminal until reset" invariant.
+    fn cancelled_exits_only_to_reset_or_closed() {
+        // A cancelled escrow never goes back to Initialized or Deactivated.
+        // Its exits are a reset (→ None) or the on-chain close once the vault
+        // is empty (→ Closed; the close flow PUTs Closed after close_event).
         // Collect targets as references (EscrowStatus is not Copy — avoid
         // deref-move out of the const slice).
         let cancelled_targets: Vec<&EscrowStatus> = LEGAL_TRANSITIONS
@@ -451,8 +460,8 @@ mod self_tests {
             .collect();
         assert_eq!(
             cancelled_targets,
-            vec![&EscrowStatus::None],
-            "Cancelled must have exactly one outgoing transition: → None"
+            vec![&EscrowStatus::None, &EscrowStatus::Closed],
+            "Cancelled may only exit to None (reset) or Closed (vault closed)"
         );
     }
 

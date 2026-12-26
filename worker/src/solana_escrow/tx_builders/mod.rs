@@ -19,6 +19,7 @@ pub(crate) mod init;
 pub(crate) mod mark;
 pub(crate) mod refund;
 pub(crate) mod rollover;
+pub(crate) mod schedule;
 
 // Re-export all public builder functions so existing imports continue to work.
 pub use close::{
@@ -33,6 +34,9 @@ pub use refund::{
     build_refund_transaction,
 };
 pub use rollover::build_rollover_deposit_transaction;
+pub use schedule::{
+    build_cancel_event_transaction, build_reschedule_event_transaction, fetch_escrow_schedule,
+};
 
 // ---------------------------------------------------------------------------
 // Private helpers
