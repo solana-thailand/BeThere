@@ -3,6 +3,7 @@ migrations: single-use links and codes, the try limit, send counts, the
 binding, and enrolment of registrations at events that have not ended."""
 
 import sqlite3
+import time
 import unittest
 
 from test_person_emails import plain_after
@@ -14,7 +15,9 @@ def sql(name):
     return plain_after(STORE_RS, f"pub const {name}: &str =")
 
 
-NOW = 1_797_600_000_000  # 2026-12-18
+# The real clock: the reminder trigger schedules against unixepoch(), so a
+# fixed NOW turns "tomorrow's event" into a past one once that date passes.
+NOW = int(time.time() * 1000)
 HOUR = 3_600_000
 DAY = 24 * HOUR
 WEEK = 7 * DAY
