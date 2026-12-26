@@ -1,0 +1,75 @@
+{
+ "key": "HLAJv6GuUuU6WJIKdgFJ0dMRaDXz/ro2Tn0HVl/O7pY=",
+ "cases": {
+  "count": {
+   "msg": {
+    "s": 1,
+    "x": 0,
+    "c": "count",
+    "a": "300",
+    "g": "e+WbTSC/lAtWSrXIpAmKdQqeQIrO+YuN9N+KK6qdJOznuR1P8kvGB7vjdeXn+BtCPf+EYuJlAHVUaBc3ouzEDw=="
+   },
+   "text": "bethere-cmd-v1\nshabu-1912\n1\n0\ncount\n300"
+  },
+  "led": {
+   "msg": {
+    "s": 2,
+    "x": 0,
+    "c": "led",
+    "a": "9945FF",
+    "g": "b/2NMn0VumEH4hykgO0uh/YI+G/2BQtsRcwpCTZvnFyR+HFvrD5uc2apqEAOZY+Tap26eWVJLtA3RRj9tYwCDA=="
+   },
+   "text": "bethere-cmd-v1\nshabu-1912\n2\n0\nled\n9945FF"
+  },
+  "say": {
+   "msg": {
+    "s": 3,
+    "x": 0,
+    "c": "say",
+    "a": "Break is over",
+    "g": "G+8ivQv0bv13FPMAbpF0bGXikG/6DVl8TK5Wr0KaCaTJqP8sEWk052YsXq7OmqIsjzjTmRDP7rS42LqIIXr9AQ=="
+   },
+   "text": "bethere-cmd-v1\nshabu-1912\n3\n0\nsay\nBreak is over"
+  },
+  "stop": {
+   "msg": {
+    "s": 4,
+    "x": 0,
+    "c": "stop",
+    "a": "",
+    "g": "fPs2wmsejH0eP2pNm32RYiu9WIL94hSfGlIDx/GrguqA19Z/02Pe8SdPx+/zIrB0/tbDFvk6nF1qLnERJCcSAw=="
+   },
+   "text": "bethere-cmd-v1\nshabu-1912\n4\n0\nstop\n"
+  },
+  "expired": {
+   "msg": {
+    "s": 5,
+    "x": 1700000000,
+    "c": "say",
+    "a": "Too late",
+    "g": "8yRyGIzaAjuhPuqVWXtWV7cetUOlriDKj3ZxUATPFFX4OekLAu8DUeWhK1DWL9XH/XiVBy0a2fYmBEKW5VsiCQ=="
+   },
+   "text": "bethere-cmd-v1\nshabu-1912\n5\n1700000000\nsay\nToo late"
+  },
+  "other_event": {
+   "msg": {
+    "s": 6,
+    "x": 0,
+    "c": "say",
+    "a": "Wrong room",
+    "g": "V1jFITqOzGAKz9x1rrbuOv4rDelpxQFKAJN97T9DMkZ/ipzlNUfP7jPFrCYYY5uN4yM8f1t0u/ZspxrwINlaDQ=="
+   },
+   "text": "bethere-cmd-v1\nother-event\n6\n0\nsay\nWrong room"
+  },
+  "later": {
+   "msg": {
+    "s": 7,
+    "x": 1900000000,
+    "c": "say",
+    "a": "Still valid",
+    "g": "EWFD++et8+Zt/J3k+qAgCY9Wk3jU2lZjW8MGw9LcclXNCWdoYrRs2xdwJVol8eZ26NGjsSnj8dGFRZCF1iB2DQ=="
+   },
+   "text": "bethere-cmd-v1\nshabu-1912\n7\n1900000000\nsay\nStill valid"
+  }
+ }
+}

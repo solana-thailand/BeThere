@@ -62,6 +62,7 @@ fn a_service_mail_has_no_list_unsubscribe_headers() {
         to: "a@example.com",
         subject: "สลิปของคุณต้องแก้ไข",
         text: "What to fix: …",
+        html: None,
         unsubscribe_url: None,
     };
     let raw = rfc5322(&mail).expect("valid");
@@ -87,4 +88,49 @@ fn the_hourly_tick_drains_the_notification_queue() {
         .expect("dispatch call");
     let end_of_branch = announce + lib[announce..].find("return;").expect("branch end");
     assert!(announce < dispatch && dispatch < end_of_branch);
+}
+
+/// With an HTML body the mail is `multipart/alternative`: text first (the
+/// fallback), HTML second (preferred), each base64 and decoding back to
+/// exactly what was given. Without one it stays a single text/plain part.
+#[test]
+fn an_html_mail_is_multipart_alternative_and_round_trips() {
+    use base64::Engine;
+    use event_checkin_worker::mail::message::BOUNDARY;
+    let html = "<p>สวัสดี &amp; hello</p>";
+    let mail = Mail {
+        from_name: "BeThere",
+        from_email: "bethere.sol@gmail.com",
+        to: "a@example.com",
+        subject: "Your seat is confirmed",
+        text: "Hi,\nยืนยันที่นั่งแล้ว",
+        html: Some(html),
+        unsubscribe_url: None,
+    };
+    let raw = rfc5322(&mail).expect("valid");
+    assert!(raw.contains(&format!(
+        "Content-Type: multipart/alternative; boundary=\"{BOUNDARY}\""
+    )));
+    assert!(raw.ends_with(&format!("--{BOUNDARY}--")));
+    let parts: Vec<&str> = raw.split(&format!("--{BOUNDARY}")).collect();
+    // preamble, text, html, closing "--"
+    assert_eq!(parts.len(), 4, "{raw}");
+    let decode = |part: &str| {
+        let (_, body) = part.split_once("\r\n\r\n").expect("part headers");
+        let b64: String = body.split_whitespace().collect();
+        String::from_utf8(
+            base64::engine::general_purpose::STANDARD
+                .decode(b64)
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    assert!(parts[1].contains("Content-Type: text/plain; charset=UTF-8"));
+    assert_eq!(decode(parts[1]), "Hi,\r\nยืนยันที่นั่งแล้ว");
+    assert!(parts[2].contains("Content-Type: text/html; charset=UTF-8"));
+    assert_eq!(decode(parts[2]), html);
+
+    let plain = rfc5322(&Mail { html: None, ..mail }).expect("valid");
+    assert!(plain.contains("Content-Type: text/plain; charset=UTF-8"));
+    assert!(!plain.contains("multipart"));
 }

@@ -67,6 +67,10 @@ pub struct RegisterResponse {
     /// it from the profile page instead); `None` = not a wallet session.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wallet_linked: Option<bool>,
+    /// Plan 054: a confirmation mail was queued for the typed email (wallet
+    /// session, email not proven). The page then shows the confirm panel.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub confirmation_sent: bool,
 }
 
 // ---------------------------------------------------------------------------

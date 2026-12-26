@@ -931,6 +931,20 @@ a.lp-event:focus-visible {
 .lp-unsub a {
     color: var(--lp-t-field);
 }
+/* /confirm-email (plan 054): what the press would confirm */
+.lp-confirm-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 16px;
+    margin: 0 0 24px;
+}
+.lp-confirm-facts dt {
+    font-weight: 600;
+}
+.lp-confirm-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
 
 /* /me/record (Super GOAT SG1): one seat per door event, lit = came */
 .lp-record {

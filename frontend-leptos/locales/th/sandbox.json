@@ -51,5 +51,6 @@
   "faucet_only_placeholder": "address กระเป๋าเงิน Solana ของคุณ",
   "faucet_only_button": "ส่ง USDC ทดสอบเข้ากระเป๋านี้",
   "faucet_only_sent": "ส่งแล้ว เปิดกระเป๋าบน Devnet ดูได้เลย อาจใช้เวลาไม่กี่วินาที",
-  "faucet_only_bad_address": "ดูไม่เหมือน address ของ Solana คัดลอกจากกระเป๋าเงินแล้ววางที่นี่"
+  "faucet_only_bad_address": "ดูไม่เหมือน address ของ Solana คัดลอกจากกระเป๋าเงินแล้ววางที่นี่",
+  "faucet_only_back": "กลับไปหน้างานเพื่อจ่ายมัดจำ"
 }

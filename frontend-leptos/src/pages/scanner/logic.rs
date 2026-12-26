@@ -216,3 +216,17 @@ pub(super) fn build_claim_url(token: &str) -> String {
         .unwrap_or_else(|_| "http://localhost:8787".to_string());
     format!("{origin}/claim/{token}")
 }
+
+/// The check-in record an "Already Checked In" lookup implies, so the
+/// on-chain step can start from that screen as it does from "Checked In!".
+pub(super) fn check_in_data_from_attendee(data: &api::AttendeeData) -> api::CheckInData {
+    let a = &data.attendee;
+    api::CheckInData {
+        api_id: a.api_id.clone(),
+        name: a.name.clone(),
+        checked_in_at: a.checked_in_at.clone().unwrap_or_default(),
+        checked_in_by: a.checked_in_by.clone().unwrap_or_default(),
+        claim_token: a.claim_token.clone(),
+        message: String::new(),
+    }
+}

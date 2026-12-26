@@ -136,8 +136,12 @@ pub fn Deposit() -> impl IntoView {
 
     // --- Handler closures (extracted to handlers.rs) ---
     let handle_connect_wallet = handlers::make_connect_wallet(state, set_state, set_toast);
-    let handle_send_deposit = handlers::make_send_deposit(state, set_state, set_toast, params);
-    let handle_poll_confirmation = handlers::make_poll_confirmation(state, set_state, set_toast);
+    // What the connected wallet lacked on the last try (no USDC, no SOL).
+    let (shortfall, set_shortfall) = signal(None::<crate::wallet_error::Shortfall>);
+    let handle_send_deposit =
+        handlers::make_send_deposit(state, set_state, set_toast, params, set_shortfall);
+    let handle_poll_confirmation =
+        handlers::make_poll_confirmation(state, set_state, set_toast, set_shortfall);
     let handle_pay_usdc_qr =
         handlers::make_pay_usdc_qr(state, set_state, set_toast, wallet_input, params);
     let handle_upload_slip = handlers::make_upload_slip(
@@ -257,6 +261,7 @@ pub fn Deposit() -> impl IntoView {
                                 &data,
                                 &wallet_name,
                                 &public_key,
+                                shortfall,
                                 handle_send_deposit.clone(),
                                 set_state,
                                 set_payment_choice,

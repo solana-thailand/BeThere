@@ -19,7 +19,7 @@ pub const CANONICAL_ORIGIN: &str = "https://bethere.solana-thailand.workers.dev"
 /// Every page the Leptos router knows (`frontend-leptos/src/lib.rs`), with
 /// `:name` for a path parameter. `tests/crawl_routes.rs` pins this list to the
 /// router in both directions.
-pub const APP_ROUTES: [&str; 31] = [
+pub const APP_ROUTES: [&str; 33] = [
     "/",
     "/login",
     "/claim/:token",
@@ -33,6 +33,7 @@ pub const APP_ROUTES: [&str; 31] = [
     "/events",
     "/events/:series",
     "/me/record",
+    "/badge/pair/:code",
     "/showed/:showed",
     "/discover",
     "/organizers",
@@ -42,6 +43,7 @@ pub const APP_ROUTES: [&str; 31] = [
     "/data-privacy",
     "/sandbox",
     "/unsubscribe/:token",
+    "/confirm-email",
     "/adventure",
     "/dashboard",
     "/profile",
@@ -136,6 +138,7 @@ pub fn robots_txt(origin: &str) -> String {
          Disallow: /staff\n\
          Disallow: /dashboard\n\
          Disallow: /profile\n\
+         Disallow: /confirm-email\n\
          \n\
          Sitemap: {origin}{SITEMAP_PATH}\n"
     )

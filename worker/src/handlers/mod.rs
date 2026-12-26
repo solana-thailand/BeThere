@@ -2,6 +2,7 @@ pub mod admin_person_emails;
 pub mod adventure;
 pub mod attendee;
 pub mod auth;
+pub mod badge;
 pub mod bot_check;
 pub mod campaigns;
 pub mod capacity;
@@ -146,6 +147,12 @@ pub fn routes(state: AppState) -> Router<()> {
     // User-specific public routes — must never be cached (ticket, deposit data)
     let public_no_store = Router::new()
         .route("/public/ticket/{id}", get(attendee::get_public_ticket))
+        // Plan 054 confirm page: GET shows the link, POST is the press.
+        .route(
+            "/public/email-confirm",
+            get(crate::email_confirm::handlers::link_info)
+                .post(crate::email_confirm::handlers::confirm_link),
+        )
         .route(
             "/deposit/status/{attendee_id}",
             get(deposit::get_deposit_status_handler),
@@ -154,6 +161,11 @@ pub fn routes(state: AppState) -> Router<()> {
         .route("/sandbox/config", get(sandbox::config))
         // "I showed up" page data (Super GOAT SG4): no-store, so a revoke is final at once.
         .route("/public/showed/{token}", get(showed::public_page))
+        // Solana badge app "bethere": badge-signed (crate::badge::verify), no session.
+        .route("/badge/pair", post(badge::pair_start))
+        .route("/badge/tickets", get(badge::badge_tickets))
+        .route("/badge/command", post(badge::badge_command))
+        .route("/badge/key", get(badge::command_key))
         .layer(middleware::from_fn(crate::middleware::cache_no_store_layer));
 
     let public = Router::new()
@@ -280,6 +292,19 @@ pub fn routes(state: AppState) -> Router<()> {
         .route("/auth/me", get(auth::auth_me))
         // Bind a wallet to the signed-in account (reads Claims from middleware).
         .route("/auth/wallet/bind", post(auth::wallet_bind))
+        // Plan 054: confirm the email a wallet user typed.
+        .route(
+            "/auth/email-confirm/send",
+            post(crate::email_confirm::handlers::send),
+        )
+        .route(
+            "/auth/email-confirm/code",
+            post(crate::email_confirm::handlers::confirm_code),
+        )
+        .route(
+            "/auth/email-confirm/status",
+            get(crate::email_confirm::handlers::status),
+        )
         // Self-registration (requires verified email from JWT)
         .route("/public/register", post(register::register_attendee))
         // Post-event lead capture (Plan 008 — Phase 3): same JWT gate as normal
@@ -357,6 +382,13 @@ pub fn routes(state: AppState) -> Router<()> {
         // Your record (Super GOAT SG1): own door history and badges only.
         .route("/me/record", get(me_record::my_record))
         .route("/me/regular/{slug}", get(me_regular::my_regular))
+        // Link a badge (shown by the badge app), list and unlink your badges.
+        .route(
+            "/badge/pair/{code}",
+            get(badge::pair_view).post(badge::pair_confirm),
+        )
+        .route("/me/badges", get(badge::my_badges))
+        .route("/me/badges/{badge_id}", delete(badge::unlink_badge))
         // Sandbox rent reclaim on demand (super admin, SG3).
         .route("/sandbox/reclaim", post(sandbox::reclaim_now))
         .route(

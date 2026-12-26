@@ -11,6 +11,7 @@ mod wallet;
 pub use panel::EscrowInitPanel;
 pub use state::{EscrowFormFields, EscrowInitState};
 pub use wallet::{
-    ClusterMismatch, SimulateResult, check_wallet_cluster, connect_wallet_js,
-    get_detected_wallets_js, get_wallet_cluster_js, sign_and_send_tx_js, simulate_transaction_js,
+    ChainOutcome, ClusterMismatch, SimulateResult, check_wallet_cluster, connect_wallet_js,
+    get_detected_wallets_js, get_wallet_cluster_js, sign_and_send_tx_js, signature_outcome,
+    simulate_transaction_js,
 };

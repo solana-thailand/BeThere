@@ -58,11 +58,11 @@ extern "C" {
 }
 use crate::pages::login::Login;
 use crate::staff_routes::{
-    Adventure, Claim, CourseRoute, DataPrivacy, Deposit, DevDashboard, DevProfile,
-    DiscoverRedirect, EventRecap, EventsRoute, Faq, Feedback, HomeRoute, NfcCheckin,
-    OrganizersRoute, PastEvents, PostEventRegister, Privacy, ProtectedAdmin, ProtectedEventSummary,
-    ProtectedLiveDashboard, ProtectedPrPack, ProtectedScanner, PublicEvent, RecordRoute,
-    SandboxRoute, ShowedRoute, SponsorsRoute, Ticket, UnsubscribeRoute,
+    Adventure, BadgePairRoute, Claim, ConfirmEmailRoute, CourseRoute, DataPrivacy, Deposit,
+    DevDashboard, DevProfile, DiscoverRedirect, EventRecap, EventsRoute, Faq, Feedback, HomeRoute,
+    NfcCheckin, OrganizersRoute, PastEvents, PostEventRegister, Privacy, ProtectedAdmin,
+    ProtectedEventSummary, ProtectedLiveDashboard, ProtectedPrPack, ProtectedScanner, PublicEvent,
+    RecordRoute, SandboxRoute, ShowedRoute, SponsorsRoute, Ticket, UnsubscribeRoute,
 };
 
 /// Main application component.
@@ -159,6 +159,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/discover") view=DiscoverRedirect />
                     // Your record (Super GOAT SG1): own door history, signed in.
                     <Route path=path!("/me/record") view=RecordRoute />
+                    <Route path=path!("/badge/pair/:code") view=BadgePairRoute />
                     // A shared "I showed up" link (Super GOAT SG4), public.
                     <Route path=path!("/showed/:showed") view=ShowedRoute />
                     <Route path=path!("/organizers") view=OrganizersRoute />
@@ -170,6 +171,8 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/sandbox") view=SandboxRoute />
                     // One-click unsubscribe from the event announcements (.plans/045 R4.12).
                     <Route path=path!("/unsubscribe/:token") view=UnsubscribeRoute />
+                    // The Confirm button in the plan 054 mail; a press confirms, never the load.
+                    <Route path=path!("/confirm-email") view=ConfirmEmailRoute />
                     <Route path=path!("/adventure") view=Adventure />
                     <Route path=path!("/dashboard") view=DevDashboard />
                     <Route path=path!("/profile") view=DevProfile />

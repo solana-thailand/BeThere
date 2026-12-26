@@ -251,6 +251,8 @@ pub fn registration_form(
 
                     let continue_url = next_url.clone();
                     let name = data.name.clone();
+                    // Plan 054: the mail with the Confirm button is on its way.
+                    let confirm_email = data.confirmation_sent.then(|| data.email.clone());
                     view! {
                         <div class="pe-card">
                             <div class="pe-text-center">
@@ -265,10 +267,7 @@ pub fn registration_form(
                                 </p>
                                 {if wallet_not_linked {
                                     view! {
-                                        <div style="background:rgba(153,69,255,0.08);border:1px solid rgba(153,69,255,0.25);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:0.82rem;line-height:1.45;color:var(--text-secondary);text-align:left;">
-                                            <strong style="color:var(--text-primary);">{crate::locale::tr(|l| crate::i18n::td_string!(l, event.heads_up))}" "</strong>
-                                            {crate::locale::tr(|l| crate::i18n::td_string!(l, event.wallet_not_linked))}
-                                        </div>
+                                        {crate::pages::email_confirm_panel::after_wallet_registration(confirm_email)}
                                         <button class="pe-submit-btn" on:click=move |_| navigateTo(&continue_url)>
                                             {crate::locale::tr(|l| crate::i18n::td_string!(l, event.continue_cta))}
                                         </button>

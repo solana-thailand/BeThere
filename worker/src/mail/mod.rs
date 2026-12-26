@@ -4,4 +4,5 @@
 //! tested natively); `gmail` refreshes the token and sends it.
 
 pub mod gmail;
+pub mod layout;
 pub mod message;

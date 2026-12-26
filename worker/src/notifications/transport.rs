@@ -116,15 +116,17 @@ impl Sender {
                     .ok_or_else(|| "UNKNOWN".into())
             }
             Provider::Gmail(gmail) => {
-                // Plain text only: the text body carries every link the HTML
-                // one does, and `crate::mail::message` is already proven
-                // against header injection and Thai subjects.
+                // multipart/alternative: the house-style HTML (`mail::layout`)
+                // and the text body, which carries every word and link the
+                // HTML does. `crate::mail::message` is proven against header
+                // injection and Thai subjects.
                 let mail = crate::mail::message::Mail {
                     from_name: "BeThere",
                     from_email: &gmail.from,
                     to: &message.to,
                     subject: &message.subject,
                     text: &message.text,
+                    html: Some(&message.html),
                     unsubscribe_url: None,
                 };
                 let raw = crate::mail::message::gmail_raw(&mail).ok_or("E_VALIDATION_ERROR")?;

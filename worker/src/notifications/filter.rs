@@ -1,7 +1,7 @@
 //! Two switches that narrow what the queue sends, read from `[vars]`:
 //!
 //! - `NOTIFICATIONS_KINDS`: a comma list of kinds to send (`registration`,
-//!   `reminder`, `deposit_confirmed`, `deposit_rejected`, `survey`). A kind
+//!   `reminder`, `deposit_confirmed`, `deposit_rejected`, `survey`, `refunded`). A kind
 //!   not listed is retired as `cancelled` with code `KIND_OFF`, so turning a
 //!   kind on later does not release a backlog of stale messages.
 //! - `NOTIFICATIONS_ONLY_TO`: a comma list of addresses. When set, mail to

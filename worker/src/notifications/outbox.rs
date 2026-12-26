@@ -157,7 +157,7 @@ fn inbox_action(
     // already happened.
     let action = match kind {
         NotificationKind::Survey => Action::Feedback,
-        NotificationKind::DepositConfirmed => Action::Ticket,
+        NotificationKind::DepositConfirmed | NotificationKind::Refunded => Action::Ticket,
         _ if deposit_needed => Action::Deposit,
         _ => Action::Ticket,
     };
@@ -201,6 +201,11 @@ fn presentation(kind: NotificationKind, event: &str) -> (&'static str, String, &
             "Deposit needs attention",
             format!("Your payment slip for {event} needs attention."),
             "Review deposit",
+        ),
+        NotificationKind::Refunded => (
+            "Deposit refunded",
+            format!("Your deposit for {event} has been refunded."),
+            "View ticket",
         ),
         // Event-agnostic for the same reason as the mail: one row now stands
         // for every session this person attended (migration 0038), and the

@@ -1,6 +1,9 @@
 //! The Release 4 site (.plans/045): the pages beside the landing and the
 //! doors that join them. The shared frame is `pages::landing::frame`.
 
+/// Link a Solana badge; the badges list on `/profile`.
+pub mod badge_pair;
+mod confirm_email;
 /// The course page; public for `tests/site_course.rs`.
 pub mod course;
 /// The courses from the worker.
@@ -26,6 +29,8 @@ mod sponsors;
 pub mod subscribe;
 mod unsubscribe;
 
+pub use badge_pair::{BadgePairPage, LinkedBadges};
+pub use confirm_email::ConfirmEmailPage;
 pub use course::CoursePage;
 pub use events::{DiscoverRedirect, EventsPage};
 pub use organizers::Organizers;

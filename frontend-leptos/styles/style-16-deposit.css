@@ -234,6 +234,11 @@
     color: var(--text-secondary);
     line-height: 1.5;
 }
+/* What the wallet lacked on the last try; the faucet button sits under the
+   text (usdc_payment.rs shortfall_notice). */
+.dep2-shortfall .btn {
+    margin-top: 0.5rem;
+}
 /* Why the organizer rejected the slip: the line the attendee acts on. The
    box is a flex row (icon + text elsewhere), so the reason wraps to its own
    line under the notice instead of squeezing in beside it. */

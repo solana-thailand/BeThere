@@ -119,7 +119,7 @@
   "registered_title": "You're registered!",
   "welcome": "Welcome, {{ name }}!",
   "heads_up": "Heads up:",
-  "wallet_not_linked": "your wallet wasn't linked to the email because the email hasn't been verified. To sign in with your wallet next time, open your Profile after signing in with Google, then press \"Connect Wallet\".",
+  "wallet_not_linked": "nothing else is needed to register, so you can continue below. This wallet just isn't linked to that email yet, because a wallet can't prove the email is yours. If you want both on one account later, sign in with Google, open your Profile and press \"Connect Wallet\".",
   "redirecting": "Redirecting...",
   "registering": "Registering...",
   "field_name": "Name",
