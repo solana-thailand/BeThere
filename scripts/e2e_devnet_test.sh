@@ -132,9 +132,16 @@ wait_for_confirmation() {
   local attempt=0
   log "Waiting for TX confirmation: ${sig:0:20}..."
   while [ $attempt -lt $max_attempts ]; do
-    local status
+    local status tx_err
     status=$(rpc_call "getSignatureStatuses" "[[\"$sig\"]]" | jq -r '.result.value[0].confirmationStatus // empty')
-    if [ "$status" = "finalized" ] || [ "$status" = "confirmed" ]; then
+    # A finalized TX can still have failed on-chain (e.g. IllegalOwner on a
+    # refund whose deposit was already closed). confirmationStatus alone says
+    # nothing about success, so check the error field before declaring PASS.
+    if [ -n "$status" ]; then
+      tx_err=$(rpc_call "getSignatureStatuses" "[[\"$sig\"]]" | jq -c '.result.value[0].err')
+      if [ "$tx_err" != "null" ]; then
+        fail "TX failed on-chain: $tx_err"
+      fi
       ok "TX confirmed ($status)"
       return 0
     fi
