@@ -140,3 +140,34 @@ is the source of truth, not that table.
     R2/Sheets in the minimal `.dev.vars`); the step still passes by design.
 - Pre-existing, left alone: the escrow and its tests were never rustfmt-clean
   under today's rustfmt and CI never checked it; the move is a pure rename.
+
+## Devnet upgrade done (26 Dec 2026)
+
+- **Owner call (26 Dec):** upgrade the deployed devnet escrow `C6HDeZES…`
+  in place with the v3 build (overrides the 7 Dec guardrail now that the
+  build is judged), then rehearse the lunch-deposit cancel on staging.
+- **Build:** pull 375 head `bbf9f281`,
+  `~/.cargo/target-escrow-v3/deploy-v3/bethere_escrow.so`, 74,176 bytes,
+  sha256 `165b8238fb270ffb8ee59ae71926db0a9ef29d5b7d195c214b1b75c7f5e357b4`.
+- **Upgrade:** sig `3oNPpgQ9jBh92AJJAHiHrBfZxAAZpyFciFz8i3ewysvU7pzGkJY6En2dVvpd2ucpStLxyZxDveDHrLdNvGWwTA5G`,
+  slot 537284170; `solana program dump` matches the build byte for byte.
+  Needed the 4.4.2 CLI (3.1.10 refuses a v3 ELF). No airdrop needed:
+  authority `9Bz7…` held ~0.97 SOL, buffer `GFtbjsk…` untouched. Existing
+  instruction encodings unchanged (only discriminators 9/10 added), so the
+  live worker stayed compatible with no deploy.
+- **Landed:** pull 375 merged to `feature/escrow-sbpf-v3` (`c70a79d9`),
+  PR 397 merged to develop (`e2e31880`), staging deployed
+  `91c8b30c-864d-49d2-8b4d-2a0a3fef771d`. Devnet e2e (deposit, check-in,
+  refund) and a cancel rehearsal passed against the upgraded program.
+- **Tooling bug found (26 Dec):** `wait_for_confirmation` reported PASS for
+  a TX that finalized with an on-chain error — a second refund attempt on
+  an already-refunded deposit came back `IllegalOwner` while the step said
+  confirmed. On-chain check proved the first refund (sig `nZZcUoho…`,
+  11:50:43Z) had already emptied the vault and closed the deposit, so no
+  test USDC was stranded; the staging refund queue was showing a stale
+  record. Fix: `fix/e2e-failed-tx-pass` `d8d36ce7` checks `.err` from
+  `getSignatureStatuses` before PASS.
+- **Remaining:** owner-driven staging rehearsal on
+  `cancel-rehearsal-26-dec` (init → deposit → cancel → refund, exercising
+  the admin panels in a real wallet browser); prod release; then cancel the
+  real lunch escrow `Hv33PKkc…` from prod admin.
