@@ -1,7 +1,9 @@
 # 199: Running the shabu lunch on the devnet USDC escrow: findings before the first real escrow event since June
 
-**Status:** open. A list, not a fix. Nothing here blocks the 19 Dec event;
-none of the on-chain items can change before it (see item 1).
+**Status:** in progress. Devnet escrow `C6HDeZES…` upgraded to SBPF v3 on
+26 Dec (plan 053); the cancel instruction item above landed in v3 and the
+cancel/reschedule app flow is on develop and staging. Remaining: prod
+release, then cancel the real lunch escrow `Hv33PKkc…` from prod admin.
 **Found:** 2026-12-13, session `event-checkin-60`, preparing
 `solana-developer-thailand-shabu-lunch-dec-2026` (19 Dec 2026, 11:30–13:30,
 30 seats) to take a 1 USDC devnet deposit through the escrow. The last event
@@ -163,6 +165,31 @@ after 19 Dec:
 2. Escrow v3 (`.issues/123`): a `reschedule` instruction (times never in the
    past, refund window never shorter) and a `cancel` instruction (refunds open
    now for everyone, no forfeits).
+
+## Staging rehearsal on the v3 program, 2026-12-26
+
+Devnet `C6HDeZES…` upgraded in place to the SBPF v3 build (pull 375 head
+`bbf9f281`, sha256 `165b8238…`, upgrade sig `3oNPpgQ9…`, slot 537284170;
+dump matches the build byte for byte). PR 397 merged to develop `e2e31880`,
+staging deployed `91c8b30c…`. The devnet e2e (deposit, check-in, refund) and
+an API-driven cancel rehearsal passed against it; cancel-after-deadline is
+still only covered by SVM tests. Evidence and sigs live in plan 053.
+
+- **Admin panels verified in a browser for the first time** (headless
+  Chrome, dev-token session, 26 Dec): signed-out `/admin` bounces to
+  `/login?next=/admin`; the Escrow section shows the wallet gate
+  ("No Solana wallet detected") and withholds the lifecycle until a wallet
+  connects; the Cancellation section renders the six stat cards, the
+  "No Escrow" badge, the USDC Refund Queue and the flow note, and correctly
+  hides "Cancel Event" while the escrow is not initialized. Zero page
+  errors. Screenshots in `/tmp/eec80b-shots/`.
+- **False PASS found in `wait_for_confirmation`** (`scripts/e2e_devnet_test.sh`):
+  it checked `confirmationStatus` only, so a refund TX that finalized with
+  `IllegalOwner` (the deposit had already been refunded at 11:50:43Z, sig
+  `nZZcUoho…`) still reported confirmed. On-chain state was already terminal
+  (vault 0, deposit PDA closed) — no test USDC stranded; the staging refund
+  queue just showed a stale record. Fixed on `fix/e2e-failed-tx-pass`
+  `d8d36ce7` (PR 398): fail when `getSignatureStatuses` returns `.err`.
 
 ## Reopen trigger
 

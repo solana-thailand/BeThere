@@ -1,11 +1,15 @@
 # 197 — Devnet now refuses new SBPF v0 deploys, while the SBPF gate still says "closed"
 
-**Status:** in progress. The gate is fixed on this branch (2026-12-11, see
-"Gate fix" below); the escrow upgrade itself is tracked in `.issues/123`.
-Nothing that is running is broken; the deployed escrow
-(SBPF v0) still executes on devnet. What is blocked is any **new deploy or
-upgrade** of the escrow on devnet, and the gate meant to warn us
-(`scripts/check_sbpf_v3_gate.sh`, `.issues/123`) did not see it.
+**Status:** fixed on develop. The gate fix (watch SIMD-0500 `B8JJXCy5…`,
+fail loud when the CLI cannot know the key; see "Gate fix" below) merged to
+develop with `feature/escrow-sbpf-v3` (PR 397, 2026-12-26), and the devnet
+escrow `C6HDeZES…` was upgraded in place to the v3 build the same day —
+sig `3oNPpgQ9…`, slot 537284170, dump byte-for-byte (plan 053;
+`.issues/123`). The merged script's `--self-test` fires all branches
+(2026-12-26). A fresh read the same day: SIMD-0500 is active on all three
+clusters, mainnet having joined at epoch 1111. The 2026-12-06 finding below
+is historical: the block it described is gone — the live escrow is v3 and
+new deploys work again (as v3).
 **Found:** 2026-12-06, deploying the hackathon turnout program
 (`.plans/052`, branch `feature/turnout-market`).
 **Severity:** medium. No money at risk; the next escrow fix cannot ship to
